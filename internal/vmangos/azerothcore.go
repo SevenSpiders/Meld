@@ -274,9 +274,12 @@ func acPathSQL(n acNumbering, s Spawn) ([]string, []string) {
 }
 
 // acAddonSQL writes a creature's addon where its pose changed from base or its path was written
-// (path): the row, copied from its template's addon when it has none, then the changed columns.
-func acAddonSQL(n acNumbering, s, base Spawn, path bool) []string {
-	pose := s.StandState != base.StandState || s.SheathState != base.SheathState || s.EmoteState != base.EmoteState
+// (path): the row, copied from its template's addon when it has none, then the changed columns. A new
+// spawn's pose is written with its path, as the row stands for the template's, whose pose the editor
+// didn't read. Without either row the server draws a creature's weapons, but not for one with a row
+// whose bytes2 is 0, so a bare row says 1.
+func acAddonSQL(n acNumbering, s, base Spawn, created, path bool) []string {
+	pose := created && path || s.StandState != base.StandState || s.SheathState != base.SheathState || s.EmoteState != base.EmoteState
 	if !pose && !path {
 		return nil
 	}
@@ -299,7 +302,7 @@ func acAddonSQL(n acNumbering, s, base Spawn, path bool) []string {
 	cols := "`path_id`, `mount`, `bytes1`, `bytes2`, `emote`, `visibilityDistanceType`, `auras`"
 	return []string{
 		fmt.Sprintf("INSERT IGNORE INTO `creature_addon` (`guid`, %s) SELECT %d, %s FROM `creature_template_addon` WHERE `entry` = %d;", cols, g, cols, s.Entry),
-		fmt.Sprintf("INSERT IGNORE INTO `creature_addon` (`guid`) VALUES (%d);", g),
+		fmt.Sprintf("INSERT IGNORE INTO `creature_addon` (`guid`, `bytes2`) VALUES (%d, 1);", g),
 		fmt.Sprintf("UPDATE `creature_addon` SET %s WHERE `guid` = %d;", strings.Join(set, ", "), g),
 	}
 }
@@ -510,7 +513,7 @@ func azerothcoreSQL(edits []Edit, now time.Time, n acNumbering) Result {
 				out = append(out, lines...)
 				skip(name, why)
 			}
-			out = append(out, acAddonSQL(n, s, base, path)...)
+			out = append(out, acAddonSQL(n, s, base, e.Created, path)...)
 			lines, why := acFormationSQL(n, s, base)
 			out = append(out, lines...)
 			skip(name, why)

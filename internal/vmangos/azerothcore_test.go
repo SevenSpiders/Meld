@@ -32,7 +32,7 @@ func TestAzerothCoreSpawnSQL(t *testing.T) {
 		"VALUES (100005000, 1, 1, 2, 3, NULL, 1000, 0, 0, 0, 0, 100), (100005000, 2, 4, 5, 6, 2, 0, 0, 0, 0, 0, 100);",
 		"INSERT IGNORE INTO `creature_addon` (`guid`, `path_id`, `mount`, `bytes1`, `bytes2`, `emote`, `visibilityDistanceType`, `auras`) SELECT 10000500, `path_id`,",
 		"FROM `creature_template_addon` WHERE `entry` = 3;",
-		"INSERT IGNORE INTO `creature_addon` (`guid`) VALUES (10000500);",
+		"INSERT IGNORE INTO `creature_addon` (`guid`, `bytes2`) VALUES (10000500, 1);",
 		"UPDATE `creature_addon` SET `path_id` = 100005000, `bytes1` = (`bytes1` & 4294967040) | 1, `bytes2` = (`bytes2` & 4294967040) | 1, `emote` = 10 WHERE `guid` = 10000500;",
 		// Its formation: its slot, and the leader's own row; the grunt's angle in degrees.
 		"VALUES (10000501, 10000500, 3, 0, 515, 0, 0);",

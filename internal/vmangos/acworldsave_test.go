@@ -79,3 +79,23 @@ func TestACPathKeepsTheMoves(t *testing.T) {
 		}
 	}
 }
+
+// A placed creature given a path gets an addon row of its own, which the server reads instead of the
+// template's, pose and all: it holds the pose the editor shows. A creature that had no row at all keeps
+// the drawn weapons the server gives one without a row.
+func TestACPathKeepsThePose(t *testing.T) {
+	placed := WorldSpawn{Kind: KindMonster, GUID: 10000002, Entry: 100, Name: "Guard", Scale: 1, SheathState: 1, MovementType: 2, Waypoints: []Waypoint{{X: 1}, {X: 9}}}
+	stock := WorldSpawn{Kind: KindMonster, GUID: 120000, Entry: 26000, Name: "Wolf", Scale: 1, SheathState: 1}
+	walks := stock
+	walks.MovementType, walks.Waypoints = 2, placed.Waypoints
+	sql := acSpawnSQL(571, 30, 21, []SpawnEdit{{Spawn: placed, Created: true}, {Spawn: walks, Original: &stock}}, fixedTime).SQL
+	for _, want := range []string{
+		"UPDATE `creature_addon` SET `path_id` = 100000020, `bytes1` = (`bytes1` & 4294967040) | 0, `bytes2` = (`bytes2` & 4294967040) | 1, `emote` = 0 WHERE `guid` = 10000002;",
+		"INSERT IGNORE INTO `creature_addon` (`guid`, `bytes2`) VALUES (120000, 1);",
+		"UPDATE `creature_addon` SET `path_id` = 1200000 WHERE `guid` = 120000;",
+	} {
+		if !strings.Contains(sql, want) {
+			t.Errorf("SQL lacks %q\n%s", want, sql)
+		}
+	}
+}
