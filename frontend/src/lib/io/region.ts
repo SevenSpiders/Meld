@@ -28,8 +28,10 @@ import { isGuestMap, moveSessionMap } from '../session/shared.svelte'
 async function loadSpawns(engine: Engine, d: MapDocument, mapName: string, x: number, y: number, size: number) {
 	try {
 		const spawns = await LoadSpawns(mapName, x, y, size)
-		engine.setSpawns(d, spawns, true)
-		setStatus(`Loaded ${spawns.length} creatures and game objects from the server.`, 8000)
+		const lost = engine.setSpawns(d, spawns, true)
+		if (lost.length) console.warn('spawn edits of the map file left out', lost)
+		const left = lost.length ? ` ${lost.length} unpublished spawn ${lost.length === 1 ? 'edit' : 'edits'} of the map file ${lost.length === 1 ? 'was' : 'were'} left out, since the database has something else there by now.` : ''
+		setStatus(`Loaded ${spawns.length} creatures and game objects from the server.${left}`, left ? 15000 : 8000)
 	} catch (err) {
 		console.warn('spawns not loaded', err)
 		engine.setSpawnsError(d, String(err))

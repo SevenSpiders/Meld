@@ -112,6 +112,7 @@ func appliesBlob(size, res, id int) []byte {
 
 func TestRoundTrip(t *testing.T) {
 	m := sample(32)
+	m.SpawnEdits = json.RawMessage(`[{"spawn":{"kind":"monster","guid":10},"original":null,"created":true,"deleted":false}]`)
 	path := filepath.Join(t.TempDir(), "x.wmap")
 	if err := Save(path, m); err != nil {
 		t.Fatal(err)
@@ -130,6 +131,9 @@ func TestRoundTrip(t *testing.T) {
 	}
 	if string(got.Biomes) != string(m.Biomes) {
 		t.Fatalf("biomes %s, want %s", got.Biomes, m.Biomes)
+	}
+	if string(got.SpawnEdits) != string(m.SpawnEdits) {
+		t.Fatalf("spawn edits %s, want %s", got.SpawnEdits, m.SpawnEdits)
 	}
 	if got.Name != "test" || got.WaterLevel != 1.5 || !got.WaterEnabled || got.CellSize != 4 {
 		t.Fatalf("header mismatch: %+v", got.Header)

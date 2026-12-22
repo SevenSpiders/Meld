@@ -2,7 +2,7 @@
  * The `.wmap` snapshot as the Go side reads and writes it (`internal/mapfile`), kept apart from
  * mapio.ts so the conversion can be unit-tested without the runes state.
  */
-import { mapfile } from '../wails/models'
+import { mapfile, type vmangos } from '../wails/models'
 import type { MapSnapshot } from '../engine/Engine'
 import { defaultMapInfo, type MapInfo } from '../engine/mapInfo'
 import type { ScopedEffects, TextureEffects } from '../world/groundEffects'
@@ -58,8 +58,22 @@ export function toMapData(s: MapSnapshot): mapfile.MapData {
 		// The Biome Brush's biomes and biome map (#958, format 9).
 		biomes: s.biomes?.length ? s.biomes : undefined,
 		biomeMap: s.biomeMap ? bytesToBase64(s.biomeMap) : undefined,
+		// A region's spawn edits not in the world database yet, which only the map file can bring back.
+		spawnEdits: s.spawnEdits?.length ? s.spawnEdits : undefined,
 	}
 	return data
+}
+
+/** The map file's spawn edits: those with a spawn of a kind and guid, and of a changed one what it was. */
+export function readSpawnEdits(v: unknown): vmangos.SpawnEdit[] {
+	const isSpawn = (s: unknown) => {
+		const w = s as Partial<vmangos.WorldSpawn> | null
+		return !!w && typeof w === 'object' && typeof w.kind === 'string' && Number.isInteger(w.guid) && Number.isInteger(w.entry) && Number.isFinite(w.x) && Number.isFinite(w.y) && Number.isFinite(w.z)
+	}
+	if (!Array.isArray(v)) return []
+	return (v as vmangos.SpawnEdit[])
+		.filter((e) => !!e && isSpawn(e.spawn) && (e.original ? isSpawn(e.original) : e.created || e.deleted))
+		.map((e) => ({ spawn: e.spawn, original: e.original ?? null, created: !!e.created, deleted: !!e.deleted }))
 }
 
 /** The map file's biomes, checked as the preferences' are (`prefShapeOk`); anything else reads as none. */
@@ -160,5 +174,6 @@ export function fromMapData(m: mapfile.MapData): MapSnapshot {
 		// Format 9 keeps the Biome Brush's biomes and biome map (#958); a list that isn't biomes reads as none.
 		biomes: readBiomes(m.biomes),
 		biomeMap: m.biomeMap ? base64ToBytes(m.biomeMap) : null,
+		spawnEdits: readSpawnEdits(m.spawnEdits),
 	}
 }

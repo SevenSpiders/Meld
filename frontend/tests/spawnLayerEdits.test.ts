@@ -298,3 +298,37 @@ test('a spawn changed while its edit was being written stays an edit, against wh
 	write(layer)
 	assert.deepEqual(editsOf(layer), [])
 })
+
+test('the edits of a map file are edits again over the spawns read when it opens', () => {
+	const rows = () => [spawn('monster', 10, 100, 1), spawn('monster', 11, 100, 2), spawn('monster', 12, 100, 3), spawn('object', 13, 300, 4)]
+	const layer = loaded(rows())
+	spawnChange(layer, 'monster/10', { x: 5 }, 'Move')
+	spawnDelete(layer, 'monster/11', 'Delete')
+	spawnAdd(layer, spawn('monster', 20, 200, 7), 'Add')
+	spawnChange(layer, 'monster/20', { x: 8 }, 'Move')
+	spawnChange(layer, 'object/13', { x: 9, orientation: 1 }, 'Move')
+	const saved = JSON.parse(JSON.stringify(layer.edits())) as vmangos.SpawnEdit[]
+	const strip = (l: InstanceType<typeof SpawnLayer>) =>
+		l
+			.edits()
+			.map((e) => JSON.stringify(e))
+			.sort()
+
+	// Nothing of it was published: every edit is back.
+	const again = loaded(rows())
+	assert.deepEqual(again.restore(saved), [])
+	assert.deepEqual(strip(again), saved.map((e) => JSON.stringify(e)).sort())
+
+	// All of it was published since: no edit is left.
+	const published = loaded([spawn('monster', 10, 100, 5), spawn('monster', 12, 100, 3), { ...spawn('object', 13, 300, 9), orientation: 1 }, spawn('monster', 20, 200, 8)])
+	assert.deepEqual(published.restore(saved), [])
+	assert.deepEqual(editsOf(published), [])
+
+	// The database moved on: what it changed itself stays, another spawn has the added one's guid, and one is gone.
+	const moved = loaded([spawn('monster', 11, 100, 2), spawn('object', 13, 300, 6), spawn('monster', 20, 999, 0)])
+	assert.deepEqual(moved.restore(saved).sort(), ['monster/10', 'monster/20', 'object/13'])
+	const by = new Map(moved.edits().map((e) => [spawnKey(e.spawn), e]))
+	assert.deepEqual([...by.keys()].sort(), ['monster/11', 'object/13'])
+	assert.equal(by.get('object/13')!.spawn.x, 6)
+	assert.equal(by.get('object/13')!.spawn.orientation, 1)
+})

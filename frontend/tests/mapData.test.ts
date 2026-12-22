@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import type { MapSnapshot } from '../src/lib/engine/Engine'
-import { dropOrphanParents, fromMapData, readBiomes, toMapData } from '../src/lib/io/mapData'
+import { dropOrphanParents, fromMapData, readBiomes, readSpawnEdits, toMapData } from '../src/lib/io/mapData'
 import { newBiome } from '../src/lib/terrain/biome'
 import { bytesToBase64 } from '../src/lib/io/base64'
-import type { mapfile } from '../src/lib/wails/models'
+import type { mapfile, vmangos } from '../src/lib/wails/models'
 import { encodeLiquids, LIQUID_MAGMA, liquidKindsOf, LiquidMap, liquidType, newLayer, rememberLiquidKinds, tileLiquidType } from '../src/lib/water/liquids'
 
 const SIZE = 16
@@ -220,6 +220,7 @@ function fullSnapshot(): MapSnapshot {
 		shadows: ramp(SIZE * SIZE * 8),
 		biomes: [newBiome('Forest', ['Tileset\\Elwynn\\ElwynnGrassBase.blp'])],
 		biomeMap: ramp(SIZE * SIZE).map((v) => v & 1),
+		spawnEdits: [],
 	}
 }
 
@@ -415,5 +416,22 @@ describe('the Biome Brush biomes and biome map (#958, format 9)', () => {
 		expect(fromMapData(reread(snapshot(true), 8)).biomes).toEqual([])
 		expect(readBiomes([{ name: 'x' }])).toEqual([])
 		expect(readBiomes('Forest')).toEqual([])
+	})
+})
+
+describe("a region's spawn edits that are not in the world database", () => {
+	test('round-trip through a save, and anything that is no edit is left out', () => {
+		const spawn = (guid: number, x: number) => ({ kind: 'monster', guid, entry: 100, name: 'Guard', x, y: 2, z: 3, waypoints: [] }) as unknown as vmangos.WorldSpawn
+		const edits = [
+			{ spawn: spawn(10, 5), original: spawn(10, 1), created: false, deleted: false },
+			{ spawn: spawn(20, 7), original: spawn(20, 7), created: true, deleted: false },
+			{ spawn: spawn(11, 1), original: spawn(11, 1), created: false, deleted: true },
+		]
+		const s = { ...snapshot(true), region: { mapName: 'Azeroth', x: 31, y: 50, size: 1 }, spawnEdits: edits }
+		expect(fromMapData(reread(s, 9)).spawnEdits).toEqual(edits)
+		expect(toMapData({ ...s, spawnEdits: [] }).spawnEdits).toBeUndefined()
+		expect(fromMapData(reread(snapshot(true), 9)).spawnEdits).toEqual([])
+		expect(readSpawnEdits([null, 5, { spawn: { kind: 'monster' } }, { spawn: spawn(1, 1), created: false, deleted: false }])).toEqual([])
+		expect(readSpawnEdits({})).toEqual([])
 	})
 })

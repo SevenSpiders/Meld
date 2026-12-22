@@ -175,6 +175,10 @@ type Header struct {
 	// Biomes are the map's own copies of the biomes the Biome Brush painted with (#958), which the
 	// biome map's cells name by index, kept opaque (the frontend checks them). Version 9; optional.
 	Biomes json.RawMessage `json:"biomes,omitempty"`
+	// SpawnEdits are a region's changes to the server's creatures and game objects that were not in the
+	// world database when the map was saved (vmangos.SpawnEdit each), kept opaque (the frontend checks
+	// them, and merges them into the spawns it reads when the map opens). Optional; older readers ignore it.
+	SpawnEdits json.RawMessage `json:"spawnEdits,omitempty"`
 }
 
 // PathPoint is a path's control point, in world units.

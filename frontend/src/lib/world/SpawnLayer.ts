@@ -45,6 +45,9 @@ export { spawnKey }
 /** A copy of a spawn that edits of the original can't reach. */
 export const cloneSpawn = (s: vmangos.WorldSpawn): vmangos.WorldSpawn => JSON.parse(JSON.stringify(s)) as vmangos.WorldSpawn
 
+/** Copies of spawn edits (`edits`, whose spawns are the drawn ones), which stay as they are when the spawns change. */
+export const copyEdits = (edits: readonly vmangos.SpawnEdit[]): vmangos.SpawnEdit[] => edits.map((e) => ({ ...e, spawn: cloneSpawn(e.spawn), original: e.original ? cloneSpawn(e.original) : null }))
+
 /**
  * The three.js rotation about Y for a server facing. The server's orientation is measured from its
  * +X axis (north) towards +Y (west). Server +X is the editor's -Z and +Y is -X, and a model faces
@@ -680,6 +683,48 @@ export class SpawnLayer {
 				this.changes.mark(key)
 			} else this.deleted.set(key, cloneSpawn(gone))
 		}
+	}
+
+	/**
+	 * Makes the edits `saved` (a map file's, `copyEdits` of an earlier session's) edits again, over the
+	 * database's spawns drawn now, which may have changed since: a spawn added, unless the database has its
+	 * guid by now; one deleted, if it is still there; and of one changed the fields the database still has as
+	 * they were. What the database has as the edit left it was published since and is no edit. Returns the
+	 * spawns whose edit was left out, in whole or part, since the database has something else there.
+	 */
+	restore(saved: readonly vmangos.SpawnEdit[]): string[] {
+		const lost: string[] = []
+		const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+		this.batch(() => {
+			for (const e of saved) {
+				const key = spawnKey(e.spawn)
+				const now = this.keys.get(key)
+				if (e.created) {
+					if (!now) this.add(cloneSpawn(e.spawn), e.original ?? undefined)
+					// Another spawn's by now, not this one published since.
+					else if (now.entry !== e.spawn.entry || !same([now.x, now.y, now.z], [e.spawn.x, e.spawn.y, e.spawn.z])) lost.push(key)
+				} else if (e.deleted) {
+					if (now?.entry === e.spawn.entry) this.remove(now)
+				} else if (!now || !e.original) lost.push(key)
+				else {
+					const was: Record<string, unknown> = { ...e.original }
+					const row: Record<string, unknown> = { ...now }
+					const vals: Record<string, unknown> = {}
+					let behind = false
+					for (const [f, v] of Object.entries(cloneSpawn(e.spawn))) {
+						if (same(v, was[f]) || same(v, row[f])) continue
+						if (same(row[f], was[f])) vals[f] = v
+						else behind = true
+					}
+					if (behind) lost.push(key)
+					if (!Object.keys(vals).length) continue
+					this.touch(now)
+					Object.assign(now, vals)
+					this.refresh(now)
+				}
+			}
+		})
+		return lost
 	}
 
 	private rebuild() {

@@ -720,7 +720,7 @@ function adoptReplacement(e: Engine, d: MapDocument) {
 	setSessionDoc(nd.id)
 	bindEdits(lastSeq, { lane: 0, nextId: 0, nextGroup: 0 })
 	if (!shared.peers.some((p) => p.id !== HOST_ID)) return
-	const handoff: MapHandoff = { seq: lastSeq, gen: mapGen, map: toMapData(e.snapshotOf(nd)), ids: nd.objects.counts, spawns: spawnRows(nd) }
+	const handoff: MapHandoff = { seq: lastSeq, gen: mapGen, map: toMapData({ ...e.snapshotOf(nd), spawnEdits: undefined }), ids: nd.objects.counts, spawns: spawnRows(nd) }
 	sendHandoff(0, handoff).catch((err) => setStatus(`Sending the map to the session failed: ${err}`, 8000))
 }
 
@@ -766,7 +766,7 @@ async function sendMap(p: Peer) {
 	}
 	// The guest counts from above every id and group this map's layer has held, the removed ones too (an undo brings those back).
 	const { nextId, nextGroup } = d.objects.counts
-	const handoff: MapHandoff = { seq: lastSeq, map: toMapData(sessionOrdered(d, e.snapshotOf(d))), ids: { lane, nextId, nextGroup }, spawns: { ...spawnRows(d), floors } }
+	const handoff: MapHandoff = { seq: lastSeq, map: toMapData({ ...sessionOrdered(d, e.snapshotOf(d)), spawnEdits: undefined }), ids: { lane, nextId, nextGroup }, spawns: { ...spawnRows(d), floors } }
 	if (mapGen > 0) handoff.gen = mapGen
 	if (paint.bound === d.terrain) handoff.ordered = paint.order.length
 	const applies = notesOf(othersApplies(d.terrain))

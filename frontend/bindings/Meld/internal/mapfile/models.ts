@@ -128,6 +128,13 @@ export interface MapData {
     "biomes"?: json$0.RawMessage;
 
     /**
+     * SpawnEdits are a region's changes to the server's creatures and game objects that were not in the
+     * world database when the map was saved (vmangos.SpawnEdit each), kept opaque (the frontend checks
+     * them, and merges them into the spawns it reads when the map opens). Optional; older readers ignore it.
+     */
+    "spawnEdits"?: json$0.RawMessage;
+
+    /**
      * Version is the format the map was read from. Set by Read; Write always writes Version.
      */
     "version"?: number;

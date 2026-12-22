@@ -1,3 +1,4 @@
+import type { vmangos } from '../wails/models'
 import type { SymmetryMode } from '../tools/symmetry'
 import { noRoles, type TextureRoles } from '../terrain/roles'
 import { GroundEffectLayer } from '../world/GroundEffectLayer'
@@ -145,6 +146,8 @@ export class MapDocument {
 	readonly spawnLayer = new SpawnLayer()
 	/** Why the region's spawns could not be read, for the UI; '' when they loaded or were not asked for. */
 	spawnsError = ''
+	/** The spawn edits its map file held, until the server's spawns they are edits of have been read (`Engine.setSpawns`). */
+	fileSpawnEdits: vmangos.SpawnEdit[] = []
 	/** The map's painted liquids (lakes, rivers, lava…), per chunk, as noggit edits them. */
 	readonly liquids: LiquidMap
 	readonly liquidRenderer: LiquidRenderer

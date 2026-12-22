@@ -15,7 +15,7 @@ import { vmangos } from '../wails/models'
 import { EventsOn } from '../wails/runtime'
 import { applyNote } from './applyNote'
 import { countOf, pickSpawnEdits, skippedTiles } from './leaveOut'
-import { cloneSpawn, type SavedSpawns } from '../world/SpawnLayer'
+import { copyEdits, type SavedSpawns } from '../world/SpawnLayer'
 
 /**
  * Writes the active region's spawn edits into the world database, less those unticked in the Publish
@@ -30,7 +30,7 @@ export async function writeSpawns(engine: Engine): Promise<{ note: string; wrote
 	if (!b || !editor.regionMap) return { note: '', wrote: false, was: null }
 	if (write.length === 0) return { note: kept.length ? leftOutNote(kept.length) : '', wrote: false, was: null }
 	// Copies: the write takes a while, and a spawn changed (or a tab switched) meanwhile must not pass for saved.
-	const sent = write.map((e) => ({ ...e, spawn: cloneSpawn(e.spawn) }))
+	const sent = copyEdits(write)
 	const res = await ApplySpawnEdits(editor.regionMap, b.x, b.y, b.size, sent)
 	const was = engine.spawnsWritten(d, sent)
 	const skipped = res.skipped?.length ? ` Not written: ${res.skipped.join('; ')}.` : ''

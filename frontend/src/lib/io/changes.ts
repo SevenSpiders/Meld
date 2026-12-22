@@ -76,6 +76,8 @@ export async function loadChanges(engine: Engine): Promise<ChangesView> {
 /** Adds the region's spawn edits, as the SQL the publish runs lists them, when a server folder is set. */
 async function addSpawns(engine: Engine, view: ChangesView) {
 	const b = editor.regionBlock
+	const waiting = engine.activeDocument().fileSpawnEdits.length
+	if (waiting) view.notes.push(`${waiting} spawn ${waiting === 1 ? 'edit' : 'edits'} of the map file ${waiting === 1 ? 'waits' : 'wait'} for the server's spawns, which were not read: try again from the status bar.`)
 	const edits = engine.spawnEdits()
 	if (!b || !editor.regionMap || !edits.length) return
 	// A 3.3.5a client's spawns are the AzerothCore database's, which the Go side writes instead (SpawnsInAzerothCore).

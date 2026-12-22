@@ -168,7 +168,7 @@ import { nearScreenBox } from '../world/screenBox'
 import { TransformGizmo, type GizmoFit } from './TransformGizmo'
 import type { CullView } from '../world/instanceCull'
 import { newFrameView, type FrameView } from '../world/frameView'
-import { spawnKey, spawnMatrix, type SavedSpawns } from '../world/SpawnLayer'
+import { copyEdits, spawnKey, spawnMatrix, type SavedSpawns } from '../world/SpawnLayer'
 import { GroundOverlayView } from '../world/groundOverlay'
 import { pickNearest } from '../world/pickNearest'
 import { InputsKey } from '../tools/inputsKey'
@@ -385,6 +385,8 @@ export interface MapSnapshot {
 	shadows: Uint8Array | null
 	/** The map's own biomes (format 9, the Biome Brush, #958); absent or empty for none. */
 	biomes?: Biome[]
+	/** A region's spawn edits that were not in the world database when it was saved; absent for none. */
+	spawnEdits?: vmangos.SpawnEdit[]
 	/** The biome map, a byte per cell (format 9, terrain/biomeMap.ts); absent or null when no cell has a biome. */
 	biomeMap?: Uint8Array | null
 	/** Format 1 maps only, converted on open: the eight global layers and their splats. */
@@ -3265,13 +3267,16 @@ export class Engine {
 	/**
 	 * Gives a region's document its creatures and game objects, from the world database. The
 	 * document may no longer be the active tab by the time they arrive; the layer is kept either way.
-	 * `keepAdded` keeps the spawns placed in the editor and not saved yet (`SpawnLayer.set`).
+	 * `keepAdded` keeps the spawns placed in the editor and not saved yet (`SpawnLayer.set`). The edits its map
+	 * file held are made again; the spawns whose edit no longer fits the database are returned.
 	 */
-	setSpawns(d: MapDocument, spawns: vmangos.WorldSpawn[], keepAdded = false) {
+	setSpawns(d: MapDocument, spawns: vmangos.WorldSpawn[], keepAdded = false): string[] {
 		// The tab was closed while the database was read: its layer is disposed, nothing to give it (#550).
-		if (!this.documents.includes(d)) return
+		if (!this.documents.includes(d)) return []
 		const before = d.spawnLayer.modelTypes(new Set())
 		d.spawnLayer.set(spawns, keepAdded)
+		const lost = d.fileSpawnEdits.length ? d.spawnLayer.restore(d.fileSpawnEdits) : []
+		d.fileSpawnEdits = []
 		// Spawns read again: the models only the old ones used are let go of (#505).
 		if (this.documents.includes(d)) this.releaseModels(before)
 		d.spawnsError = ''
@@ -3281,6 +3286,7 @@ export class Engine {
 			ui.spawnChanges = d.spawnLayer.editCount()
 		}
 		this.applyLayerVisibility(this.prefs)
+		return lost
 	}
 
 	/** Records why a region's spawns could not be read, so the UI can say so and offer a retry. */
@@ -4064,6 +4070,8 @@ export class Engine {
 			shadows: t.shadow ? packShadowBits(t.shadow) : null,
 			biomes: (d === this.doc ? editor.mapBiomes : d.meta.biomes).map(copyBiome),
 			biomeMap: t.biomeMap.some((v) => v !== NO_BIOME) ? t.biomeMap : null,
+			// Those of its file not merged yet (the server's spawns were never read) stay in it.
+			spawnEdits: region ? [...copyEdits(d.spawnLayer.edits()), ...d.fileSpawnEdits] : undefined,
 		}
 	}
 
@@ -4129,6 +4137,7 @@ export class Engine {
 			t.noEffect.set(c.noEffect)
 		}
 		d.chunkDataKnown = m.chunkDataKnown
+		if (m.region) d.fileSpawnEdits = m.spawnEdits ?? []
 		const biomes = (m.biomes ?? []).map(copyBiome)
 		if (m.biomeMap) {
 			if (m.biomeMap.length !== t.biomeMap.length) throw new Error('biome map size mismatch')
