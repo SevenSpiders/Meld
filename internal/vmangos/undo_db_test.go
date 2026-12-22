@@ -309,3 +309,30 @@ INSERT INTO creature (guid, id, map, Comment) VALUES (5, 1, 571, NULL), (6, 1, 5
 		t.Fatal("undoing it did not bring the patch back")
 	}
 }
+
+// Against a real server: a path point facing north (0) comes back as a facing, not as none, and a path
+// saved after an edit of another point still has it.
+func TestACFacingNorthLive(t *testing.T) {
+	db := scratchDB(t)
+	schema, err := os.ReadFile("testdata/azerothcore-spawns.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := runScript(db, string(schema)+"INSERT INTO creature_addon (guid, path_id) VALUES (5, 50);\nINSERT INTO waypoint_data (id, point, orientation, delay) VALUES (50, 1, 0, 1000), (50, 2, NULL, 0);\n"); err != nil {
+		t.Fatal(err)
+	}
+	spawns := []WorldSpawn{{Kind: KindMonster, GUID: 5, Entry: 9, MovementType: 2}}
+	if err := acReadWaypoints(db, spawns, 32, 32); err != nil {
+		t.Fatal(err)
+	}
+	edited := spawns[0]
+	edited.Waypoints = append([]Waypoint(nil), edited.Waypoints...)
+	edited.Waypoints[1].WaitMs = 500
+	if err := runScript(db, acSpawnSQL(0, 32, 32, []SpawnEdit{{Spawn: edited, Original: &spawns[0]}}, fixedTime).SQL); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := runSQL(db, "SELECT `point`, ROUND(`orientation`, 3) FROM `waypoint_data` WHERE `id` = 50 ORDER BY `point`")
+	if err != nil || strings.TrimSpace(strings.ReplaceAll(string(raw), "\r", "")) != "1\t6.283\n2\tNULL" {
+		t.Errorf("the points face %q (%v), want a full turn for the first and none for the second", raw, err)
+	}
+}
