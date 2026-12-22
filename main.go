@@ -6,6 +6,7 @@ import (
 	"log"
 	"log/slog"
 	"net/http"
+	"runtime"
 	"strings"
 
 	"Meld/internal/handoff"
@@ -73,7 +74,11 @@ func main() {
 			DisableLogging: true,
 		},
 		LogLevel: logLevel(),
-		Windows:  application.WindowsOptions{AdditionalBrowserArgs: debugPortArgs()},
+		// Cmd+Q and the Dock's Quit end the app without closing its windows, so they ask here.
+		ShouldQuit: app.shouldQuit,
+		// Without it macOS keeps an app without a window running, and Meld has no other way to open one.
+		Mac:     application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
+		Windows: application.WindowsOptions{AdditionalBrowserArgs: debugPortArgs()},
 		Linux: application.LinuxOptions{
 			ProgramName: "Meld",
 		},
@@ -82,6 +87,9 @@ func main() {
 		Server: application.ServerOptions{Port: 34115},
 	})
 	app.app = wa
+	if runtime.GOOS == "darwin" {
+		setMacMenu(wa)
+	}
 
 	// The window opens at the size it was closed at.
 	width, height, state := 1600, 900, application.WindowStateNormal
@@ -113,6 +121,7 @@ func main() {
 	})
 	// A close that goes through closes the tool windows too (app_toolwindows.go), or Meld would keep running.
 	app.win.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
+		app.quitting.Store(true)
 		app.closeToolWindows()
 	})
 

@@ -59,6 +59,8 @@ type App struct {
 	debugLog bool
 	// unsaved is whether an open map has unsaved changes (SetUnsaved).
 	unsaved atomic.Bool
+	// quitting is whether Meld was let go: its window closed, or the frontend quit it (shouldQuit).
+	quitting atomic.Bool
 	// closeAsked is when a close was stopped and not yet answered (AckClose), in Unix ms; 0 for none.
 	closeAsked atomic.Int64
 	// stale holds the templates saved since the game's caches were last cleared of them (game.Stale).
@@ -139,6 +141,12 @@ func (a *App) beforeClose() bool {
 	}
 	a.emit("app:close")
 	return true
+}
+
+// shouldQuit answers the system's wish to end Meld (Cmd+Q, the Dock's Quit, a logout on macOS), which
+// closes no window first: with an unsaved map it stops it and the frontend asks, as for a close.
+func (a *App) shouldQuit() bool {
+	return a.quitting.Load() || !a.beforeClose()
 }
 
 // stopClose decides a close at now: stopped while a map is unsaved, unless an earlier stopped close
@@ -272,6 +280,8 @@ func (a *App) SavePrefs(prefs string) error {
 // Quit closes the application.
 func (a *App) Quit() {
 	if a.app != nil {
+		a.quitting.Store(true)
+		a.saveWindow()
 		a.saveToolWindows()
 		a.app.Quit()
 	}

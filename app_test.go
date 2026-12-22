@@ -35,6 +35,23 @@ func TestCloseAsksWhileAMapIsUnsaved(t *testing.T) {
 	}
 }
 
+// A quit that closes no window first (macOS's Cmd+Q) asks as a close does, and goes through once the
+// window has closed or the frontend quit Meld.
+func TestQuitAsksWhileAMapIsUnsaved(t *testing.T) {
+	a := &App{}
+	if !a.shouldQuit() {
+		t.Fatal("stopped a quit with every map saved")
+	}
+	a.SetUnsaved(true)
+	if a.shouldQuit() {
+		t.Fatal("quit with an unsaved map")
+	}
+	a.quitting.Store(true)
+	if !a.shouldQuit() {
+		t.Fatal("stopped a quit the frontend asked for")
+	}
+}
+
 func TestServerMapRebuildsRefuseToOverlap(t *testing.T) {
 	a := &App{}
 	a.serverBusy.Store(true)
