@@ -106,7 +106,8 @@
 
 	// Closing the window with unsaved maps asks first, as File › Quit does (#188): Go stops the close
 	// while any tab is dirty and sends app:close, which opens the same dialog.
-	const unsaved = $derived(editor.dirty || docs.tabs.some((t) => t.id !== docs.active && t.dirty))
+	// A save or a publish still running counts too: closing would cut it off.
+	const unsaved = $derived(!!ui.saving || editor.dirty || docs.tabs.some((t) => t.id !== docs.active && t.dirty))
 	$effect(() => {
 		if (hasBackend()) void SetUnsaved(unsaved)
 	})
@@ -248,7 +249,7 @@
 
 	function onBeforeUnload(e: BeforeUnloadEvent) {
 		if (engineRef.current) saveSession(engineRef.current)
-		if (editor.dirty) e.preventDefault()
+		if (editor.dirty || ui.saving) e.preventDefault()
 	}
 </script>
 

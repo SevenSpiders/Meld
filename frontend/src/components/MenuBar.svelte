@@ -51,7 +51,7 @@
 	})
 
 	function exit() {
-		if (engineRef.current?.anyDirty()) ui.dialog = 'quit'
+		if (ui.saving || engineRef.current?.anyDirty()) ui.dialog = 'quit'
 		else if (hasBackend()) quitNow()
 	}
 

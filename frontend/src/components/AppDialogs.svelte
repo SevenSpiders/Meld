@@ -381,8 +381,8 @@
 {:else if ui.dialog === 'mapProps'}
 	<MapPropertiesDialog onclose={close} />
 {:else if ui.dialog === 'quit'}
-	<Modal title="Unsaved changes" width={380} onclose={close}>
-		<p>Some open maps have unsaved changes. Quit anyway?</p>
+	<Modal title={ui.saving ? 'Still working' : 'Unsaved changes'} width={380} onclose={close}>
+		<p>{ui.saving ? `${ui.saving} has not finished, and quitting now cuts it off. Quit anyway?` : 'Some open maps have unsaved changes. Quit anyway?'}</p>
 		{#snippet actions()}
 			<button onclick={close}>Cancel</button>
 			<button class="danger" onclick={() => quitNow()}>Quit without saving</button>
