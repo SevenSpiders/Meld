@@ -617,29 +617,31 @@ export class SpawnLayer {
 	}
 
 	/**
-	 * The world database now has every edit, or those of the spawns `keys` names (the rest were left out
-	 * of the write in the Publish window, #960, and stay edits): they become the spawns' saved state.
+	 * The world database now has the edits `written` (copies of what `edits` gave when the write began), which
+	 * become the saved state of their spawns: one changed again while the write ran stays an edit, against
+	 * what was written.
 	 */
-	markSaved(keys?: Iterable<string>) {
-		if (keys) {
-			// Settled first, so a left-out spawn marked since the last count keeps its mark.
-			this.settle()
-			for (const key of keys) {
-				this.originals.delete(key)
-				this.created.delete(key)
-				this.deleted.delete(key)
-				this.changes.forget(key)
-			}
-			return
+	markWritten(written: readonly vmangos.SpawnEdit[]) {
+		this.settle()
+		for (const e of written) {
+			const key = spawnKey(e.spawn)
+			const now = this.keys.get(key)
+			this.originals.delete(key)
+			this.created.delete(key)
+			this.deleted.delete(key)
+			this.changes.forget(key)
+			if (e.deleted) {
+				// Brought back meanwhile (an undo): the database no longer has it, so it is a new one.
+				if (now) this.created.add(key)
+				if (now) this.originals.set(key, cloneSpawn(now))
+			} else if (!now) this.deleted.set(key, cloneSpawn(e.spawn))
+			else if (JSON.stringify(now) !== JSON.stringify(e.spawn)) this.originals.set(key, cloneSpawn(e.spawn))
+			if (this.originals.has(key)) this.changes.mark(key)
 		}
-		this.originals.clear()
-		this.created.clear()
-		this.deleted.clear()
-		this.changes.clear()
 	}
 
 	/**
-	 * The saved state of the spawns `keys` names as it is now, taken before `markSaved` lets go of it, so
+	 * The saved state of the spawns `keys` names as it is now, taken before `markWritten` lets go of it, so
 	 * `unsave` can make them edits again when the publish that wrote them is undone.
 	 */
 	savedStates(keys: Iterable<string>): SavedSpawns {

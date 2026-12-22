@@ -38,6 +38,15 @@ function loaded(rows: vmangos.WorldSpawn[]) {
 	return layer
 }
 
+/** The world database takes the layer's edits, or those of the spawns `keys` names. */
+const write = (layer: InstanceType<typeof SpawnLayer>, keys?: string[]) =>
+	layer.markWritten(
+		layer
+			.edits()
+			.filter((e) => !keys || keys.includes(spawnKey(e.spawn)))
+			.map((e) => ({ ...e, spawn: structuredClone(e.spawn) })),
+	)
+
 const editsOf = (layer: InstanceType<typeof SpawnLayer>) => layer.edits().map((e) => ({ key: spawnKey(e.spawn), guid: e.spawn.guid, entry: e.spawn.entry, created: e.created, deleted: e.deleted }))
 
 test('moving a loaded spawn twice gives one update; setting it back gives none', () => {
@@ -70,7 +79,7 @@ test('a delete undone gives no edit; a created spawn saved then deleted deletes 
 	spawnDelete(layer, 'monster/10', 'Delete')!.undo()
 	assert.deepEqual(editsOf(layer), [])
 	spawnAdd(layer, spawn('monster', 11, 200), 'Add')
-	layer.markSaved()
+	write(layer)
 	spawnChange(layer, 'monster/11', { entry: 201, name: 't201' }, 'Retype')
 	spawnDelete(layer, 'monster/11', 'Delete')
 	assert.deepEqual(editsOf(layer), [{ key: 'monster/11', guid: 11, entry: 200, created: false, deleted: true }])
@@ -179,7 +188,7 @@ test('random edit sequences: every save leaves the database as the editor shows 
 			} else if (op === 6) {
 				log.push('save')
 				save(db, layer.edits(), `seed ${seed}: ${log.join(', ')}`)
-				layer.markSaved()
+				write(layer)
 			}
 			assert.equal(layer.editCount(), layer.edits().length, `seed ${seed}: ${log.join(', ')}: editCount`)
 		}
@@ -197,7 +206,7 @@ test('a save of some edits marks only those saved: the left-out ones stay edits 
 	spawnDelete(layer, 'object/30', 'Delete')
 	spawnAdd(layer, spawn('monster', 40, 200), 'Add')
 	assert.equal(layer.editCount(), 4)
-	layer.markSaved(['monster/10', 'object/30', 'monster/40'])
+	write(layer, ['monster/10', 'object/30', 'monster/40'])
 	assert.deepEqual(editsOf(layer), [{ key: 'monster/20', guid: 20, entry: 100, created: false, deleted: false }])
 	// The saved move is the spawn's saved state now: moving it back is an edit again.
 	spawnChange(layer, 'monster/10', { x: 1 }, 'Move')
@@ -246,7 +255,7 @@ test('undoing a publish makes its edits wait again, against what the database is
 	spawnAdd(layer, spawn('monster', 21, 200), 'Add')
 	const before = editsOf(layer)
 	const was = layer.savedStates(before.map((e) => e.key))
-	layer.markSaved()
+	write(layer)
 	assert.deepEqual(editsOf(layer), [])
 	// Edits made after the publish: one of a spawn it moved, one of a spawn it added, and a new one.
 	spawnChange(layer, 'monster/10', { x: 9 }, 'Move')
@@ -261,6 +270,31 @@ test('undoing a publish makes its edits wait again, against what the database is
 	assert.equal(byKey.get('monster/20')!.created, true)
 	assert.equal(byKey.get('monster/12')!.original!.x, 3)
 	// Published again, nothing waits.
-	layer.markSaved()
+	write(layer)
+	assert.deepEqual(editsOf(layer), [])
+})
+
+test('a spawn changed while its edit was being written stays an edit, against what was written', () => {
+	const layer = loaded([spawn('monster', 10, 100, 1), spawn('monster', 11, 100, 2), spawn('monster', 12, 100, 3), spawn('monster', 13, 100, 4)])
+	spawnChange(layer, 'monster/10', { x: 5 }, 'Move')
+	spawnChange(layer, 'monster/11', { x: 6 }, 'Move')
+	const gone = spawnDelete(layer, 'monster/12', 'Delete')!
+	spawnAdd(layer, spawn('monster', 20, 200), 'Add')
+	spawnAdd(layer, spawn('monster', 21, 200), 'Add')
+	const sent = layer.edits().map((e) => ({ ...e, spawn: structuredClone(e.spawn) }))
+	// While the write runs: a spawn moved again, one it adds deleted, the deleted one back, and another moved.
+	spawnChange(layer, 'monster/10', { x: 9 }, 'Move')
+	spawnDelete(layer, 'monster/21', 'Delete')
+	gone.undo()
+	spawnChange(layer, 'monster/13', { x: 8 }, 'Move')
+	layer.markWritten(sent)
+	const by = new Map(layer.edits().map((e) => [spawnKey(e.spawn), e]))
+	assert.deepEqual([...by.keys()].sort(), ['monster/10', 'monster/12', 'monster/13', 'monster/21'])
+	assert.equal(by.get('monster/10')!.original!.x, 5, 'the database has the spawn where the write put it')
+	assert.equal(by.get('monster/21')!.deleted, true)
+	assert.equal(by.get('monster/12')!.created, true)
+	assert.equal(layer.editCount(), 4)
+	// A write with nothing changed meanwhile leaves no edit.
+	write(layer)
 	assert.deepEqual(editsOf(layer), [])
 })

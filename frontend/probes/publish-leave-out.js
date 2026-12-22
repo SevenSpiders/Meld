@@ -2,7 +2,7 @@
 // and stands in two moved spawns for the region's spawn edits, opens the Publish window and unticks the
 // first spawn and the tile: the document keeps both keys (leftOut) and the places say so. A spawn's Copy
 // puts its own UPDATE on the clipboard, Copy ticked SQL the other spawn's only, Copy all SQL both. Writing
-// the spawns (ApplySpawnEdits a stand-in that records the edits, markSpawnsSaved another) sends only the
+// the spawns (ApplySpawnEdits a stand-in that records the edits, spawnsWritten another) sends only the
 // ticked spawn, marks only it saved and counts the one left out; writing the client (SaveRegion a
 // stand-in) passes the unticked tile in `skip`, says it was left out and forgets the compiled
 // fingerprint. Nothing is written to the patch or the database.
@@ -28,15 +28,16 @@ const moved = [
 const App = window.go.main.App
 const real = { SaveRegion: App.SaveRegion, ApplySpawnEdits: App.ApplySpawnEdits }
 const realEdits = P.e.spawnEdits
-const realSaved = P.e.markSpawnsSaved
-const realToSave = P.e.spawnsToSave
+const realWritten = P.e.spawnsWritten
 const doc = P.e.activeDocument()
 let sent = null
 let savedKeys = null
 let skip = null
 P.e.spawnEdits = () => moved
-P.e.spawnsToSave = () => null
-P.e.markSpawnsSaved = (keys) => (savedKeys = keys ? [...keys] : 'all')
+P.e.spawnsWritten = (_d, written) => {
+	savedKeys = written.map((e) => `${e.spawn.kind}/${e.spawn.guid}`)
+	return null
+}
 App.ApplySpawnEdits = async (_m, _x, _y, _s, edits) => {
 	sent = edits.map((e) => e.spawn.guid)
 	return { added: 0, changed: edits.length, deleted: 0, skipped: [], sql: '' }
@@ -100,8 +101,7 @@ try {
 } finally {
 	Object.assign(App, real)
 	P.e.spawnEdits = realEdits
-	P.e.markSpawnsSaved = realSaved
-	P.e.spawnsToSave = realToSave
+	P.e.spawnsWritten = realWritten
 	doc.leftOut.clear()
 	ui.dialog = null
 }

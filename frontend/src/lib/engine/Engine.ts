@@ -3441,11 +3441,8 @@ export class Engine {
 	spawnEdits(): vmangos.SpawnEdit[] {
 		return this.spawnActions.spawnEdits()
 	}
-	markSpawnsSaved(keys?: Iterable<string>) {
-		this.spawnActions.markSpawnsSaved(keys)
-	}
-	spawnsToSave(keys: Iterable<string>): SavedSpawns {
-		return this.spawnActions.spawnsToSave(keys)
+	spawnsWritten(d: MapDocument, written: readonly vmangos.SpawnEdit[]): SavedSpawns {
+		return this.spawnActions.spawnsWritten(d.spawnLayer, written)
 	}
 
 	/**
@@ -3993,6 +3990,29 @@ export class Engine {
 
 	activeDocumentId() {
 		return this.doc.id
+	}
+
+	/**
+	 * The file at `path` gets map `d` as it is now: the map has no unsaved changes from here on, so an edit made
+	 * while the file is still being written is one again. `saveFailed` takes it back.
+	 */
+	saveBegun(d: MapDocument) {
+		if (d === this.doc) editor.dirty = false
+		else d.meta.dirty = false
+	}
+
+	/** Map `d` is in the file at `path`. */
+	saveEnded(d: MapDocument, path: string) {
+		if (d === this.doc) editor.filePath = path
+		else d.meta.filePath = path
+		this.refreshTabs()
+	}
+
+	/** Map `d` was not written to its file: its changes are still unsaved. */
+	saveFailed(d: MapDocument) {
+		if (d === this.doc) editor.dirty = true
+		else d.meta.dirty = true
+		this.refreshTabs()
 	}
 
 	/** The active map's document, for work that outlives a tab switch (loading its spawns). */

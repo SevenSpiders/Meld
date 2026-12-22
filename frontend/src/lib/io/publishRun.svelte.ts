@@ -142,17 +142,22 @@ export async function runPublish(engine: Engine, t: PublishTargets, core: Server
 	let recorded = false
 	let was: SavedSpawns | null = null
 	const doc = engine.activeDocumentId()
+	// The steps read the active tab, which the author may have changed while the last one ran.
+	const toMap = () => {
+		if (!engine.documents.some((d) => d.id === doc)) throw new Error('the map was closed')
+		engine.switchDocument(doc)
+	}
 	// The database and the server's map data were written, which the world server reads at its start only.
 	let world = false
 	try {
 		await step('file', async () => {
-			await saveMap(engine)
-			if (editor.dirty || !editor.filePath) throw new Error('the map file was not saved, so nothing was published')
+			if (!(await saveMap(engine))) throw new Error('the map file was not saved, so nothing was published')
 			return `Saved ${editor.filePath}.`
 		})
 		// The map is read from here on; the server's rebuild after it leaves the editor free.
 		ui.busy = true
 		await step('check', async () => {
+			toMap()
 			// The World data group's errors (#951) are the database's templates, which a publish doesn't write.
 			const errors = (await engine.checkMap()).findings.filter((f) => f.severity === 'error' && f.group !== 'world').length
 			if (!errors) return 'No errors.'
@@ -163,6 +168,7 @@ export async function runPublish(engine: Engine, t: PublishTargets, core: Server
 		recorded = true
 		if (made) {
 			await step('made', async (line) => {
+				toMap()
 				const p = publishInput(engine)
 				if (typeof p === 'string') throw new Error(p)
 				publishRun.go = p.go
@@ -176,10 +182,12 @@ export async function runPublish(engine: Engine, t: PublishTargets, core: Server
 		} else if (region) {
 			let wrote: Awaited<ReturnType<typeof writeClient>> | null = null
 			await step('client', async () => {
+				toMap()
 				wrote = await writeClient(engine, region)
 				return wrote.note
 			})
 			await step('database', async () => {
+				toMap()
 				const saved = await writeSpawns(engine)
 				was = saved.was
 				world ||= saved.wrote
@@ -187,6 +195,7 @@ export async function runPublish(engine: Engine, t: PublishTargets, core: Server
 			})
 			await step('server', async (line) => {
 				// It is built from the patch, which must hold the region's edits.
+				if (!wrote) toMap()
 				if (!wrote && (await regionUncompiled(engine))) throw new Error("the client patch lacks some of the map's edits, and the server's map data is built from it: tick the game client too")
 				const mapId = await RegionMapID(region.mapName).catch(() => -1)
 				if (mapId < 0) throw new Error(`the client's Map.dbc has no row for ${region.mapName}, so the server has no such map to rebuild`)

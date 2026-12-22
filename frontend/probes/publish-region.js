@@ -19,8 +19,7 @@ const real = {}
 const names = ['BeginPublish', 'EndPublish', 'SaveRegion', 'ApplySpawnEdits', 'UpdateRegionServer', 'UpdateAzerothCoreServer', 'UpdateCMaNGOSServer']
 for (const n of names) real[n] = App[n]
 const realEdits = P.e.spawnEdits
-const realToSave = P.e.spawnsToSave
-const realSaved = P.e.markSpawnsSaved
+const realWritten = P.e.spawnsWritten
 const realCheck = prefs.checkBeforeCompile
 const d = P.e.activeDocument()
 const realState = { compiled: d.compiled, pending: d.pending }
@@ -58,8 +57,7 @@ App.UpdateRegionServer = rebuild('vmangos')
 App.UpdateAzerothCoreServer = rebuild('azerothcore')
 App.UpdateCMaNGOSServer = rebuild('cmangos')
 P.e.spawnEdits = () => edits
-P.e.spawnsToSave = () => null
-P.e.markSpawnsSaved = () => {}
+P.e.spawnsWritten = () => null
 prefs.checkBeforeCompile = false
 // The client lacks `files` of the region's files, as RegionPending last answered.
 const lacking = (files) => {
@@ -102,8 +100,7 @@ try {
 } finally {
 	for (const n of names) App[n] = real[n]
 	P.e.spawnEdits = realEdits
-	P.e.spawnsToSave = realToSave
-	P.e.markSpawnsSaved = realSaved
+	P.e.spawnsWritten = realWritten
 	prefs.checkBeforeCompile = realCheck
 	d.compiled = realState.compiled
 	d.pending = realState.pending

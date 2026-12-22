@@ -565,16 +565,15 @@ export class SpawnActions {
 		return this.host.doc.spawnLayer.edits()
 	}
 
-	/** The world database now has the active region's spawn edits, or those of the spawns `keys` names (#960). */
-	markSpawnsSaved(keys?: Iterable<string>) {
-		const layer = this.host.doc.spawnLayer
-		layer.markSaved(keys)
-		syncSpawnUi(layer)
-	}
-
-	/** What `markSpawnsSaved` is about to let go of, for `unsaveSpawns`. */
-	spawnsToSave(keys: Iterable<string>): SavedSpawns {
-		return this.host.doc.spawnLayer.savedStates(keys)
+	/**
+	 * The world database now has the edits `written` of the spawns of `layer` (`SpawnLayer.markWritten`), whose
+	 * tab may no longer be the active one. Returns what they were edits of, for `unsaveSpawns`.
+	 */
+	spawnsWritten(layer: SpawnLayer, written: readonly vmangos.SpawnEdit[]): SavedSpawns {
+		const was = layer.savedStates(written.map((e) => spawnKey(e.spawn)))
+		layer.markWritten(written)
+		if (layer === this.host.doc.spawnLayer) syncSpawnUi(layer)
+		return was
 	}
 
 	/** The save `was` was taken before is undone, so its edits of the spawns of `layer` wait again. */

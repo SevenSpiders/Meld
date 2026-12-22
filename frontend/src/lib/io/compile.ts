@@ -14,8 +14,8 @@ import { TILE_CHUNKS } from '../wow/format'
 import { vmangos } from '../wails/models'
 import { EventsOn } from '../wails/runtime'
 import { applyNote } from './applyNote'
-import { countOf, pickSpawnEdits, skippedTiles, spawnItem } from './leaveOut'
-import type { SavedSpawns } from '../world/SpawnLayer'
+import { countOf, pickSpawnEdits, skippedTiles } from './leaveOut'
+import { cloneSpawn, type SavedSpawns } from '../world/SpawnLayer'
 
 /**
  * Writes the active region's spawn edits into the world database, less those unticked in the Publish
@@ -25,13 +25,14 @@ import type { SavedSpawns } from '../world/SpawnLayer'
  */
 export async function writeSpawns(engine: Engine): Promise<{ note: string; wrote: boolean; was: SavedSpawns | null }> {
 	const b = editor.regionBlock
+	const d = engine.activeDocument()
 	const { write, kept } = regionSpawnEdits(engine)
 	if (!b || !editor.regionMap) return { note: '', wrote: false, was: null }
 	if (write.length === 0) return { note: kept.length ? leftOutNote(kept.length) : '', wrote: false, was: null }
-	const keys = write.map((e) => spawnItem(e).slice('spawn:'.length))
-	const was = engine.spawnsToSave(keys)
-	const res = await ApplySpawnEdits(editor.regionMap, b.x, b.y, b.size, write)
-	engine.markSpawnsSaved(kept.length ? keys : undefined)
+	// Copies: the write takes a while, and a spawn changed (or a tab switched) meanwhile must not pass for saved.
+	const sent = write.map((e) => ({ ...e, spawn: cloneSpawn(e.spawn) }))
+	const res = await ApplySpawnEdits(editor.regionMap, b.x, b.y, b.size, sent)
+	const was = engine.spawnsWritten(d, sent)
 	const skipped = res.skipped?.length ? ` Not written: ${res.skipped.join('; ')}.` : ''
 	const left = kept.length ? ` ${leftOutNote(kept.length)}` : ''
 	return { note: `Saved spawns to the world database: ${res.added} added, ${res.changed} changed, ${res.deleted} deleted.${skipped}${left}`, wrote: true, was }

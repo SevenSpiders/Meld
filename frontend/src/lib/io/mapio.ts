@@ -8,34 +8,44 @@ import { editor, setStatus, ui } from '../state/editor.svelte'
 import { withSaving } from '../state/saving'
 import { replaceSessionMap, sessionOrdered } from '../session/shared.svelte'
 
-export function saveMap(engine: Engine, saveAs = false) {
-	return guarded('Save', async () => {
+/** Saves the active map to its file, or to one the author picks (always with `saveAs`). Returns whether it was written. */
+export async function saveMap(engine: Engine, saveAs = false): Promise<boolean> {
+	let saved = false
+	await guarded('Save', async () => {
 		// A world view holds nothing of its own to save (#15).
 		if (engine.activeWorld()) {
-			setStatus('A world view is not saved: Edit Here (File menu) opens the block around the camera, which saves and compiles.', 6000)
+			setStatus('A world view is not saved: Edit Here (File menu) opens the block around the camera, which saves and publishes.', 6000)
 			return
 		}
+		// The dialog and the write take a while: the tab may not be the active one by then.
+		const d = engine.activeDocument()
 		let path = editor.filePath
 		if (!path || saveAs) {
 			path = await SaveMapDialog(editor.mapName)
 			if (!path) return
 		}
 		const t0 = performance.now()
-		const data = toMapData(sessionOrdered(engine.activeDocument(), engine.snapshot()))
-		// A big map's file passes what one binding call carries, so it goes in parts (inParts.ts).
-		await withSaving('Saving map', () =>
-			sendInParts(
-				'map',
-				data,
-				(d) => SaveMap(path, d),
-				(id) => SaveMapParts(path, id),
-			),
-		)
-		editor.filePath = path
-		editor.dirty = false
-		engine.refreshTabs()
+		const data = toMapData(sessionOrdered(d, engine.snapshotOf(d)))
+		engine.saveBegun(d)
+		try {
+			// A big map's file passes what one binding call carries, so it goes in parts (inParts.ts).
+			await withSaving('Saving map', () =>
+				sendInParts(
+					'map',
+					data,
+					(m) => SaveMap(path, m),
+					(id) => SaveMapParts(path, id),
+				),
+			)
+		} catch (err) {
+			engine.saveFailed(d)
+			throw err
+		}
+		engine.saveEnded(d, path)
+		saved = true
 		setStatus(`Saved ${path} (${Math.round(performance.now() - t0)} ms)`)
 	})
+	return saved
 }
 
 export function openMap(engine: Engine) {
