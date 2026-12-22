@@ -27,6 +27,8 @@ const names = methods.map((m) => m[1]).sort()
 // Every bound method that returns a Go pointer returns an error with it, so a call that succeeds never
 // gives null: these are typed without it, as v2 typed them.
 const nonNull = new Set(methods.filter((m) => m[2].endsWith(' | null')).map((m) => m[1]))
+// A Go slice or map that is nil arrives as null, which the types (v2's) don't say: an empty one instead.
+const empty = new Map(methods.filter((m) => /(\[\]|\}) \| null$/.test(m[2])).map((m) => [m[1], m[2].endsWith('[] | null') ? '[]' : '{}']))
 if (names.length !== [...appSrc.matchAll(/^export function /gm)].length) throw new Error('bindings: an export of frontend/bindings/Meld/app.ts did not parse')
 
 let app = header
@@ -51,7 +53,7 @@ type Call<F extends Method> = (...a: Parameters<F>) => Promise<V2Value<Awaited<R
 /** A bound method that returns a Go pointer with an error, so its reply is never null. */
 type NonNullCall<F extends Method> = (...a: Parameters<F>) => Promise<V2<NonNullable<Awaited<ReturnType<F>>>>>
 `
-for (const n of names) app += `\nexport const ${n}: ${nonNull.has(n) ? 'NonNullCall' : 'Call'}<AppApi['${n}']> = (...a) => api().${n}(...a) as never`
+for (const n of names) app += `\nexport const ${n}: ${nonNull.has(n) ? 'NonNullCall' : 'Call'}<AppApi['${n}']> = (...a) => ${empty.has(n) ? `Promise.resolve(api().${n}(...a)).then((r) => r ?? ${empty.get(n)})` : `api().${n}(...a)`} as never`
 app += '\n'
 
 const packages = [['main', join(bindings, 'models.ts')]]

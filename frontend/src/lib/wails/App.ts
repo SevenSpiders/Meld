@@ -24,9 +24,9 @@ export const AckClose: Call<AppApi['AckClose']> = (...a) => api().AckClose(...a)
 export const AddGroundEffect: Call<AppApi['AddGroundEffect']> = (...a) => api().AddGroundEffect(...a) as never
 export const AppendLog: Call<AppApi['AppendLog']> = (...a) => api().AppendLog(...a) as never
 export const ApplySpawnEdits: Call<AppApi['ApplySpawnEdits']> = (...a) => api().ApplySpawnEdits(...a) as never
-export const AreaRows: NonNullCall<AppApi['AreaRows']> = (...a) => api().AreaRows(...a) as never
+export const AreaRows: NonNullCall<AppApi['AreaRows']> = (...a) => Promise.resolve(api().AreaRows(...a)).then((r) => r ?? []) as never
 export const AreaTriggers: Call<AppApi['AreaTriggers']> = (...a) => api().AreaTriggers(...a) as never
-export const Areas: NonNullCall<AppApi['Areas']> = (...a) => api().Areas(...a) as never
+export const Areas: NonNullCall<AppApi['Areas']> = (...a) => Promise.resolve(api().Areas(...a)).then((r) => r ?? []) as never
 export const AzerothcorePath: Call<AppApi['AzerothcorePath']> = (...a) => api().AzerothcorePath(...a) as never
 export const BeginPublish: Call<AppApi['BeginPublish']> = (...a) => api().BeginPublish(...a) as never
 export const Blender: Call<AppApi['Blender']> = (...a) => api().Blender(...a) as never
@@ -47,7 +47,7 @@ export const CharacterModelLook: Call<AppApi['CharacterModelLook']> = (...a) => 
 export const CharacterQuest: Call<AppApi['CharacterQuest']> = (...a) => api().CharacterQuest(...a) as never
 export const CheckSpawnIDs: Call<AppApi['CheckSpawnIDs']> = (...a) => api().CheckSpawnIDs(...a) as never
 export const CheckWorldData: Call<AppApi['CheckWorldData']> = (...a) => api().CheckWorldData(...a) as never
-export const ClassLevelStats: NonNullCall<AppApi['ClassLevelStats']> = (...a) => api().ClassLevelStats(...a) as never
+export const ClassLevelStats: NonNullCall<AppApi['ClassLevelStats']> = (...a) => Promise.resolve(api().ClassLevelStats(...a)).then((r) => r ?? []) as never
 export const ClearThumbnailCache: Call<AppApi['ClearThumbnailCache']> = (...a) => api().ClearThumbnailCache(...a) as never
 export const ClientFilesWaiting: Call<AppApi['ClientFilesWaiting']> = (...a) => api().ClientFilesWaiting(...a) as never
 export const CloseProject: Call<AppApi['CloseProject']> = (...a) => api().CloseProject(...a) as never
@@ -79,8 +79,8 @@ export const EnableSoap: Call<AppApi['EnableSoap']> = (...a) => api().EnableSoap
 export const EndClientSandbox: Call<AppApi['EndClientSandbox']> = (...a) => api().EndClientSandbox(...a) as never
 export const EndPublish: Call<AppApi['EndPublish']> = (...a) => api().EndPublish(...a) as never
 export const EndRecovery: Call<AppApi['EndRecovery']> = (...a) => api().EndRecovery(...a) as never
-export const EquipBonuses: NonNullCall<AppApi['EquipBonuses']> = (...a) => api().EquipBonuses(...a) as never
-export const EquipmentDisplays: NonNullCall<AppApi['EquipmentDisplays']> = (...a) => api().EquipmentDisplays(...a) as never
+export const EquipBonuses: NonNullCall<AppApi['EquipBonuses']> = (...a) => Promise.resolve(api().EquipBonuses(...a)).then((r) => r ?? []) as never
+export const EquipmentDisplays: NonNullCall<AppApi['EquipmentDisplays']> = (...a) => Promise.resolve(api().EquipmentDisplays(...a)).then((r) => r ?? {}) as never
 export const EquipmentFor: Call<AppApi['EquipmentFor']> = (...a) => api().EquipmentFor(...a) as never
 export const EquipmentItems: Call<AppApi['EquipmentItems']> = (...a) => api().EquipmentItems(...a) as never
 export const ExportAreaTriggers: Call<AppApi['ExportAreaTriggers']> = (...a) => api().ExportAreaTriggers(...a) as never
@@ -98,12 +98,12 @@ export const ExportSoundsDialog: Call<AppApi['ExportSoundsDialog']> = (...a) => 
 export const ExportSpells: Call<AppApi['ExportSpells']> = (...a) => api().ExportSpells(...a) as never
 export const ExportTaxi: Call<AppApi['ExportTaxi']> = (...a) => api().ExportTaxi(...a) as never
 export const ExternalDatabaseInfo: Call<AppApi['ExternalDatabaseInfo']> = (...a) => api().ExternalDatabaseInfo(...a) as never
-export const Factions: NonNullCall<AppApi['Factions']> = (...a) => api().Factions(...a) as never
+export const Factions: NonNullCall<AppApi['Factions']> = (...a) => Promise.resolve(api().Factions(...a)).then((r) => r ?? []) as never
 export const ForgetProject: Call<AppApi['ForgetProject']> = (...a) => api().ForgetProject(...a) as never
 export const ForgetPublish: Call<AppApi['ForgetPublish']> = (...a) => api().ForgetPublish(...a) as never
 export const GameCharacter: Call<AppApi['GameCharacter']> = (...a) => api().GameCharacter(...a) as never
 export const GameClient: Call<AppApi['GameClient']> = (...a) => api().GameClient(...a) as never
-export const GameEvents: NonNullCall<AppApi['GameEvents']> = (...a) => api().GameEvents(...a) as never
+export const GameEvents: NonNullCall<AppApi['GameEvents']> = (...a) => Promise.resolve(api().GameEvents(...a)).then((r) => r ?? []) as never
 export const GameLogin: Call<AppApi['GameLogin']> = (...a) => api().GameLogin(...a) as never
 export const GameWindow: Call<AppApi['GameWindow']> = (...a) => api().GameWindow(...a) as never
 export const Graveyards: Call<AppApi['Graveyards']> = (...a) => api().Graveyards(...a) as never
@@ -113,51 +113,51 @@ export const IconState: Call<AppApi['IconState']> = (...a) => api().IconState(..
 export const ImportAreaTriggers: Call<AppApi['ImportAreaTriggers']> = (...a) => api().ImportAreaTriggers(...a) as never
 export const ImportAreas: Call<AppApi['ImportAreas']> = (...a) => api().ImportAreas(...a) as never
 export const ImportCharacter: Call<AppApi['ImportCharacter']> = (...a) => api().ImportCharacter(...a) as never
-export const ImportCreatures: NonNullCall<AppApi['ImportCreatures']> = (...a) => api().ImportCreatures(...a) as never
+export const ImportCreatures: NonNullCall<AppApi['ImportCreatures']> = (...a) => Promise.resolve(api().ImportCreatures(...a)).then((r) => r ?? []) as never
 export const ImportFromBlender: Call<AppApi['ImportFromBlender']> = (...a) => api().ImportFromBlender(...a) as never
 export const ImportIconPictures: Call<AppApi['ImportIconPictures']> = (...a) => api().ImportIconPictures(...a) as never
-export const ImportItems: NonNullCall<AppApi['ImportItems']> = (...a) => api().ImportItems(...a) as never
+export const ImportItems: NonNullCall<AppApi['ImportItems']> = (...a) => Promise.resolve(api().ImportItems(...a)).then((r) => r ?? []) as never
 export const ImportLights: NonNullCall<AppApi['ImportLights']> = (...a) => api().ImportLights(...a) as never
 export const ImportModelFile: Call<AppApi['ImportModelFile']> = (...a) => api().ImportModelFile(...a) as never
-export const ImportObjects: NonNullCall<AppApi['ImportObjects']> = (...a) => api().ImportObjects(...a) as never
+export const ImportObjects: NonNullCall<AppApi['ImportObjects']> = (...a) => Promise.resolve(api().ImportObjects(...a)).then((r) => r ?? []) as never
 export const ImportOtherAssets: Call<AppApi['ImportOtherAssets']> = (...a) => api().ImportOtherAssets(...a) as never
-export const ImportQuests: NonNullCall<AppApi['ImportQuests']> = (...a) => api().ImportQuests(...a) as never
+export const ImportQuests: NonNullCall<AppApi['ImportQuests']> = (...a) => Promise.resolve(api().ImportQuests(...a)).then((r) => r ?? []) as never
 export const ImportSound: Call<AppApi['ImportSound']> = (...a) => api().ImportSound(...a) as never
-export const ImportSpells: NonNullCall<AppApi['ImportSpells']> = (...a) => api().ImportSpells(...a) as never
+export const ImportSpells: NonNullCall<AppApi['ImportSpells']> = (...a) => Promise.resolve(api().ImportSpells(...a)).then((r) => r ?? []) as never
 export const ImportTaxi: Call<AppApi['ImportTaxi']> = (...a) => api().ImportTaxi(...a) as never
 export const InGame: Call<AppApi['InGame']> = (...a) => api().InGame(...a) as never
 export const InstallMapPatch: Call<AppApi['InstallMapPatch']> = (...a) => api().InstallMapPatch(...a) as never
 export const InventoryItemTemplate: Call<AppApi['InventoryItemTemplate']> = (...a) => api().InventoryItemTemplate(...a) as never
 export const ItemDisplayVariant: Call<AppApi['ItemDisplayVariant']> = (...a) => api().ItemDisplayVariant(...a) as never
-export const ItemIcons: NonNullCall<AppApi['ItemIcons']> = (...a) => api().ItemIcons(...a) as never
+export const ItemIcons: NonNullCall<AppApi['ItemIcons']> = (...a) => Promise.resolve(api().ItemIcons(...a)).then((r) => r ?? {}) as never
 export const ItemModelLook: Call<AppApi['ItemModelLook']> = (...a) => api().ItemModelLook(...a) as never
-export const ItemPatches: NonNullCall<AppApi['ItemPatches']> = (...a) => api().ItemPatches(...a) as never
-export const ItemSets: NonNullCall<AppApi['ItemSets']> = (...a) => api().ItemSets(...a) as never
+export const ItemPatches: NonNullCall<AppApi['ItemPatches']> = (...a) => Promise.resolve(api().ItemPatches(...a)).then((r) => r ?? []) as never
+export const ItemSets: NonNullCall<AppApi['ItemSets']> = (...a) => Promise.resolve(api().ItemSets(...a)).then((r) => r ?? []) as never
 export const ItemTables: Call<AppApi['ItemTables']> = (...a) => api().ItemTables(...a) as never
 export const JoinSession: Call<AppApi['JoinSession']> = (...a) => api().JoinSession(...a) as never
 export const LaunchGame: Call<AppApi['LaunchGame']> = (...a) => api().LaunchGame(...a) as never
 export const LaunchGameAt: Call<AppApi['LaunchGameAt']> = (...a) => api().LaunchGameAt(...a) as never
 export const LeaveSession: Call<AppApi['LeaveSession']> = (...a) => api().LeaveSession(...a) as never
-export const LiftMotions: NonNullCall<AppApi['LiftMotions']> = (...a) => api().LiftMotions(...a) as never
-export const LiquidTypes: NonNullCall<AppApi['LiquidTypes']> = (...a) => api().LiquidTypes(...a) as never
-export const ListAccounts: NonNullCall<AppApi['ListAccounts']> = (...a) => api().ListAccounts(...a) as never
-export const ListBrushImages: NonNullCall<AppApi['ListBrushImages']> = (...a) => api().ListBrushImages(...a) as never
-export const ListCharacters: NonNullCall<AppApi['ListCharacters']> = (...a) => api().ListCharacters(...a) as never
-export const ListCreatureTemplates: NonNullCall<AppApi['ListCreatureTemplates']> = (...a) => api().ListCreatureTemplates(...a) as never
-export const ListDisplays: NonNullCall<AppApi['ListDisplays']> = (...a) => api().ListDisplays(...a) as never
-export const ListGraphs: NonNullCall<AppApi['ListGraphs']> = (...a) => api().ListGraphs(...a) as never
-export const ListItemDisplays: NonNullCall<AppApi['ListItemDisplays']> = (...a) => api().ListItemDisplays(...a) as never
-export const ListItemIcons: NonNullCall<AppApi['ListItemIcons']> = (...a) => api().ListItemIcons(...a) as never
-export const ListItemKinds: NonNullCall<AppApi['ListItemKinds']> = (...a) => api().ListItemKinds(...a) as never
-export const ListObjectDisplays: NonNullCall<AppApi['ListObjectDisplays']> = (...a) => api().ListObjectDisplays(...a) as never
-export const ListObjectTemplates: NonNullCall<AppApi['ListObjectTemplates']> = (...a) => api().ListObjectTemplates(...a) as never
-export const ListPrefabs: NonNullCall<AppApi['ListPrefabs']> = (...a) => api().ListPrefabs(...a) as never
-export const ListRecovery: NonNullCall<AppApi['ListRecovery']> = (...a) => api().ListRecovery(...a) as never
-export const ListScripts: NonNullCall<AppApi['ListScripts']> = (...a) => api().ListScripts(...a) as never
+export const LiftMotions: NonNullCall<AppApi['LiftMotions']> = (...a) => Promise.resolve(api().LiftMotions(...a)).then((r) => r ?? []) as never
+export const LiquidTypes: NonNullCall<AppApi['LiquidTypes']> = (...a) => Promise.resolve(api().LiquidTypes(...a)).then((r) => r ?? []) as never
+export const ListAccounts: NonNullCall<AppApi['ListAccounts']> = (...a) => Promise.resolve(api().ListAccounts(...a)).then((r) => r ?? []) as never
+export const ListBrushImages: NonNullCall<AppApi['ListBrushImages']> = (...a) => Promise.resolve(api().ListBrushImages(...a)).then((r) => r ?? []) as never
+export const ListCharacters: NonNullCall<AppApi['ListCharacters']> = (...a) => Promise.resolve(api().ListCharacters(...a)).then((r) => r ?? []) as never
+export const ListCreatureTemplates: NonNullCall<AppApi['ListCreatureTemplates']> = (...a) => Promise.resolve(api().ListCreatureTemplates(...a)).then((r) => r ?? []) as never
+export const ListDisplays: NonNullCall<AppApi['ListDisplays']> = (...a) => Promise.resolve(api().ListDisplays(...a)).then((r) => r ?? []) as never
+export const ListGraphs: NonNullCall<AppApi['ListGraphs']> = (...a) => Promise.resolve(api().ListGraphs(...a)).then((r) => r ?? []) as never
+export const ListItemDisplays: NonNullCall<AppApi['ListItemDisplays']> = (...a) => Promise.resolve(api().ListItemDisplays(...a)).then((r) => r ?? []) as never
+export const ListItemIcons: NonNullCall<AppApi['ListItemIcons']> = (...a) => Promise.resolve(api().ListItemIcons(...a)).then((r) => r ?? []) as never
+export const ListItemKinds: NonNullCall<AppApi['ListItemKinds']> = (...a) => Promise.resolve(api().ListItemKinds(...a)).then((r) => r ?? []) as never
+export const ListObjectDisplays: NonNullCall<AppApi['ListObjectDisplays']> = (...a) => Promise.resolve(api().ListObjectDisplays(...a)).then((r) => r ?? []) as never
+export const ListObjectTemplates: NonNullCall<AppApi['ListObjectTemplates']> = (...a) => Promise.resolve(api().ListObjectTemplates(...a)).then((r) => r ?? []) as never
+export const ListPrefabs: NonNullCall<AppApi['ListPrefabs']> = (...a) => Promise.resolve(api().ListPrefabs(...a)).then((r) => r ?? []) as never
+export const ListRecovery: NonNullCall<AppApi['ListRecovery']> = (...a) => Promise.resolve(api().ListRecovery(...a)).then((r) => r ?? []) as never
+export const ListScripts: NonNullCall<AppApi['ListScripts']> = (...a) => Promise.resolve(api().ListScripts(...a)).then((r) => r ?? []) as never
 export const ListSpells: Call<AppApi['ListSpells']> = (...a) => api().ListSpells(...a) as never
-export const ListVisualEffects: NonNullCall<AppApi['ListVisualEffects']> = (...a) => api().ListVisualEffects(...a) as never
-export const ListWeapons: NonNullCall<AppApi['ListWeapons']> = (...a) => api().ListWeapons(...a) as never
-export const LoadBaseRegionEffects: NonNullCall<AppApi['LoadBaseRegionEffects']> = (...a) => api().LoadBaseRegionEffects(...a) as never
+export const ListVisualEffects: NonNullCall<AppApi['ListVisualEffects']> = (...a) => Promise.resolve(api().ListVisualEffects(...a)).then((r) => r ?? []) as never
+export const ListWeapons: NonNullCall<AppApi['ListWeapons']> = (...a) => Promise.resolve(api().ListWeapons(...a)).then((r) => r ?? []) as never
+export const LoadBaseRegionEffects: NonNullCall<AppApi['LoadBaseRegionEffects']> = (...a) => Promise.resolve(api().LoadBaseRegionEffects(...a)).then((r) => r ?? []) as never
 export const LoadBaseRegionPaint: NonNullCall<AppApi['LoadBaseRegionPaint']> = (...a) => api().LoadBaseRegionPaint(...a) as never
 export const LoadBuildingMap: NonNullCall<AppApi['LoadBuildingMap']> = (...a) => api().LoadBuildingMap(...a) as never
 export const LoadMap: NonNullCall<AppApi['LoadMap']> = (...a) => api().LoadMap(...a) as never
@@ -165,13 +165,13 @@ export const LoadPrefs: Call<AppApi['LoadPrefs']> = (...a) => api().LoadPrefs(..
 export const LoadRecovery: NonNullCall<AppApi['LoadRecovery']> = (...a) => api().LoadRecovery(...a) as never
 export const LoadRegion: NonNullCall<AppApi['LoadRegion']> = (...a) => api().LoadRegion(...a) as never
 export const LoadScriptImage: Call<AppApi['LoadScriptImage']> = (...a) => api().LoadScriptImage(...a) as never
-export const LoadSpawns: NonNullCall<AppApi['LoadSpawns']> = (...a) => api().LoadSpawns(...a) as never
-export const LoadingScreens: NonNullCall<AppApi['LoadingScreens']> = (...a) => api().LoadingScreens(...a) as never
+export const LoadSpawns: NonNullCall<AppApi['LoadSpawns']> = (...a) => Promise.resolve(api().LoadSpawns(...a)).then((r) => r ?? []) as never
+export const LoadingScreens: NonNullCall<AppApi['LoadingScreens']> = (...a) => Promise.resolve(api().LoadingScreens(...a)).then((r) => r ?? []) as never
 export const MailItem: Call<AppApi['MailItem']> = (...a) => api().MailItem(...a) as never
-export const MapEntries: NonNullCall<AppApi['MapEntries']> = (...a) => api().MapEntries(...a) as never
+export const MapEntries: NonNullCall<AppApi['MapEntries']> = (...a) => Promise.resolve(api().MapEntries(...a)).then((r) => r ?? []) as never
 export const MapLights: NonNullCall<AppApi['MapLights']> = (...a) => api().MapLights(...a) as never
-export const MapZones: NonNullCall<AppApi['MapZones']> = (...a) => api().MapZones(...a) as never
-export const ModelAnimations: NonNullCall<AppApi['ModelAnimations']> = (...a) => api().ModelAnimations(...a) as never
+export const MapZones: NonNullCall<AppApi['MapZones']> = (...a) => Promise.resolve(api().MapZones(...a)).then((r) => r ?? []) as never
+export const ModelAnimations: NonNullCall<AppApi['ModelAnimations']> = (...a) => Promise.resolve(api().ModelAnimations(...a)).then((r) => r ?? []) as never
 export const MouseLookBegin: Call<AppApi['MouseLookBegin']> = (...a) => api().MouseLookBegin(...a) as never
 export const MouseLookEnd: Call<AppApi['MouseLookEnd']> = (...a) => api().MouseLookEnd(...a) as never
 export const MouseLookRecenter: Call<AppApi['MouseLookRecenter']> = (...a) => api().MouseLookRecenter(...a) as never
@@ -189,16 +189,16 @@ export const ObjectModel: Call<AppApi['ObjectModel']> = (...a) => api().ObjectMo
 export const ObjectTables: Call<AppApi['ObjectTables']> = (...a) => api().ObjectTables(...a) as never
 export const OpenAreaTriggersDialog: Call<AppApi['OpenAreaTriggersDialog']> = (...a) => api().OpenAreaTriggersDialog(...a) as never
 export const OpenAreasDialog: Call<AppApi['OpenAreasDialog']> = (...a) => api().OpenAreasDialog(...a) as never
-export const OpenBrushDialog: NonNullCall<AppApi['OpenBrushDialog']> = (...a) => api().OpenBrushDialog(...a) as never
+export const OpenBrushDialog: NonNullCall<AppApi['OpenBrushDialog']> = (...a) => Promise.resolve(api().OpenBrushDialog(...a)).then((r) => r ?? []) as never
 export const OpenCharacterDumpDialog: Call<AppApi['OpenCharacterDumpDialog']> = (...a) => api().OpenCharacterDumpDialog(...a) as never
 export const OpenCreaturesDialog: Call<AppApi['OpenCreaturesDialog']> = (...a) => api().OpenCreaturesDialog(...a) as never
 export const OpenHeightmapDialog: Call<AppApi['OpenHeightmapDialog']> = (...a) => api().OpenHeightmapDialog(...a) as never
-export const OpenIconsDialog: NonNullCall<AppApi['OpenIconsDialog']> = (...a) => api().OpenIconsDialog(...a) as never
+export const OpenIconsDialog: NonNullCall<AppApi['OpenIconsDialog']> = (...a) => Promise.resolve(api().OpenIconsDialog(...a)).then((r) => r ?? []) as never
 export const OpenImageDialog: Call<AppApi['OpenImageDialog']> = (...a) => api().OpenImageDialog(...a) as never
 export const OpenInBlender: Call<AppApi['OpenInBlender']> = (...a) => api().OpenInBlender(...a) as never
 export const OpenItemsDialog: Call<AppApi['OpenItemsDialog']> = (...a) => api().OpenItemsDialog(...a) as never
 export const OpenMapDialog: Call<AppApi['OpenMapDialog']> = (...a) => api().OpenMapDialog(...a) as never
-export const OpenModelSetDialog: NonNullCall<AppApi['OpenModelSetDialog']> = (...a) => api().OpenModelSetDialog(...a) as never
+export const OpenModelSetDialog: NonNullCall<AppApi['OpenModelSetDialog']> = (...a) => Promise.resolve(api().OpenModelSetDialog(...a)).then((r) => r ?? []) as never
 export const OpenObjectsDialog: Call<AppApi['OpenObjectsDialog']> = (...a) => api().OpenObjectsDialog(...a) as never
 export const OpenOtherClient: Call<AppApi['OpenOtherClient']> = (...a) => api().OpenOtherClient(...a) as never
 export const OpenProject: Call<AppApi['OpenProject']> = (...a) => api().OpenProject(...a) as never
@@ -227,8 +227,8 @@ export const ProjectInFolder: Call<AppApi['ProjectInFolder']> = (...a) => api().
 export const Projects: Call<AppApi['Projects']> = (...a) => api().Projects(...a) as never
 export const PublishAzerothCoreMap: Call<AppApi['PublishAzerothCoreMap']> = (...a) => api().PublishAzerothCoreMap(...a) as never
 export const PublishCMaNGOSMap: Call<AppApi['PublishCMaNGOSMap']> = (...a) => api().PublishCMaNGOSMap(...a) as never
-export const PublishHistory: NonNullCall<AppApi['PublishHistory']> = (...a) => api().PublishHistory(...a) as never
-export const PublishItems: NonNullCall<AppApi['PublishItems']> = (...a) => api().PublishItems(...a) as never
+export const PublishHistory: NonNullCall<AppApi['PublishHistory']> = (...a) => Promise.resolve(api().PublishHistory(...a)).then((r) => r ?? []) as never
+export const PublishItems: NonNullCall<AppApi['PublishItems']> = (...a) => Promise.resolve(api().PublishItems(...a)).then((r) => r ?? []) as never
 export const PublishPending: Call<AppApi['PublishPending']> = (...a) => api().PublishPending(...a) as never
 export const PublishPlaces: Call<AppApi['PublishPlaces']> = (...a) => api().PublishPlaces(...a) as never
 export const PublishRunning: Call<AppApi['PublishRunning']> = (...a) => api().PublishRunning(...a) as never
@@ -238,10 +238,10 @@ export const Quit: Call<AppApi['Quit']> = (...a) => api().Quit(...a) as never
 export const ReadBrushImage: NonNullCall<AppApi['ReadBrushImage']> = (...a) => api().ReadBrushImage(...a) as never
 export const ReadCharacter: Call<AppApi['ReadCharacter']> = (...a) => api().ReadCharacter(...a) as never
 export const ReadCharacterExploration: Call<AppApi['ReadCharacterExploration']> = (...a) => api().ReadCharacterExploration(...a) as never
-export const ReadCharacterQuests: NonNullCall<AppApi['ReadCharacterQuests']> = (...a) => api().ReadCharacterQuests(...a) as never
-export const ReadCharacterReputation: NonNullCall<AppApi['ReadCharacterReputation']> = (...a) => api().ReadCharacterReputation(...a) as never
+export const ReadCharacterQuests: NonNullCall<AppApi['ReadCharacterQuests']> = (...a) => Promise.resolve(api().ReadCharacterQuests(...a)).then((r) => r ?? []) as never
+export const ReadCharacterReputation: NonNullCall<AppApi['ReadCharacterReputation']> = (...a) => Promise.resolve(api().ReadCharacterReputation(...a)).then((r) => r ?? []) as never
 export const ReadCharacterSkills: Call<AppApi['ReadCharacterSkills']> = (...a) => api().ReadCharacterSkills(...a) as never
-export const ReadCharacterSpells: NonNullCall<AppApi['ReadCharacterSpells']> = (...a) => api().ReadCharacterSpells(...a) as never
+export const ReadCharacterSpells: NonNullCall<AppApi['ReadCharacterSpells']> = (...a) => Promise.resolve(api().ReadCharacterSpells(...a)).then((r) => r ?? []) as never
 export const ReadCharacterTaxi: Call<AppApi['ReadCharacterTaxi']> = (...a) => api().ReadCharacterTaxi(...a) as never
 export const ReadCreature: Call<AppApi['ReadCreature']> = (...a) => api().ReadCreature(...a) as never
 export const ReadCreatureQuests: Call<AppApi['ReadCreatureQuests']> = (...a) => api().ReadCreatureQuests(...a) as never
@@ -251,7 +251,7 @@ export const ReadGossip: Call<AppApi['ReadGossip']> = (...a) => api().ReadGossip
 export const ReadHeightmap: Call<AppApi['ReadHeightmap']> = (...a) => api().ReadHeightmap(...a) as never
 export const ReadImageFile: Call<AppApi['ReadImageFile']> = (...a) => api().ReadImageFile(...a) as never
 export const ReadInventory: Call<AppApi['ReadInventory']> = (...a) => api().ReadInventory(...a) as never
-export const ReadItem: NonNullCall<AppApi['ReadItem']> = (...a) => api().ReadItem(...a) as never
+export const ReadItem: NonNullCall<AppApi['ReadItem']> = (...a) => Promise.resolve(api().ReadItem(...a)).then((r) => r ?? {}) as never
 export const ReadItemTemplate: Call<AppApi['ReadItemTemplate']> = (...a) => api().ReadItemTemplate(...a) as never
 export const ReadObject: Call<AppApi['ReadObject']> = (...a) => api().ReadObject(...a) as never
 export const ReadObjectLoot: Call<AppApi['ReadObjectLoot']> = (...a) => api().ReadObjectLoot(...a) as never
@@ -268,8 +268,8 @@ export const ReadTextFile: Call<AppApi['ReadTextFile']> = (...a) => api().ReadTe
 export const ReadVendor: Call<AppApi['ReadVendor']> = (...a) => api().ReadVendor(...a) as never
 export const ReadWorldMap: NonNullCall<AppApi['ReadWorldMap']> = (...a) => api().ReadWorldMap(...a) as never
 export const RedoPublish: Call<AppApi['RedoPublish']> = (...a) => api().RedoPublish(...a) as never
-export const RegionEdges: NonNullCall<AppApi['RegionEdges']> = (...a) => api().RegionEdges(...a) as never
-export const RegionHorizon: NonNullCall<AppApi['RegionHorizon']> = (...a) => api().RegionHorizon(...a) as never
+export const RegionEdges: NonNullCall<AppApi['RegionEdges']> = (...a) => Promise.resolve(api().RegionEdges(...a)).then((r) => r ?? []) as never
+export const RegionHorizon: NonNullCall<AppApi['RegionHorizon']> = (...a) => Promise.resolve(api().RegionHorizon(...a)).then((r) => r ?? []) as never
 export const RegionInner: NonNullCall<AppApi['RegionInner']> = (...a) => api().RegionInner(...a) as never
 export const RegionMapID: Call<AppApi['RegionMapID']> = (...a) => api().RegionMapID(...a) as never
 export const RegionPending: Call<AppApi['RegionPending']> = (...a) => api().RegionPending(...a) as never
@@ -332,15 +332,15 @@ export const SaveTextDialog: Call<AppApi['SaveTextDialog']> = (...a) => api().Sa
 export const SaveThumbnail: Call<AppApi['SaveThumbnail']> = (...a) => api().SaveThumbnail(...a) as never
 export const SaveTransport: Call<AppApi['SaveTransport']> = (...a) => api().SaveTransport(...a) as never
 export const SaveVendor: Call<AppApi['SaveVendor']> = (...a) => api().SaveVendor(...a) as never
-export const ScriptCommands: NonNullCall<AppApi['ScriptCommands']> = (...a) => api().ScriptCommands(...a) as never
+export const ScriptCommands: NonNullCall<AppApi['ScriptCommands']> = (...a) => Promise.resolve(api().ScriptCommands(...a)).then((r) => r ?? []) as never
 export const ScriptPathExists: Call<AppApi['ScriptPathExists']> = (...a) => api().ScriptPathExists(...a) as never
 export const ScriptsFolder: Call<AppApi['ScriptsFolder']> = (...a) => api().ScriptsFolder(...a) as never
-export const SearchCreatures: NonNullCall<AppApi['SearchCreatures']> = (...a) => api().SearchCreatures(...a) as never
-export const SearchItems: NonNullCall<AppApi['SearchItems']> = (...a) => api().SearchItems(...a) as never
-export const SearchItemsSorted: NonNullCall<AppApi['SearchItemsSorted']> = (...a) => api().SearchItemsSorted(...a) as never
-export const SearchQuests: NonNullCall<AppApi['SearchQuests']> = (...a) => api().SearchQuests(...a) as never
-export const SearchSpells: NonNullCall<AppApi['SearchSpells']> = (...a) => api().SearchSpells(...a) as never
-export const SearchWorldRefs: NonNullCall<AppApi['SearchWorldRefs']> = (...a) => api().SearchWorldRefs(...a) as never
+export const SearchCreatures: NonNullCall<AppApi['SearchCreatures']> = (...a) => Promise.resolve(api().SearchCreatures(...a)).then((r) => r ?? []) as never
+export const SearchItems: NonNullCall<AppApi['SearchItems']> = (...a) => Promise.resolve(api().SearchItems(...a)).then((r) => r ?? []) as never
+export const SearchItemsSorted: NonNullCall<AppApi['SearchItemsSorted']> = (...a) => Promise.resolve(api().SearchItemsSorted(...a)).then((r) => r ?? []) as never
+export const SearchQuests: NonNullCall<AppApi['SearchQuests']> = (...a) => Promise.resolve(api().SearchQuests(...a)).then((r) => r ?? []) as never
+export const SearchSpells: NonNullCall<AppApi['SearchSpells']> = (...a) => Promise.resolve(api().SearchSpells(...a)).then((r) => r ?? []) as never
+export const SearchWorldRefs: NonNullCall<AppApi['SearchWorldRefs']> = (...a) => Promise.resolve(api().SearchWorldRefs(...a)).then((r) => r ?? []) as never
 export const SendRegionEditPart: Call<AppApi['SendRegionEditPart']> = (...a) => api().SendRegionEditPart(...a) as never
 export const ServerStatus: Call<AppApi['ServerStatus']> = (...a) => api().ServerStatus(...a) as never
 export const SessionLog: Call<AppApi['SessionLog']> = (...a) => api().SessionLog(...a) as never
@@ -360,40 +360,40 @@ export const SetUnsaved: Call<AppApi['SetUnsaved']> = (...a) => api().SetUnsaved
 export const SetVmangosPath: Call<AppApi['SetVmangosPath']> = (...a) => api().SetVmangosPath(...a) as never
 export const SetWowPath: Call<AppApi['SetWowPath']> = (...a) => api().SetWowPath(...a) as never
 export const SoundDeletePlan: Call<AppApi['SoundDeletePlan']> = (...a) => api().SoundDeletePlan(...a) as never
-export const SoundEntries: NonNullCall<AppApi['SoundEntries']> = (...a) => api().SoundEntries(...a) as never
+export const SoundEntries: NonNullCall<AppApi['SoundEntries']> = (...a) => Promise.resolve(api().SoundEntries(...a)).then((r) => r ?? []) as never
 export const SoundEntry: Call<AppApi['SoundEntry']> = (...a) => api().SoundEntry(...a) as never
-export const SoundFileStates: NonNullCall<AppApi['SoundFileStates']> = (...a) => api().SoundFileStates(...a) as never
-export const SoundFiles: NonNullCall<AppApi['SoundFiles']> = (...a) => api().SoundFiles(...a) as never
+export const SoundFileStates: NonNullCall<AppApi['SoundFileStates']> = (...a) => Promise.resolve(api().SoundFileStates(...a)).then((r) => r ?? []) as never
+export const SoundFiles: NonNullCall<AppApi['SoundFiles']> = (...a) => Promise.resolve(api().SoundFiles(...a)).then((r) => r ?? []) as never
 export const SpawnEditSQL: Call<AppApi['SpawnEditSQL']> = (...a) => api().SpawnEditSQL(...a) as never
-export const SpawnEmotes: NonNullCall<AppApi['SpawnEmotes']> = (...a) => api().SpawnEmotes(...a) as never
+export const SpawnEmotes: NonNullCall<AppApi['SpawnEmotes']> = (...a) => Promise.resolve(api().SpawnEmotes(...a)).then((r) => r ?? []) as never
 export const SpawnLook: Call<AppApi['SpawnLook']> = (...a) => api().SpawnLook(...a) as never
-export const SpawnScripts: NonNullCall<AppApi['SpawnScripts']> = (...a) => api().SpawnScripts(...a) as never
-export const SpawnTeleports: NonNullCall<AppApi['SpawnTeleports']> = (...a) => api().SpawnTeleports(...a) as never
+export const SpawnScripts: NonNullCall<AppApi['SpawnScripts']> = (...a) => Promise.resolve(api().SpawnScripts(...a)).then((r) => r ?? []) as never
+export const SpawnTeleports: NonNullCall<AppApi['SpawnTeleports']> = (...a) => Promise.resolve(api().SpawnTeleports(...a)).then((r) => r ?? []) as never
 export const SpawnsInAzerothCore: Call<AppApi['SpawnsInAzerothCore']> = (...a) => api().SpawnsInAzerothCore(...a) as never
-export const SpellCategories: NonNullCall<AppApi['SpellCategories']> = (...a) => api().SpellCategories(...a) as never
-export const SpellRefs: NonNullCall<AppApi['SpellRefs']> = (...a) => api().SpellRefs(...a) as never
-export const SpellStarters: NonNullCall<AppApi['SpellStarters']> = (...a) => api().SpellStarters(...a) as never
+export const SpellCategories: NonNullCall<AppApi['SpellCategories']> = (...a) => Promise.resolve(api().SpellCategories(...a)).then((r) => r ?? []) as never
+export const SpellRefs: NonNullCall<AppApi['SpellRefs']> = (...a) => Promise.resolve(api().SpellRefs(...a)).then((r) => r ?? {}) as never
+export const SpellStarters: NonNullCall<AppApi['SpellStarters']> = (...a) => Promise.resolve(api().SpellStarters(...a)).then((r) => r ?? []) as never
 export const SpellTables: Call<AppApi['SpellTables']> = (...a) => api().SpellTables(...a) as never
-export const SpellTexts: NonNullCall<AppApi['SpellTexts']> = (...a) => api().SpellTexts(...a) as never
+export const SpellTexts: NonNullCall<AppApi['SpellTexts']> = (...a) => Promise.resolve(api().SpellTexts(...a)).then((r) => r ?? {}) as never
 export const SpellsWithIcon: Call<AppApi['SpellsWithIcon']> = (...a) => api().SpellsWithIcon(...a) as never
-export const SpellsWithVisual: NonNullCall<AppApi['SpellsWithVisual']> = (...a) => api().SpellsWithVisual(...a) as never
+export const SpellsWithVisual: NonNullCall<AppApi['SpellsWithVisual']> = (...a) => Promise.resolve(api().SpellsWithVisual(...a)).then((r) => r ?? []) as never
 export const StartClientSandbox: Call<AppApi['StartClientSandbox']> = (...a) => api().StartClientSandbox(...a) as never
 export const StartServer: Call<AppApi['StartServer']> = (...a) => api().StartServer(...a) as never
-export const StartingSpells: NonNullCall<AppApi['StartingSpells']> = (...a) => api().StartingSpells(...a) as never
+export const StartingSpells: NonNullCall<AppApi['StartingSpells']> = (...a) => Promise.resolve(api().StartingSpells(...a)).then((r) => r ?? []) as never
 export const StopServer: Call<AppApi['StopServer']> = (...a) => api().StopServer(...a) as never
 export const TakeOutEverything: Call<AppApi['TakeOutEverything']> = (...a) => api().TakeOutEverything(...a) as never
 export const TaxiNetwork: Call<AppApi['TaxiNetwork']> = (...a) => api().TaxiNetwork(...a) as never
-export const TemplateNames: NonNullCall<AppApi['TemplateNames']> = (...a) => api().TemplateNames(...a) as never
-export const Transports: NonNullCall<AppApi['Transports']> = (...a) => api().Transports(...a) as never
+export const TemplateNames: NonNullCall<AppApi['TemplateNames']> = (...a) => Promise.resolve(api().TemplateNames(...a)).then((r) => r ?? {}) as never
+export const Transports: NonNullCall<AppApi['Transports']> = (...a) => Promise.resolve(api().Transports(...a)).then((r) => r ?? []) as never
 export const UndoPublish: Call<AppApi['UndoPublish']> = (...a) => api().UndoPublish(...a) as never
 export const UpdateAzerothCoreServer: Call<AppApi['UpdateAzerothCoreServer']> = (...a) => api().UpdateAzerothCoreServer(...a) as never
 export const UpdateCMaNGOSServer: Call<AppApi['UpdateCMaNGOSServer']> = (...a) => api().UpdateCMaNGOSServer(...a) as never
 export const UpdateRegionServer: Call<AppApi['UpdateRegionServer']> = (...a) => api().UpdateRegionServer(...a) as never
 export const VmangosPath: Call<AppApi['VmangosPath']> = (...a) => api().VmangosPath(...a) as never
-export const WMODoodadSets: NonNullCall<AppApi['WMODoodadSets']> = (...a) => api().WMODoodadSets(...a) as never
-export const WaitingClientFiles: NonNullCall<AppApi['WaitingClientFiles']> = (...a) => api().WaitingClientFiles(...a) as never
-export const WorldHorizon: NonNullCall<AppApi['WorldHorizon']> = (...a) => api().WorldHorizon(...a) as never
-export const WorldRefNames: NonNullCall<AppApi['WorldRefNames']> = (...a) => api().WorldRefNames(...a) as never
+export const WMODoodadSets: NonNullCall<AppApi['WMODoodadSets']> = (...a) => Promise.resolve(api().WMODoodadSets(...a)).then((r) => r ?? []) as never
+export const WaitingClientFiles: NonNullCall<AppApi['WaitingClientFiles']> = (...a) => Promise.resolve(api().WaitingClientFiles(...a)).then((r) => r ?? []) as never
+export const WorldHorizon: NonNullCall<AppApi['WorldHorizon']> = (...a) => Promise.resolve(api().WorldHorizon(...a)).then((r) => r ?? []) as never
+export const WorldRefNames: NonNullCall<AppApi['WorldRefNames']> = (...a) => Promise.resolve(api().WorldRefNames(...a)).then((r) => r ?? {}) as never
 export const WowStatus: Call<AppApi['WowStatus']> = (...a) => api().WowStatus(...a) as never
 export const WriteHeightmap: Call<AppApi['WriteHeightmap']> = (...a) => api().WriteHeightmap(...a) as never
 export const WriteLoadingScreen: Call<AppApi['WriteLoadingScreen']> = (...a) => api().WriteLoadingScreen(...a) as never
@@ -405,5 +405,5 @@ export const WriteTextFile: Call<AppApi['WriteTextFile']> = (...a) => api().Writ
 export const WriteWorldMap: Call<AppApi['WriteWorldMap']> = (...a) => api().WriteWorldMap(...a) as never
 export const ZoneDoodads: Call<AppApi['ZoneDoodads']> = (...a) => api().ZoneDoodads(...a) as never
 export const ZoneSounds: Call<AppApi['ZoneSounds']> = (...a) => api().ZoneSounds(...a) as never
-export const ZoneTextures: NonNullCall<AppApi['ZoneTextures']> = (...a) => api().ZoneTextures(...a) as never
+export const ZoneTextures: NonNullCall<AppApi['ZoneTextures']> = (...a) => Promise.resolve(api().ZoneTextures(...a)).then((r) => r ?? []) as never
 export const ZoneWeather: Call<AppApi['ZoneWeather']> = (...a) => api().ZoneWeather(...a) as never
