@@ -40,7 +40,7 @@ export function databaseEditorOpen(): boolean {
 function switchBlocked(engine: Engine | null): string {
 	if (databaseEditorOpen()) return 'close the database editors first'
 	const unsaved = engine ? unsavedSpawnRegions(engine) : []
-	if (unsaved.length) return `save or revert the spawn changes in ${unsaved.join(', ')} first (File › Save Spawns to Database…)`
+	if (unsaved.length) return `save or revert the spawn changes in ${unsaved.join(', ')} first (File › Publish…)`
 	return ''
 }
 

@@ -109,10 +109,10 @@ await P.frames(2)
 
 r.ok =
 	r.ctrlComma &&
-	r.pages.join('|') === 'General|Folders|Camera and input|Graphics|Compile and export|Game' &&
+	r.pages.join('|') === 'General|Folders|Camera and input|Graphics|Publish and export|Game' &&
 	r.general.includes('theme') &&
 	r.general.includes('uiScale') &&
-	r.folders.join('|') === 'wowFolder|vmangosFolder|cmangosFolder|benillaFolder|blenderFolder|otherClients' &&
+	r.folders.join('|') === 'wowFolder|vmangosFolder|cmangosFolder|azerothcoreFolder|benillaFolder|blenderFolder|otherClients' &&
 	r.wowPathShown &&
 	r.search.join('|') === 'buildMoveMaps' &&
 	r.searchPagesOff === 5 &&

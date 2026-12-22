@@ -570,7 +570,7 @@ export async function endSessionAndClose(docId: number) {
 /** Refuses a write into the client or server from the active tab when it is a guest's session map; says why in the status bar. */
 export function refuseGuestExport(engine: { activeDocumentId(): number }): boolean {
 	if (!isGuestMap(engine.activeDocumentId())) return false
-	setStatus(GUEST_EXPORT_REASON + ': ask the host to compile, publish or launch it', 6000)
+	setStatus(GUEST_EXPORT_REASON + ': ask the host to publish or launch it', 6000)
 	return true
 }
 

@@ -83,7 +83,7 @@ test('the items that need the Go side are off without it', () => {
 	const off = makeCtx({ backend: false }).build()
 	const on = makeCtx({ backend: true }).build()
 	for (const [menu, label] of [
-		['File', 'Compile to Client'],
+		['File', 'Publish…'],
 		['File', 'Open Part of Azeroth…'],
 		['Tools', 'Creatures…'],
 		['World', 'Zones…'],
@@ -282,16 +282,23 @@ test("Grow region's items are the host's in the session's map: a guest's are off
 	assert.equal(grow.title, GUEST_REPLACE_REASON)
 })
 
-test('File › Compile to CMaNGOS Server shows while CMaNGOS classic is the export core (#894)', () => {
-	const has = (core: string) => {
-		const file = makeCtx({ prefs: { exportCore: core } })
+test('Publish is the one way into the game, and a guest cannot take it in the session map', () => {
+	const region = { editor: { regionBlock: { x: 30, y: 30, size: 2 } }, ui: { spawnChanges: 3 } }
+	for (const exportCore of ['vmangos', 'cmangos-classic', 'azerothcore']) {
+		const file = makeCtx({ ...region, prefs: { exportCore } })
 			.build()
-			.find((m) => m.name === 'File')
-		return !!file?.items.some((i) => i.kind !== 'sep' && i.label === 'Compile to CMaNGOS Server')
+			.find((m) => m.name === 'File')!
+		const labels = file.items.flatMap((i) => (i.kind === 'sep' ? [] : [i.label]))
+		assert.deepEqual(
+			labels.filter((l) => /compile|publish|review|save spawns/i.test(l)),
+			['Publish…'],
+		)
 	}
-	assert.equal(has('cmangos-classic'), true)
-	assert.equal(has('vmangos'), false)
-	// CMaNGOS TBC's map data isn't compiled yet (#1097): its server folder is not the classic one.
-	assert.equal(has('cmangos-tbc'), false)
-	assert.equal(disabled(makeCtx({ prefs: { exportCore: 'cmangos-classic' }, backend: false }).build(), 'File', 'Compile to CMaNGOS Server'), true)
+	const ctx = makeCtx(region)
+	const it = item(ctx.build(), 'File', 'Publish…')
+	assert.ok(it.kind === 'action' && it.shortcut)
+	it.run()
+	assert.deepEqual(ctx.commands, ['publish'])
+	assert.equal(disabled(makeCtx({ ...region, sessionRole: 'guest', sessionGuestMap: true }).build(), 'File', 'Publish…'), true)
+	assert.equal(disabled(makeCtx({ editor: { worldMap: 'Azeroth', regionBlock: null } }).build(), 'File', 'Publish…'), true)
 })

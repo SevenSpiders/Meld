@@ -138,7 +138,7 @@ export class SpawnBrushTool implements Tool {
 					for (const c of cmds) c.redo()
 				}),
 		})
-		setStatus(`${label}. Save them with File › Save Spawns.`, 4000)
+		setStatus(`${label}. File › Publish… writes them into the world database.`, 4000)
 	}
 
 	/** Shows the next creatures the press would put down, under the hovering brush. */

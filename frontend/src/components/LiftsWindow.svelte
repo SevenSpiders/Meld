@@ -273,7 +273,7 @@
 			dirty = false
 			const into = [res.patch ? 'the client' : '', res.server ? "the server's data" : ''].filter(Boolean).join(' and ')
 			const after = res.restart ? '' : ' The world server reads lifts when it starts, and the game when it starts.'
-			const placed = d.isNew ? ` and placed it under the camera: File › Save Spawns to Database saves it with the other spawns.` : ''
+			const placed = d.isNew ? ` and placed it under the camera: File › Publish… writes it with the other spawns.` : ''
 			note = `Saved the loop of ${edit.name || `lift ${edit.entry}`} (${edit.entry}, ${seconds(liftPeriod(edit.frames))} round)${into ? ` into ${into}` : ''}${d.isNew ? `, its template into the world database${placed}` : '.'}${after}${applyNote(res)}`
 			setStatus(note, 12000)
 			engineRef.current?.stopLiftPlay()

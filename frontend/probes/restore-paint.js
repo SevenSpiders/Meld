@@ -4,13 +4,12 @@
 // once more, every chunk's layers and alpha bytes are the client's own, as they were before the first compile. The
 // real client is left alone.
 // touches: frontend/src/lib/terrain/restorePaint.ts, frontend/src/lib/io/region.ts, frontend/src/lib/io/compile.ts, internal/vmangos/region.go, frontend/src/lib/engine/terrainOps.ts
-const { editor, prefs } = await P.state()
+const { editor } = await P.state()
 const regionIo = await P.app('/src/lib/io/region.ts')
 const compileIo = await P.app('/src/lib/io/compile.ts')
 const App = window.go.main.App
 const bad = []
 const sb = await P.sandboxClient()
-prefs.checkBeforeCompile = false
 
 /** The region's chunks as LoadRegion reads them from the (throwaway) client: each chunk's textures and alpha maps. */
 async function read() {
@@ -52,7 +51,7 @@ const paintSpot = () => {
 	for (let v = 6; v < 10; v++) for (let u = 10; u < 14; u++) t.weights.set([255, 0, 0, 0], ((target.y * 32 + v) * res + target.x * 32 + u) * 4)
 }
 paintSpot()
-await compileIo.compileRegion(P.e, 'client')
+await compileIo.writeClient(P.e, P.e.activeRegion())
 const painted = differing(await read(), before)
 if (!painted.includes(`${target.x},${target.y}`)) bad.push(`the first compile did not change chunk ${target.x},${target.y} (${painted.join(' ')})`)
 
@@ -71,7 +70,7 @@ P.e.history.redo()
 if (!weightsOf().every((v, i) => v === restored[i])) bad.push('redo did not put the restore back')
 editor.selection = null
 
-await compileIo.compileRegion(P.e, 'client')
+await compileIo.writeClient(P.e, P.e.activeRegion())
 const left = differing(await read(), before)
 if (left.length) bad.push(`after the restore and compile, chunks differ from the client's own: ${left.slice(0, 8).join(' ')}`)
 

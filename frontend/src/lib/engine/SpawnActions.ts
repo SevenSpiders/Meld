@@ -15,7 +15,7 @@ import { copyCreatureRow, copyObjectRow, layerTemplates, lookFromRows, type Spaw
 import { pageColumn } from '../world/objectFields'
 import { copyItems } from '../ui/copyId'
 import { firstKeyOf, pressed } from '../ui/commands'
-import { spawnKey, spawnOrientation, spawnRotation } from '../world/SpawnLayer'
+import { spawnKey, spawnOrientation, spawnRotation, type SavedSpawns, type SpawnLayer } from '../world/SpawnLayer'
 import { creatureOf, follows, joinChanges, leaveChanges, slotFieldsAt, slotPosition, type SpawnChange } from '../world/formations'
 import { joinMotherChanges, joinPoolChanges, leavePoolChanges, newPoolFields } from '../world/pools'
 import { creatureTemplateOf, newCreatureSpawn, newObjectSpawn, selectSpawn, spawnAdd, spawnChange, spawnDelete, spawnsChange, syncSpawnUi, withLook, withPoint, type SpawnFields } from '../world/spawnEdits'
@@ -569,6 +569,17 @@ export class SpawnActions {
 		const layer = this.host.doc.spawnLayer
 		layer.markSaved(keys)
 		syncSpawnUi(layer)
+	}
+
+	/** What `markSpawnsSaved` is about to let go of, for `unsaveSpawns`. */
+	spawnsToSave(keys: Iterable<string>): SavedSpawns {
+		return this.host.doc.spawnLayer.savedStates(keys)
+	}
+
+	/** The save `was` was taken before is undone, so its edits of the spawns of `layer` wait again. */
+	unsaveSpawns(layer: SpawnLayer, was: SavedSpawns) {
+		layer.unsave(was)
+		if (layer === this.host.doc.spawnLayer) syncSpawnUi(layer)
 	}
 
 	/**

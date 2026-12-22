@@ -28,6 +28,7 @@ export const AreaRows: NonNullCall<AppApi['AreaRows']> = (...a) => api().AreaRow
 export const AreaTriggers: Call<AppApi['AreaTriggers']> = (...a) => api().AreaTriggers(...a) as never
 export const Areas: NonNullCall<AppApi['Areas']> = (...a) => api().Areas(...a) as never
 export const AzerothcorePath: Call<AppApi['AzerothcorePath']> = (...a) => api().AzerothcorePath(...a) as never
+export const BeginPublish: Call<AppApi['BeginPublish']> = (...a) => api().BeginPublish(...a) as never
 export const Blender: Call<AppApi['Blender']> = (...a) => api().Blender(...a) as never
 export const BrowseAzerothcoreFolder: Call<AppApi['BrowseAzerothcoreFolder']> = (...a) => api().BrowseAzerothcoreFolder(...a) as never
 export const BrowseBenillaFolder: Call<AppApi['BrowseBenillaFolder']> = (...a) => api().BrowseBenillaFolder(...a) as never
@@ -76,6 +77,7 @@ export const DropRecoveryParts: Call<AppApi['DropRecoveryParts']> = (...a) => ap
 export const DropRegionEditParts: Call<AppApi['DropRegionEditParts']> = (...a) => api().DropRegionEditParts(...a) as never
 export const EnableSoap: Call<AppApi['EnableSoap']> = (...a) => api().EnableSoap(...a) as never
 export const EndClientSandbox: Call<AppApi['EndClientSandbox']> = (...a) => api().EndClientSandbox(...a) as never
+export const EndPublish: Call<AppApi['EndPublish']> = (...a) => api().EndPublish(...a) as never
 export const EndRecovery: Call<AppApi['EndRecovery']> = (...a) => api().EndRecovery(...a) as never
 export const EquipBonuses: NonNullCall<AppApi['EquipBonuses']> = (...a) => api().EquipBonuses(...a) as never
 export const EquipmentDisplays: NonNullCall<AppApi['EquipmentDisplays']> = (...a) => api().EquipmentDisplays(...a) as never
@@ -98,6 +100,7 @@ export const ExportTaxi: Call<AppApi['ExportTaxi']> = (...a) => api().ExportTaxi
 export const ExternalDatabaseInfo: Call<AppApi['ExternalDatabaseInfo']> = (...a) => api().ExternalDatabaseInfo(...a) as never
 export const Factions: NonNullCall<AppApi['Factions']> = (...a) => api().Factions(...a) as never
 export const ForgetProject: Call<AppApi['ForgetProject']> = (...a) => api().ForgetProject(...a) as never
+export const ForgetPublish: Call<AppApi['ForgetPublish']> = (...a) => api().ForgetPublish(...a) as never
 export const GameCharacter: Call<AppApi['GameCharacter']> = (...a) => api().GameCharacter(...a) as never
 export const GameClient: Call<AppApi['GameClient']> = (...a) => api().GameClient(...a) as never
 export const GameEvents: NonNullCall<AppApi['GameEvents']> = (...a) => api().GameEvents(...a) as never
@@ -122,6 +125,7 @@ export const ImportQuests: NonNullCall<AppApi['ImportQuests']> = (...a) => api()
 export const ImportSound: Call<AppApi['ImportSound']> = (...a) => api().ImportSound(...a) as never
 export const ImportSpells: NonNullCall<AppApi['ImportSpells']> = (...a) => api().ImportSpells(...a) as never
 export const ImportTaxi: Call<AppApi['ImportTaxi']> = (...a) => api().ImportTaxi(...a) as never
+export const InGame: Call<AppApi['InGame']> = (...a) => api().InGame(...a) as never
 export const InstallMapPatch: Call<AppApi['InstallMapPatch']> = (...a) => api().InstallMapPatch(...a) as never
 export const InventoryItemTemplate: Call<AppApi['InventoryItemTemplate']> = (...a) => api().InventoryItemTemplate(...a) as never
 export const ItemDisplayVariant: Call<AppApi['ItemDisplayVariant']> = (...a) => api().ItemDisplayVariant(...a) as never
@@ -223,7 +227,11 @@ export const ProjectInFolder: Call<AppApi['ProjectInFolder']> = (...a) => api().
 export const Projects: Call<AppApi['Projects']> = (...a) => api().Projects(...a) as never
 export const PublishAzerothCoreMap: Call<AppApi['PublishAzerothCoreMap']> = (...a) => api().PublishAzerothCoreMap(...a) as never
 export const PublishCMaNGOSMap: Call<AppApi['PublishCMaNGOSMap']> = (...a) => api().PublishCMaNGOSMap(...a) as never
+export const PublishHistory: NonNullCall<AppApi['PublishHistory']> = (...a) => api().PublishHistory(...a) as never
+export const PublishItems: NonNullCall<AppApi['PublishItems']> = (...a) => api().PublishItems(...a) as never
 export const PublishPending: Call<AppApi['PublishPending']> = (...a) => api().PublishPending(...a) as never
+export const PublishPlaces: Call<AppApi['PublishPlaces']> = (...a) => api().PublishPlaces(...a) as never
+export const PublishRunning: Call<AppApi['PublishRunning']> = (...a) => api().PublishRunning(...a) as never
 export const PublishVmangosMap: Call<AppApi['PublishVmangosMap']> = (...a) => api().PublishVmangosMap(...a) as never
 export const QuestTables: Call<AppApi['QuestTables']> = (...a) => api().QuestTables(...a) as never
 export const Quit: Call<AppApi['Quit']> = (...a) => api().Quit(...a) as never
@@ -259,6 +267,7 @@ export const ReadSpellVisual: Call<AppApi['ReadSpellVisual']> = (...a) => api().
 export const ReadTextFile: Call<AppApi['ReadTextFile']> = (...a) => api().ReadTextFile(...a) as never
 export const ReadVendor: Call<AppApi['ReadVendor']> = (...a) => api().ReadVendor(...a) as never
 export const ReadWorldMap: NonNullCall<AppApi['ReadWorldMap']> = (...a) => api().ReadWorldMap(...a) as never
+export const RedoPublish: Call<AppApi['RedoPublish']> = (...a) => api().RedoPublish(...a) as never
 export const RegionEdges: NonNullCall<AppApi['RegionEdges']> = (...a) => api().RegionEdges(...a) as never
 export const RegionHorizon: NonNullCall<AppApi['RegionHorizon']> = (...a) => api().RegionHorizon(...a) as never
 export const RegionInner: NonNullCall<AppApi['RegionInner']> = (...a) => api().RegionInner(...a) as never
@@ -372,9 +381,11 @@ export const StartClientSandbox: Call<AppApi['StartClientSandbox']> = (...a) => 
 export const StartServer: Call<AppApi['StartServer']> = (...a) => api().StartServer(...a) as never
 export const StartingSpells: NonNullCall<AppApi['StartingSpells']> = (...a) => api().StartingSpells(...a) as never
 export const StopServer: Call<AppApi['StopServer']> = (...a) => api().StopServer(...a) as never
+export const TakeOutEverything: Call<AppApi['TakeOutEverything']> = (...a) => api().TakeOutEverything(...a) as never
 export const TaxiNetwork: Call<AppApi['TaxiNetwork']> = (...a) => api().TaxiNetwork(...a) as never
 export const TemplateNames: NonNullCall<AppApi['TemplateNames']> = (...a) => api().TemplateNames(...a) as never
 export const Transports: NonNullCall<AppApi['Transports']> = (...a) => api().Transports(...a) as never
+export const UndoPublish: Call<AppApi['UndoPublish']> = (...a) => api().UndoPublish(...a) as never
 export const UpdateAzerothCoreServer: Call<AppApi['UpdateAzerothCoreServer']> = (...a) => api().UpdateAzerothCoreServer(...a) as never
 export const UpdateCMaNGOSServer: Call<AppApi['UpdateCMaNGOSServer']> = (...a) => api().UpdateCMaNGOSServer(...a) as never
 export const UpdateRegionServer: Call<AppApi['UpdateRegionServer']> = (...a) => api().UpdateRegionServer(...a) as never

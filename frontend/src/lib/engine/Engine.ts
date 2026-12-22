@@ -168,7 +168,7 @@ import { nearScreenBox } from '../world/screenBox'
 import { TransformGizmo, type GizmoFit } from './TransformGizmo'
 import type { CullView } from '../world/instanceCull'
 import { newFrameView, type FrameView } from '../world/frameView'
-import { spawnKey, spawnMatrix } from '../world/SpawnLayer'
+import { spawnKey, spawnMatrix, type SavedSpawns } from '../world/SpawnLayer'
 import { GroundOverlayView } from '../world/groundOverlay'
 import { pickNearest } from '../world/pickNearest'
 import { InputsKey } from '../tools/inputsKey'
@@ -3443,6 +3443,33 @@ export class Engine {
 	}
 	markSpawnsSaved(keys?: Iterable<string>) {
 		this.spawnActions.markSpawnsSaved(keys)
+	}
+	spawnsToSave(keys: Iterable<string>): SavedSpawns {
+		return this.spawnActions.spawnsToSave(keys)
+	}
+
+	/**
+	 * A publish was undone or redone, so the client no longer holds what it held of the open regions: each is
+	 * compared with it anew when asked. `spawns` are the spawn edits undone, by the tab they were made in,
+	 * which wait again. Returns the names of the open regions whose spawns were read from the database
+	 * before, and so may show ones it no longer has.
+	 */
+	publishTurned(spawns: { doc: number; was: SavedSpawns }[]): string[] {
+		const back = new Set<number>()
+		for (const { doc, was } of spawns) {
+			const d = this.documents.find((x) => x.id === doc)
+			if (!d) continue
+			this.spawnActions.unsaveSpawns(d.spawnLayer, was)
+			back.add(doc)
+		}
+		const stale: string[] = []
+		for (const d of this.documents) {
+			if (!d.meta.region) continue
+			d.compiled = { key: null, changes: -1 }
+			d.pending = null
+			if (!back.has(d.id) && d.spawnLayer.spawns.length) stale.push(d.meta.mapName)
+		}
+		return stale
 	}
 
 	/**
@@ -6841,7 +6868,7 @@ export class Engine {
 				},
 			})
 		} else editor.palette = before
-		return `Restored the client's paint in ${n} chunk${n === 1 ? '' : 's'}${where}. Compile to Client writes its own alpha maps back there.`
+		return `Restored the client's paint in ${n} chunk${n === 1 ? '' : 's'}${where}. Publish writes the client's own alpha maps back there.`
 	}
 
 	/**

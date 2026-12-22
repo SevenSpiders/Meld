@@ -3,7 +3,7 @@
 // The host sends its spawn layer's rows with the map (`MapHandoff.spawns`), each row holding what it needs
 // to draw (name, model, look), so a guest needs no server of its own; every member's spawn edits (placing,
 // the spawn brush, moving, turning, deleting, waypoints, the creature editor's fields, an area paste, an
-// undo) go out as the changed rows whole, and the host's Save Spawns writes them all (the owner's choice A).
+// undo) go out as the changed rows whole, and the host's publish writes them all (the owner's choice A).
 //
 // State, not commands, as the placed objects (objects.ts, #1003): a `spawns` message holds each added or
 // changed row whole, keyed by `spawnKey`, and the keys of the removed ones. The changed keys come from

@@ -1,4 +1,4 @@
-// File › Export Spawn SQL… writes for the core of Preferences › Compile and export › Spawn SQL for (#894).
+// File › Export Spawn SQL… writes for the core of Preferences › Publish and export › Spawn SQL for (#894).
 // Opens Azeroth 31_50 (1x1), stands in the region's spawn edits (one creature added, with a changed
 // pose, display, scale and formation), the save dialog and the file write, and runs the export through the real
 // SpawnEditSQL binding four times: for CMaNGOS classic (the pref, which the export passes to Go), for

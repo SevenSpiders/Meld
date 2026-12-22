@@ -620,7 +620,7 @@
 						{#if matches.length > LIMIT}<p class="dim">Showing {LIMIT} of {matches.length}. Narrow the search to see the rest.</p>{/if}
 						<h3>This spawn</h3>
 						<SpawnFields s={spawn} onswitch={switchTo} />
-						<p class="dim hint">Changes to this spawn are undo steps and are saved with the region's spawns (File › Save Spawns to Database…).</p>
+						<p class="dim hint">Changes to this spawn are undo steps and are published with the region's spawns (File › Publish…).</p>
 					{:else if tab === 'display' && record}
 						<p class="dim">
 							{Number(values.displayId) > 0 ? `Now display ${values.displayId}${templateModel ? `: ${templateModel}` : ', which has no model'}.` : 'No display yet: it is invisible in the game.'}

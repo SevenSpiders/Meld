@@ -9,8 +9,8 @@ import (
 )
 
 // A CMaNGOS classic server, the first core beside VMaNGOS (#894): File › Export Spawn SQL writes its
-// spawns, and File › Compile to CMaNGOS Server rebuilds its map data from the client's patch with its
-// own extractors (the owner's choice). Every other server tool stays VMaNGOS-only.
+// spawns, and File › Publish rebuilds its map data from the client's patch with its own
+// extractors (the owner's choice). Every other server tool stays VMaNGOS-only.
 
 // CmangosPath returns the CMaNGOS classic server folder, or "".
 func (a *App) CmangosPath() string {

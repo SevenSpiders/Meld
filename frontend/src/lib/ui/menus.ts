@@ -40,10 +40,7 @@ export interface Menu {
 
 /** The functions of lib/io (and the tools) the menus call: MenuBar passes the real ones, a test stand-ins. */
 export interface MenuIo {
-	compileRegion: typeof compileIo.compileRegion
 	exportSpawnSql: typeof compileIo.exportSpawnSql
-	compileCmangos: typeof compileIo.compileCmangos
-	compileAzerothcore: typeof compileIo.compileAzerothcore
 	launchGame: typeof gameIo.launchGame
 	playHere: typeof gameIo.playHere
 	exportPortCoords: typeof gameIo.exportPortCoords
@@ -224,24 +221,8 @@ export function buildMenus(ctx: MenuContext): Menu[] {
 					{ kind: 'action', label: 'Map Properties…', run: () => (ui.dialog = 'mapProps') },
 					{ kind: 'sep' },
 					{ kind: 'action', label: 'Check Map…', run: () => (ui.checkMap = true) },
-					// The open region into the game (#214): the client's tiles, the server's map data built from them, or both.
-					{ kind: 'action', label: 'Compile to Client', ...hostOnly(ctx, !backend || ui.busy), run: withEngine((e) => io.compileRegion(e, 'client')) },
-					{ kind: 'action', label: 'Compile to Server', ...hostOnly(ctx, !backend || ui.busy), run: withEngine((e) => io.compileRegion(e, 'server')) },
-					{ kind: 'action', label: 'Compile All', ...hostOnly(ctx, !backend || ui.busy), run: withEngine((e) => io.compileRegion(e, 'all')) },
-					// A CMaNGOS classic server's map data, by its own extractors (#894), while it is the export's core.
-					...(prefs.exportCore === 'cmangos-classic' ? [{ kind: 'action' as const, label: 'Compile to CMaNGOS Server', ...hostOnly(ctx, !backend || ui.busy), run: withEngine((e) => io.compileCmangos(e)) }] : []),
-					// An AzerothCore server's map data, by its own extractors (#1094), while it is the export's core.
-					...(prefs.exportCore === 'azerothcore' ? [{ kind: 'action' as const, label: 'Compile to AzerothCore Server', ...hostOnly(ctx, !backend || ui.busy), run: withEngine((e) => io.compileAzerothcore(e)) }] : []),
-					// What Compile, Save Spawns or Publish would write, listed before it is written (#959).
-					{
-						kind: 'action',
-						label: 'Review Changes…',
-						disabled: !backend || ui.busy,
-						run: () => {
-							ui.changesBack = null
-							ui.dialog = 'changes'
-						},
-					},
+					// The one way an edit leaves Meld: into the client, the world database and the server, with the list of what is there and its undo.
+					{ kind: 'action', label: 'Publish…', ...hostOnly(ctx, !backend || ui.busy), ...cmd('publish') },
 				]),
 				...(editor.regionBlock
 					? [
@@ -253,7 +234,6 @@ export function buildMenus(ctx: MenuContext): Menu[] {
 								run: withEngine((e) => io.extendRegion(e, side)),
 							})),
 							{ kind: 'sep' as const },
-							{ kind: 'action' as const, label: 'Save Spawns to Database…', ...hostOnly(ctx, !backend || ui.busy || !ui.spawnChanges), run: () => (ui.dialog = 'saveSpawns') },
 							{ kind: 'action' as const, label: 'Export Spawn SQL…', ...hostOnly(ctx, !backend || ui.busy || !ui.spawnChanges), run: withEngine((e) => io.exportSpawnSql(e)) },
 						]
 					: []),

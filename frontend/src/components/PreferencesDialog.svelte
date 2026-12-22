@@ -27,7 +27,7 @@
 		['folders', 'Folders', 'Where Meld finds the client, the server, Benilla and Blender. A project (File › Project…) names its own client folder.'],
 		['camera', 'Camera and input', "The camera's feel, the keys and a tablet. Camera › Faster and Slower step the speed while flying."],
 		['graphics', 'Graphics', 'The quality, render scale, view distance and effects you change while editing stay in the Graphics and Lighting menus.'],
-		['compile', 'Compile and export', 'What File › Compile and the minimap export do besides writing the tiles.'],
+		['compile', 'Publish and export', 'What File › Publish… and the minimap export do besides writing the tiles.'],
 		['game', 'Game', 'The game Launch and Play Here start (the Game menu), and its window.'],
 	]
 
@@ -173,7 +173,7 @@
 			page: 'folders',
 			id: 'wowFolder',
 			label: 'WoW client folder',
-			desc: 'Your 1.12 client: models, textures, opening Azeroth and compiling to the client. Nothing is copied out of it.',
+			desc: 'Your 1.12 client: models, textures, opening Azeroth and publishing to the client. Nothing is copied out of it.',
 			kind: 'folder',
 			path: wow.path,
 			disabled: !hasBackend() || wow.loading,
@@ -183,7 +183,7 @@
 			page: 'folders',
 			id: 'vmangosFolder',
 			label: 'VMaNGOS server folder',
-			desc: 'Spawns, the database editors, Compile to Server and Launch.',
+			desc: 'Spawns, the database editors, publishing from a 1.12 client and Launch.',
 			kind: 'folder',
 			path: server,
 			disabled: !hasBackend(),
@@ -196,7 +196,7 @@
 			page: 'folders',
 			id: 'cmangosFolder',
 			label: 'CMaNGOS server folder',
-			desc: 'A CMaNGOS classic server (the folder with mangosd.exe and its Extractors or tools), for File › Compile to CMaNGOS Server. Every other server tool stays VMaNGOS.',
+			desc: 'A CMaNGOS classic server (the folder with mangosd.exe and its Extractors or tools), which File › Publish… rebuilds the map data of while Spawn SQL for is CMaNGOS classic. Every other server tool stays VMaNGOS.',
 			kind: 'folder',
 			path: cmangos,
 			disabled: !hasBackend(),
@@ -209,7 +209,7 @@
 			page: 'folders',
 			id: 'azerothcoreFolder',
 			label: 'AzerothCore server folder',
-			desc: 'An AzerothCore server’s install (the folder with bin and etc, its tools built), for File › Compile to AzerothCore Server, which needs a 3.3.5a client. Every other server tool stays VMaNGOS.',
+			desc: 'An AzerothCore server’s install (the folder with bin and etc, its tools built), where a 3.3.5a client’s maps and spawns are published. The database editors stay VMaNGOS.',
 			kind: 'folder',
 			path: azerothcore,
 			disabled: !hasBackend(),
@@ -314,13 +314,13 @@
 			String(prefs.fpsLimit),
 		),
 
-		// Compile and export.
-		check('compile', 'checkBeforeCompile', 'Check the map before compile', 'Compile to Client and Compile All run File › Check Map… first, and an error stops them.', prefs.checkBeforeCompile, (v) => (prefs.checkBeforeCompile = v)),
+		// Publish and export.
+		check('compile', 'checkBeforeCompile', 'Check the map before publishing', 'A publish runs File › Check Map… first, and an error stops it.', prefs.checkBeforeCompile, (v) => (prefs.checkBeforeCompile = v)),
 		check(
 			'compile',
 			'buildMoveMaps',
-			'Build movement maps on compile',
-			'Compile to Server rebuilds the server’s movement maps (mmaps) of the tiles it rebuilt, so creatures path over the new ground.',
+			'Build movement maps on publish',
+			'A publish rebuilds the server’s movement maps (mmaps) of the tiles it rebuilt, so creatures path over the new ground.',
 			prefs.buildMoveMaps,
 			(v) => (prefs.buildMoveMaps = v),
 		),
@@ -328,7 +328,7 @@
 			'compile',
 			'exportCore',
 			'Spawn SQL for',
-			'The server core File › Export Spawn SQL… writes its SQL for. What the core’s tables can’t hold (a formation member’s own place in CMaNGOS, a spawn’s display or waypoint scripts in AzerothCore) is listed in the file. CMaNGOS classic and AzerothCore also add File › Compile to CMaNGOS Server and File › Compile to AzerothCore Server, which rebuild that server’s map data with its own extractors. CMaNGOS TBC (2.4.3) gets Meld’s spawns under guids of their own, 10000000 plus the editor’s, and pools of their own made after the highest entry; AzerothCore (3.3.5a) under guids of their own, 10000000 plus the editor’s (under the 16777215 the world server stops at), and pools 100000000 plus the editor’s. Saving spawns to the database stays VMaNGOS.',
+			'The server core File › Export Spawn SQL… writes its SQL for. What the core’s tables can’t hold (a formation member’s own place in CMaNGOS, a spawn’s display or waypoint scripts in AzerothCore) is listed in the file. CMaNGOS classic also has File › Publish… rebuild that server’s map data from a 1.12 client. CMaNGOS TBC (2.4.3) gets Meld’s spawns under guids of their own, 10000000 plus the editor’s, and pools of their own made after the highest entry; AzerothCore (3.3.5a) under guids of their own, 10000000 plus the editor’s (under the 16777215 the world server stops at), and pools 100000000 plus the editor’s. File › Publish… writes spawns into the VMaNGOS database for a 1.12 client and the AzerothCore one for a 3.3.5a client.',
 			[
 				['VMaNGOS', 'vmangos'],
 				['CMaNGOS classic', 'cmangos-classic'],

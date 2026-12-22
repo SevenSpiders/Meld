@@ -168,7 +168,7 @@ func (a *App) RegionEdges(mapName string, x, y, size int) ([]vmangos.EdgeSegment
 // those beside it that list a model by its edge (#647), and says what it wrote. Only the tiles that differ from the patch's copies are written; with nothing
 // changed the patch is left alone. Nothing is closed or restarted (#661): on Windows, while the game
 // holds the patch open, the tiles wait for it to close (RegionResult.Waiting). The server's map data
-// is built from the patch by UpdateRegionServer, which Compile All calls next.
+// is built from the patch by UpdateRegionServer, which a publish calls next.
 func (a *App) SaveRegion(edit vmangos.RegionEdit) (vmangos.RegionResult, error) {
 	dataDir, err := a.clientDataDir()
 	if err != nil {
@@ -191,8 +191,8 @@ func (a *App) SaveRegion(edit vmangos.RegionEdit) (vmangos.RegionResult, error) 
 
 // RegionPending builds an edited block as SaveRegion would and says what differs from the client's
 // patch (RegionResult.Files, Changed), without writing anything or closing the game: Launch asks it
-// whether the open region has edits the client lacks (#214), Compile to Server whether the patch
-// it builds from is current, and the Changes window which files a compile writes and why
+// whether the open region has edits the client lacks (#214), a publish of the server's map
+// data alone whether the patch it builds from is current, and the Publish window which files it writes and why
 // (RegionResult.List, #959).
 func (a *App) RegionPending(edit vmangos.RegionEdit) (vmangos.RegionResult, error) {
 	dataDir, err := a.clientDataDir()
@@ -209,7 +209,7 @@ func (a *App) RegionPending(edit vmangos.RegionEdit) (vmangos.RegionResult, erro
 
 // PublishPending is what Publish would write for map m, without writing anything (#959): the client
 // files that differ from the patch's copies, and the world database's rows. While the export's core is
-// CMaNGOS classic, a dungeon's instance_template row, which Compile to CMaNGOS Server leaves in an SQL
+// CMaNGOS classic, a dungeon's instance_template row, which a publish leaves in an SQL
 // file, follows the map_template row (#1085); while it is AzerothCore, which has no map_template, a
 // dungeon's instance_template row takes its place.
 func (a *App) PublishPending(m vmangos.MapSpec, core string) (vmangos.PublishPreview, error) {
@@ -247,7 +247,7 @@ func (a *App) WaitingClientFiles() ([]vmangos.FileChange, error) {
 }
 
 // RegionMapID is the map ID the client's Map.dbc gives a region's folder, or -1 for a folder it lacks:
-// Compile to Server rebuilds the server's map data of that map (#467).
+// a publish rebuilds the server's map data of that map (#467).
 func (a *App) RegionMapID(mapName string) (int, error) {
 	dataDir, err := a.clientDataDir()
 	if err != nil {

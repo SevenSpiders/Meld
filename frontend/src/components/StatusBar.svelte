@@ -73,7 +73,7 @@
 		<span class="cell waiting" title="Meld's patch holds them once the game is closed; the game reads them when it starts again.">Close the game to apply {waiting} client {waiting === 1 ? 'file' : 'files'}</span>
 	{/if}
 	{#if ui.spawnChanges > 0}
-		<button class="cell changes" onclick={() => (ui.dialog = 'saveSpawns')} title="Unsaved changes to the region's creatures and game objects: File › Save Spawns to Database…">
+		<button class="cell changes" onclick={() => (ui.dialog = 'publish')} title="Changes to the region's creatures and game objects that are not in the world database: File › Publish…">
 			{ui.spawnChanges} spawn {ui.spawnChanges === 1 ? 'change' : 'changes'}
 		</button>
 	{/if}

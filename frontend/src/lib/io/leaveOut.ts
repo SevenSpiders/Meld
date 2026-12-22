@@ -1,5 +1,5 @@
-// Leaving single items out of a write (#960): the author unticks a spawn edit or a tile in the Changes
-// window, and Save Spawns, Compile and Export Spawn SQL leave it out, while it stays pending for the
+// Leaving single items out of a write (#960): the author unticks a spawn edit or a tile in the Publish
+// window, and the publish and Export Spawn SQL leave it out, while it stays pending for the
 // next write. The unticked items are kept on the document (`MapDocument.leftOut`) as keys:
 // `spawn:<spawnKey>` and `tile:<x>_<y>`. The map-wide files (WDT, WDL) and Publish's files and rows
 // are always written, so they have no key.

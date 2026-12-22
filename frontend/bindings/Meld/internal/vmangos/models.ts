@@ -853,6 +853,90 @@ export interface GameEvent {
 }
 
 /**
+ * GameFile is a file in Meld's client patch.
+ */
+export interface GameFile {
+    "name": string;
+
+    /**
+     * Group is as FileChange's; Map is the map folder of a map's file, Tile a tile's "x_y".
+     */
+    "group": string;
+    "map": string;
+    "tile": string;
+    "size": number;
+
+    /**
+     * Replaces says the client has a file of that name itself, which the patch's stands over.
+     */
+    "replaces": boolean;
+}
+
+/**
+ * GameMap is a map whose map data on the server is not the server's own.
+ */
+export interface GameMap {
+    "id": number;
+    "dir": string;
+
+    /**
+     * New says the server had no such map before Meld.
+     */
+    "new": boolean;
+
+    /**
+     * Files is how many of its map, collision and movement files are Meld's.
+     */
+    "files": number;
+}
+
+/**
+ * GameSpawn is a spawn Meld added to the world database.
+ */
+export interface GameSpawn {
+    "guid": number;
+    "entry": number;
+    "name": string;
+    "object": boolean;
+    "map": number;
+    "x": number;
+    "y": number;
+    "z": number;
+}
+
+/**
+ * GameState is what Meld has in the game now.
+ */
+export interface GameState {
+    /**
+     * Patch is the path of Meld's client patch, Exists whether it is there.
+     */
+    "patch": string;
+    "exists": boolean;
+    "size": number;
+    "modified"?: string | null;
+    "files": GameFile[] | null;
+
+    /**
+     * Data is the AzerothCore server's data folder ("" without one), Maps and Tables what of it is Meld's.
+     */
+    "data": string;
+    "maps": GameMap[] | null;
+    "tables": string[] | null;
+
+    /**
+     * Database is the world database's name ("" without one), Spawns the ones Meld added.
+     */
+    "database": string;
+    "spawns": GameSpawn[] | null;
+
+    /**
+     * Notes say what could not be read, and why.
+     */
+    "notes": string[] | null;
+}
+
+/**
  * Gossip is what a creature says when a player talks to it: its gossip menu (creature_template's
  * gossip_menu_id, 0 for none), how many creature templates share that menu, the menu's text rows
  * and options (gossip_menu_option), the creature's npc_flags (an option shows only when they hold

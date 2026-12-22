@@ -1,16 +1,15 @@
-// Compile keeps the client's alpha maps where nothing was painted (#526): in a throwaway client, Azeroth 31_50 (not in
+// A publish keeps the client's alpha maps where nothing was painted (#526): in a throwaway client, Azeroth 31_50 (not in
 // Meld's patch) is opened, a 2x2-texel spot of one chunk is painted to its base texture (straight into the weights) and
-// the region is compiled to the client. Read back, every other chunk's layers and alpha bytes are the client's as they
+// the region is written to the client. Read back, every other chunk's layers and alpha bytes are the client's as they
 // were, and the painted chunk's differ only in the spot's 4x4 alpha texels (the editor's texels are 2x2 of the
 // client's); before #526 every layered chunk came back at half resolution. The real client is left alone.
 // touches: frontend/src/lib/io/region.ts, frontend/src/lib/io/compile.ts, frontend/src/lib/terrain/alphamap.ts, app.go, internal/adt/*, internal/vmangos/region.go
-const { editor, prefs } = await P.state()
+const { editor } = await P.state()
 const regionIo = await P.app('/src/lib/io/region.ts')
 const compileIo = await P.app('/src/lib/io/compile.ts')
 const App = window.go.main.App
 const bad = []
 const sb = await P.sandboxClient()
-prefs.checkBeforeCompile = false
 
 /** The region's chunks as LoadRegion reads them from the (throwaway) client: each chunk's textures and alpha maps. */
 async function read() {
@@ -39,7 +38,8 @@ for (let v = v0; v < v0 + 2; v++) {
 		t.weights.set([255, 0, 0, 0], i)
 	}
 }
-await compileIo.compileRegion(P.e, 'client')
+const region = P.e.activeRegion()
+await compileIo.writeClient(P.e, region)
 const after = await read()
 
 let keptChunks = 0

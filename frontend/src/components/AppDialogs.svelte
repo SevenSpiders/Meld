@@ -24,16 +24,14 @@
 	import OtherClientDialog from './OtherClientDialog.svelte'
 	import HostSessionDialog from './HostSessionDialog.svelte'
 	import JoinSessionDialog from './JoinSessionDialog.svelte'
-	import ChangesDialog from './ChangesDialog.svelte'
+	import PublishDialog from './PublishDialog.svelte'
 	import WeaponPicker, { equipChange, SLOTS } from './WeaponPicker.svelte'
 	import { setStatus } from '../lib/state/editor.svelte'
 	import { appLog, clearLog, docs, editor, prefs, ui } from '../lib/state/editor.svelte'
 	import { engineRef } from '../lib/state/engineRef'
-	import { regionSpawnEdits, saveSpawns } from '../lib/io/compile'
 	import { compileAndLaunch, enableSoap, launchGame } from '../lib/io/game'
 	import { connectExternal, databaseLabel } from '../lib/io/external'
 	import { revertMap } from '../lib/io/mapio'
-	import { saveAndPublish } from '../lib/io/publish'
 	/** Keeps the Log window scrolled to its newest line while it is open. */
 	function stickToEnd(el: HTMLElement) {
 		const toEnd = () => (el.scrollTop = el.scrollHeight)
@@ -55,16 +53,6 @@
 	import { texName as textureName } from '../lib/wow/texName'
 
 	const close = () => (ui.dialog = null)
-	/** Opens the Changes window (#959) from a write's dialog, which it goes back to when closed. */
-	const reviewChanges = () => {
-		ui.changesBack = ui.dialog
-		ui.dialog = 'changes'
-	}
-	const closeChanges = () => {
-		ui.dialog = ui.changesBack
-		ui.changesBack = null
-	}
-
 	/** The spawn the weapon dialog is for, in the active map. */
 	const weaponSpawn = $derived.by(() => {
 		const p = ui.weaponPick
@@ -97,7 +85,7 @@
 			[
 				`Edit › Preferences (${keysOf('preferences')}), on its Folders page, points Meld at your 1.12 client. Its doodads, buildings and tileset textures then fill the asset browser along the bottom; nothing is copied out of it. The other settings you set once (the theme, interface size, autosave, camera feel, tablet and game window) are there too.`,
 				`File › New World (${keysOf('newMap')}) makes a world of a few tiles from a preset, and File › Open Part of Azeroth opens a square of tiles of a continent with its ground, textures, models and water.`,
-				`Save (${keysOf('save')}) writes a .wmap file; for a map made for the client it also offers Publish, which writes the tiles into the client and builds the server's files. A part of Azeroth goes back into the game with File › Compile to Client (its tiles in the client's patch), Compile to Server (the server's map data, built from those tiles) or Compile All (both); Launch asks first when the open region has edits the client lacks.`,
+				`Save (${keysOf('save')}) writes a .wmap file of your own. Publish (${keysOf('publish')}, or the button at the right end of the menu bar) writes the open map into the game: its tiles into the client's patch, its spawns into the world database, and the server's map data built from the tiles. The window says what goes where, lists what Meld has in the game, and undoes any publish. Launch asks first when the open region has edits the client lacks.`,
 			],
 		],
 		[
@@ -252,34 +240,10 @@
 			>
 		{/snippet}
 	</Modal>
-{:else if ui.dialog === 'saveSpawns'}
-	{@const kept = engineRef.current ? regionSpawnEdits(engineRef.current).kept.length : 0}
-	<Modal title="Save spawns to the world database" width={400} onclose={close}>
-		<p>
-			Write {ui.spawnChanges - kept}
-			{ui.spawnChanges - kept === 1 ? 'change' : 'changes'} to the creatures and game objects of {editor.region} into the server's world database?
-		</p>
-		{#if kept}<p class="dim">{kept} {kept === 1 ? 'edit is' : 'edits are'} left out (unticked in Review changes…) and will still wait after the save.</p>{/if}
-		<p class="dim">The world database keeps no undo. The SQL that is run is kept in the user cache folder (Meld/spawn-sql). Restart the world server to see the changes in the game.</p>
-		{#snippet actions()}
-			<button title="List each spawn the save adds, changes or deletes, with its SQL" onclick={reviewChanges}>Review changes…</button>
-			<button onclick={close}>Cancel</button>
-			<button
-				class="active"
-				onclick={() => {
-					const e = engineRef.current
-					close()
-					if (e) saveSpawns(e)
-				}}>Save</button
-			>
-		{/snippet}
-	</Modal>
-{:else if ui.dialog === 'changes'}
-	<ChangesDialog onclose={closeChanges} closeLabel={ui.changesBack ? 'Back' : 'Close'} />
 {:else if ui.dialog === 'compileBeforeLaunch'}
 	<Modal title="Edits not in the game yet" width={420} onclose={close}>
 		<p>{ui.uncompiledRegion} has edits to its ground, textures, models or water that the client doesn't have yet, so the game would show it as it was.</p>
-		<p class="dim">Compile and Launch writes them into the client's tiles first (File › Compile to Client). The server's map data is left as it is: File › Compile to Server rebuilds it.</p>
+		<p class="dim">Publish and Launch writes them into the client patch first. The server's map data is left as it is: File › Publish… rebuilds it.</p>
 		{#snippet actions()}
 			<button onclick={close}>Cancel</button>
 			<button
@@ -294,7 +258,7 @@
 					const e = engineRef.current
 					close()
 					if (e) void compileAndLaunch(e)
-				}}>Compile and Launch</button
+				}}>Publish and Launch</button
 			>
 		{/snippet}
 	</Modal>
@@ -333,7 +297,7 @@
 			{#if db.login.name}<li>Login: {databaseLabel(db.login)}</li>{/if}
 		</ul>
 		<p class="dim">
-			Until you disconnect, Compile to Server, Publish, the server controls, Play here, the flight routes and account and character changes are off, since they write into the local server folder or drive the local server. The
+			Until you disconnect, publishing to the server's map data, the server controls, Play here, the flight routes and account and character changes are off, since they write into the local server folder or drive the local server. The
 			connection lasts until Meld closes, and is asked again next time.
 		</p>
 		{#snippet actions()}
@@ -353,22 +317,7 @@
 		{/snippet}
 	</Modal>
 {:else if ui.dialog === 'publish'}
-	<Modal title="Publish to the server" width={400} onclose={close}>
-		<p>Publishing rebuilds this map for the server and the client. It writes the map into your WoW client's patch, then extracts this map again for the server (well under a minute).</p>
-		<p class="warn">Meld closes and starts nothing: close World of Warcraft and stop the world server, and the publish goes on once they have stopped. Start them again afterwards.</p>
-		{#snippet actions()}
-			<button title="List the client files and database rows the publish writes" onclick={reviewChanges}>Review changes…</button>
-			<button onclick={close}>Cancel</button>
-			<button
-				class="active"
-				onclick={() => {
-					const e = engineRef.current
-					close()
-					if (e) saveAndPublish(e)
-				}}>Save and publish</button
-			>
-		{/snippet}
-	</Modal>
+	<PublishDialog onclose={close} />
 {:else if ui.dialog === 'textures'}
 	<Modal title="Replace textures" width={380} onclose={close}>
 		<p class="dim">Replaces a texture everywhere on the map. A chunk that already uses the new texture merges the two.</p>

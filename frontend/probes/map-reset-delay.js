@@ -1,5 +1,5 @@
-// Map Properties' Reset after (days) (#963): a raid made for the client shows the field at 0, a typed 7 lands in the map's info as one undo step, Publish's map_template
-// row in the Changes window writes it as reset_delay, and a world map hides the field. Nothing is
+// Map Properties' Reset after (days) (#963): a raid made for the client shows the field at 0, a typed 7 lands in the map's info as one undo step, the map_template
+// row in the Publish window writes it as reset_delay, and a world map hides the field. Nothing is
 // written: PublishPending only builds.
 // touches: frontend/src/components/MapPropertiesDialog.svelte, frontend/src/lib/engine/mapInfo.ts, internal/vmangos/publish.go, internal/vmangos/mapfiles.go
 const { ui } = await P.state()
@@ -7,7 +7,7 @@ const out = {}
 // A map saved before the field reads it as 0 (defaultMapInfo, tests/mapData.test.ts), as here.
 const doc = P.e.newVmangosDocument(1, 'flat', 0, { dir: 'ProbeReset', mapId: 1997, info: { type: 2, name: '', areaId: 0, loadingScreen: 0, maxPlayers: 40, resetDelay: 0, ghostMap: -1, ghostX: 0, ghostY: 0 } })
 await P.frames(3)
-const box = () => [...document.querySelectorAll('[data-ui="Modal"] header h2')].find((h) => h.textContent.trim().startsWith('Changes'))?.closest('.dialog') ?? null
+const box = () => P.dialog('Publish')
 try {
 	ui.dialog = 'mapProps'
 	const field = await P.until(() => document.querySelector('#mi-reset'), 30000, 'the Reset after field')
@@ -21,8 +21,10 @@ try {
 	ui.dialog = null
 	await P.frames(1)
 
-	ui.dialog = 'changes'
-	await P.until(() => box()?.textContent.includes('map_template') || null, 60000, 'the Changes window lists the publish')
+	ui.dialog = 'publish'
+	const more = await P.until(() => box()?.querySelector('#publish-database')?.closest('.place')?.querySelector('button.more:not(.gone)') ?? null, 60000, 'the rows of the publish')
+	more.click()
+	await P.until(() => box()?.textContent.includes('map_template') || null, 60000, 'the Publish window lists the row')
 	const sqlButton = [...box().querySelectorAll('button')].find((b) => b.textContent.trim() === 'SQL')
 	sqlButton?.click()
 	await P.frames(2)

@@ -10,8 +10,7 @@ import (
 )
 
 // An AzerothCore server, the 3.3.5a core (#1073, #1094): File › Export Spawn SQL writes its spawns, and
-// File › Compile to AzerothCore Server rebuilds its map data from the client's patch with its own
-// extractors. While the client is 3.3.5a, its world database (acore_world) is also the one the region's
+// File › Publish rebuilds its map data from the client's patch with its own extractors. While the client is 3.3.5a, its world database (acore_world) is also the one the region's
 // spawns, the creature and object templates and the Place tool read (acWorld). The database editors
 // (items, quests, spells, loot) and the game tools stay VMaNGOS-only.
 

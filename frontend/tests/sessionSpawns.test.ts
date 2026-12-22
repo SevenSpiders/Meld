@@ -2,7 +2,7 @@
 // The server's spawns in a shared session (lib/session/spawns.ts, #1020): members edit real SpawnLayers
 // through a scripted host that numbers every message and delivers it to everyone, the sender too, when the
 // test says. Every member must end with the spawns the host's order gives, the host's layer must list the
-// guests' edits for its Save Spawns, and two members placing at once must never make the same guid.
+// guests' edits for its publish, and two members placing at once must never make the same guid.
 import './runes.ts'
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
@@ -80,7 +80,7 @@ function pair() {
 	return { host, la, lb, a: host.member(1, la), b: host.member(2, lb) }
 }
 
-test("a guest's move, field change and delete reach the host as edits its Save Spawns writes", () => {
+test("a guest's move, field change and delete reach the host as edits its publish writes", () => {
 	const { host, la, lb, a, b } = pair()
 	const hb = new History()
 	hb.push(spawnChange(lb, 'monster/10', { x: 40, z: 9 }, 'Move')!)

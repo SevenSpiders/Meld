@@ -39,7 +39,7 @@
 	{#if !prefs.spawnBrush.entries.length}
 		Pick creatures in the browser's Creatures tab below to put them in the brush ·
 	{/if}
-	drag to fill to the density · <kbd>Ctrl</kbd>+drag deletes the brush's creatures · File › Save Spawns to Database writes them
+	drag to fill to the density · <kbd>Ctrl</kbd>+drag deletes the brush's creatures · File › Publish… writes them
 {:else if editor.tool === 'doodad'}
 	drag to scatter · <kbd>Ctrl</kbd>+scroll / <kbd>R</kbd> spin the preview · <kbd>Shift</kbd> ignores the spacing so models stack · <kbd>Ctrl</kbd>+drag erases the brush's models · a model picked in the browser below joins the brush
 {:else if editor.tool === 'select'}

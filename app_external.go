@@ -14,8 +14,7 @@ import (
 // that names them. The connection lasts the session: each start of Meld uses the server folder's own
 // databases until the user connects again, past the warning again. While connected, the database
 // editors (spawns, templates, items, quests, spells) read and write it, and everything that writes
-// files into a server folder or drives the local server is off (errExternal): Compile to Server,
-// Publish, the server controls, Play here, the flight routes and the account and character writes.
+// files into a server folder or drives the local server is off (errExternal): Publish, the server controls, Play here, the flight routes and the account and character writes.
 
 // errExternal is what a binding that writes into the local server folder, or drives the local server,
 // says while an external database is connected.

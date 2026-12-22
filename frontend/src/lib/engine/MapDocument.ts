@@ -192,7 +192,7 @@ export class MapDocument {
 	 */
 	pending: PendingAnswer | null = null
 	/**
-	 * The items the author unticked in the Changes window (#960), left out of the writes until ticked
+	 * The items the author unticked in the Publish window (#960), left out of the writes until ticked
 	 * again: `spawn:<spawnKey>` and `tile:<x>_<y>` (io/leaveOut.ts). Kept for the session, not in the map
 	 * file; a key whose edit is gone is ignored.
 	 */

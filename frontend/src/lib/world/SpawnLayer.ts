@@ -77,6 +77,9 @@ export function spawnMatrix(s: vmangos.WorldSpawn, model: boolean, out: THREE.Ma
 	return out.compose(tmpPos, tmpQ, tmpScale.set(k, k, k))
 }
 
+/** The saved state of some spawns before a save (`savedStates`): what the database had of each, by key, which were new to it, and which left it. */
+export type SavedSpawns = { originals: Map<string, vmangos.WorldSpawn>; created: Set<string>; deleted: Map<string, vmangos.WorldSpawn> }
+
 /**
  * The creatures and game objects a region's world database places. Each spawn shows its client
  * model, one instanced mesh per model and kind, as objects are drawn. A spawn whose model is still
@@ -615,7 +618,7 @@ export class SpawnLayer {
 
 	/**
 	 * The world database now has every edit, or those of the spawns `keys` names (the rest were left out
-	 * of the write in the Changes window, #960, and stay edits): they become the spawns' saved state.
+	 * of the write in the Publish window, #960, and stay edits): they become the spawns' saved state.
 	 */
 	markSaved(keys?: Iterable<string>) {
 		if (keys) {
@@ -633,6 +636,48 @@ export class SpawnLayer {
 		this.created.clear()
 		this.deleted.clear()
 		this.changes.clear()
+	}
+
+	/**
+	 * The saved state of the spawns `keys` names as it is now, taken before `markSaved` lets go of it, so
+	 * `unsave` can make them edits again when the publish that wrote them is undone.
+	 */
+	savedStates(keys: Iterable<string>): SavedSpawns {
+		const out: SavedSpawns = { originals: new Map(), created: new Set(), deleted: new Map() }
+		for (const key of keys) {
+			const o = this.originals.get(key)
+			if (o) out.originals.set(key, cloneSpawn(o))
+			if (this.created.has(key)) out.created.add(key)
+			const gone = this.deleted.get(key)
+			if (gone) out.deleted.set(key, cloneSpawn(gone))
+		}
+		return out
+	}
+
+	/**
+	 * The world database no longer has the edits `was` was taken before (their publish was undone): what they
+	 * changed is an edit again, against the state the database is back to. An edit made since stays, one
+	 * of a spawn the undone publish had added counts as part of adding it.
+	 */
+	unsave(was: SavedSpawns) {
+		for (const [key, o] of was.originals) {
+			if (was.deleted.has(key)) continue
+			this.originals.set(key, cloneSpawn(o))
+			if (was.created.has(key)) {
+				this.created.add(key)
+				// Deleted since, it is just not there.
+				this.deleted.delete(key)
+			} else if (this.deleted.has(key)) this.deleted.set(key, cloneSpawn(o))
+			this.changes.mark(key)
+		}
+		for (const [key, gone] of was.deleted) {
+			// Placed again since under its guid: the database's spawn, changed.
+			if (this.keys.has(key)) {
+				this.created.delete(key)
+				this.originals.set(key, cloneSpawn(gone))
+				this.changes.mark(key)
+			} else this.deleted.set(key, cloneSpawn(gone))
+		}
 	}
 
 	private rebuild() {

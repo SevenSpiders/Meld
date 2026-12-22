@@ -1,11 +1,10 @@
-// File › Compile to Client / Compile to Server / Compile All and Launch's check for edits the client lacks (#214).
-// Opens Azeroth 31_50 (1x1) and checks: the File menu has the three compile entries (and not the old
-// Compile Region to Client), no menu has Update the Server Maps after Compile (Preferences was a menu until #752); the region
+// File › Publish… as the one way into the game, and Launch's check for edits the client lacks (#214).
+// Opens Azeroth 31_50 (1x1) and checks: the File menu has Publish… and no compile entry; the region
 // as opened counts as compiled, a history step that changes no compile input (as a spawn edit is)
 // doesn't change that, a raised vertex does and its undo takes it back; Launch with the raised vertex
-// opens the Compile and Launch dialog instead of starting the game; growing the region (#318) with the
-// raised vertex, or with a spawn edit counted, is refused with a status line that names Compile to
-// Client or Save Spawns and keeps the tab; and for a region with no
+// opens the Publish and Launch dialog instead of starting the game; growing the region (#318) with the
+// raised vertex, or with a spawn edit counted, is refused with a status line that names
+// Publish and keeps the tab; and for a region with no
 // fingerprint (opened from a file) the Go side's RegionPending finds the raised tile, and its answer is
 // kept on the document (#531): asked again with no edit, or after a step that changes no compile input,
 // it is not rebuilt, and after an undo it is. It never compiles: that would write the owner's patch.
@@ -25,13 +24,7 @@ const menuLabels = async (name) => {
 	return labels
 }
 const file = await menuLabels('File')
-const everyLabel = []
-for (const t of document.querySelectorAll('.menubar .menu > .title')) everyLabel.push(...(await menuLabels(t.textContent.trim())))
-const menu = {
-	compile: file.filter((l) => l.startsWith('Compile')),
-	oldEntry: file.includes('Compile Region to Client'),
-	oldPref: everyLabel.includes('Update the Server Maps after Compile'),
-}
+const menu = { publish: file.includes('Publish…'), old: file.filter((l) => /^(Compile|Save Spawns|Review)/.test(l)) }
 
 regionIo.openWowRegion(P.e, 'Azeroth', 31, 50, 1)
 await P.until(() => (editor.regionMap === 'Azeroth' && P.e.activeRegion()?.x === 31) || null, 120000, 'the Azeroth 31_50 tab')
@@ -90,9 +83,8 @@ d.pending = null
 
 const out = { menu, opened, afterStep, afterRaise, dialog, named, growRaised, growSpawn, afterUndo, restored, pendingRaised, cache }
 out.ok =
-	menu.compile.join('|') === 'Compile to Client|Compile to Server|Compile All' &&
-	!menu.oldEntry &&
-	!menu.oldPref &&
+	menu.publish &&
+	menu.old.length === 0 &&
 	opened === false &&
 	afterStep === false &&
 	afterRaise === true &&
@@ -100,12 +92,11 @@ out.ok =
 	named === 'Azeroth 31_50' &&
 	growRaised.kept &&
 	growRaised.size === 1 &&
-	growRaised.status.includes('Compile to Client') &&
-	!growRaised.status.includes('Save Spawns') &&
+	growRaised.status.includes('Publish') &&
+	!growRaised.status.includes('spawn') &&
 	growSpawn.kept &&
 	growSpawn.size === 1 &&
-	growSpawn.status.includes('Save Spawns to Database') &&
-	!growSpawn.status.includes('Compile to Client') &&
+	growSpawn.status.includes('spawn') &&
 	afterUndo === false &&
 	restored &&
 	pendingRaised === true &&

@@ -1,4 +1,4 @@
-// The Changes window's lists (#959): the client files in their groups, and a line for each file and spawn.
+// The Publish window's lists (#959): the client files in their groups, and a line for each file and spawn.
 import type { vmangos } from '../wails/models'
 
 /** The file groups in the window's order, with their headings. */

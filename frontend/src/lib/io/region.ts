@@ -284,7 +284,7 @@ async function openRegionView(engine: Engine, view: vmangos.RegionView) {
  * Opens the active region one tile bigger on `side` (the Map panel's plus), in the old tab's place,
  * with the camera where it was. The block stays square (see regionGrow.ts). The bigger block is read
  * from the client's tiles and the old tab closes, so the region's edits must be in the client first
- * (Compile to Client; Save only writes the .wmap) and its spawn edits in the world database (#318).
+ * (Publish; Save only writes the .wmap) and its spawn edits in the world database (#318).
  */
 export async function extendRegion(engine: Engine, side: Side) {
 	const block = editor.regionBlock
@@ -295,11 +295,8 @@ export async function extendRegion(engine: Engine, side: Side) {
 	const uncompiled = await regionUncompiled(engine)
 	const spawns = ui.spawnChanges
 	if (uncompiled || spawns) {
-		const need = [
-			uncompiled ? 'its ground, paint, model or water edits to the client (File › Compile to Client)' : '',
-			spawns ? `its ${spawns} spawn ${spawns === 1 ? 'edit' : 'edits'} to the world database (File › Save Spawns to Database)` : '',
-		].filter(Boolean)
-		setStatus(`The bigger block is read from the client and the server, so write ${need.join(' and ')} first, then add the next tiles.`, 10000)
+		const need = [uncompiled ? 'its ground, paint, model or water edits to the client' : '', spawns ? `its ${spawns} spawn ${spawns === 1 ? 'edit' : 'edits'} to the world database` : ''].filter(Boolean)
+		setStatus(`The bigger block is read from the client and the server, so publish ${need.join(' and ')} first (File › Publish…), then add the next tiles.`, 10000)
 		return
 	}
 	const oldId = engine.activeDocumentId()

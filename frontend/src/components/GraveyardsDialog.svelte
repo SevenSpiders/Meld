@@ -214,7 +214,7 @@
 			// rotY is the model's turn about the vertical in the editor, +X its front at rest.
 			const rotY = Math.atan2(-(ahead.z - g0.z), ahead.x - g0.x)
 			await e.placeCreature(t, new THREE.Vector3(p.x, ground, p.z), rotY)
-			setStatus(`Placed a Spirit Healer beside ${g.name}: a spawn of the map, saved with Save Spawns like any other.`, 8000)
+			setStatus(`Placed a Spirit Healer beside ${g.name}: a spawn of the map, published like any other.`, 8000)
 		} catch (err) {
 			error = String(err)
 		} finally {

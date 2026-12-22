@@ -502,8 +502,6 @@ export type DialogId =
 	| 'heightmap'
 	| 'watermap'
 	| 'gameLogin'
-	| 'saveSpawns'
-	| 'changes'
 	| 'mapProps'
 	| 'weapon'
 	| 'recovery'
@@ -548,8 +546,6 @@ export const ui = $state({
 	maskActive: false,
 	pasting: false,
 	dialog: null as DialogId | null,
-	/** The dialog the Changes window (#959) goes back to when it closes: the write's own (Publish, Save Spawns), or null. */
-	changesBack: null as DialogId | null,
 	/** The page the Preferences dialog (Edit › Preferences…, #752) shows; kept between openings. */
 	prefsPage: 'general' as PrefsPage,
 	/** Tab hides every panel but the menu bar (the toolbar, options bar, asset browser, dock and status bar), as noggit's Tab does. */
@@ -607,7 +603,7 @@ export const ui = $state({
 	hiddenModels: 0,
 	/** How many of the active region's spawns were changed, added or deleted since they were saved. */
 	spawnChanges: 0,
-	/** The region Launch found with edits the client lacks, for its Compile and Launch dialog (#214); '' for none. */
+	/** The region Launch found with edits the client lacks, for its Publish and Launch dialog (#214); '' for none. */
 	uncompiledRegion: '',
 	/** Clicks in the Select tool edit the selected creature's path: add, pick and drag its points. */
 	pathEdit: false,

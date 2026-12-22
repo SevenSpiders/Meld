@@ -15,6 +15,7 @@ import {
 	LaunchGame,
 	LaunchGameAt,
 	PlayHere,
+	PublishPlaces,
 	EnableSoap,
 	SetAzerothcorePath,
 	SetCmangosPath,
@@ -27,11 +28,12 @@ import {
 import { guarded, hasBackend } from './backend'
 import { refuseGuestExport } from '../session/shared.svelte'
 import type { Engine } from '../engine/Engine'
-import { editor, setStatus, ui } from '../state/editor.svelte'
+import { editor, prefs, setStatus, ui } from '../state/editor.svelte'
 import { formatPortCoords } from './portCoords'
 import { areaName, loadAreas } from '../wow/areas'
 import { vmangos } from '../wails/models'
-import { compileRegion, regionName, regionUncompiled } from './compile'
+import { regionName, regionUncompiled, type ServerCore } from './compile'
+import { runPublish } from './publishRun.svelte'
 import type { ServerAction } from './serverMenu'
 
 /** Reads which game client Meld uses into ui.gameClient (Edit › Preferences › Game). */
@@ -135,9 +137,10 @@ async function uncompiledName(engine: Engine): Promise<string> {
 	return ui.uncompiledRegion
 }
 
-/** The launch dialog's Compile and Launch: Compile to Client, then the launch once the client has the edits. */
+/** The launch dialog's Publish and Launch: the client's part of a publish, then the launch once the client has the edits. */
 export async function compileAndLaunch(engine: Engine) {
-	await compileRegion(engine, 'client')
+	const { core } = await PublishPlaces(engine.activeRegion()?.mapName ?? '', prefs.exportCore)
+	if (!(await runPublish(engine, { file: false, client: true, database: false, server: false }, core as ServerCore))) return
 	if (await uncompiledName(engine)) return
 	await launchGame(engine, { anyway: true })
 }
@@ -158,10 +161,7 @@ export async function playHere(engine: Engine | null) {
 		}
 		const moved = await PlayHere(spot as vmangos.CharacterSpot)
 		const stale = await uncompiledName(engine)
-		setStatus(
-			stale ? `Moved ${moved} to where the camera is. The game shows ${stale} without its latest edits: File › Compile to Client writes them (it restarts the game).` : `Moved ${moved} to where the camera is.`,
-			stale ? 12000 : 4000,
-		)
+		setStatus(stale ? `Moved ${moved} to where the camera is. The game shows ${stale} without its latest edits: File › Publish… writes them (restart the game after it).` : `Moved ${moved} to where the camera is.`, stale ? 12000 : 4000)
 	} catch (e) {
 		if (`${e}`.includes('SOAP console is off')) {
 			ui.dialog = 'soapOff'
@@ -233,7 +233,7 @@ export async function chooseVmangosFolder() {
 	}
 }
 
-/** Picks the CMaNGOS classic server folder File › Compile to CMaNGOS Server rebuilds (#894). */
+/** Picks the CMaNGOS classic server folder a publish rebuilds the map data of (#894). */
 export async function chooseCmangosFolder() {
 	if (!hasBackend()) return
 	try {
@@ -246,7 +246,7 @@ export async function chooseCmangosFolder() {
 	}
 }
 
-/** Picks the AzerothCore server folder File › Compile to AzerothCore Server rebuilds (#1094). */
+/** Picks the AzerothCore server folder a 3.3.5a client's publishes go to (#1094). */
 export async function chooseAzerothcoreFolder() {
 	if (!hasBackend()) return
 	try {

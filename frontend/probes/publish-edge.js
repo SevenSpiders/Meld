@@ -1,11 +1,11 @@
-// The Changes window tells an edited tile from one rewritten only for its neighbour's edge (#976): in a throwaway
+// The Publish window tells an edited tile from one rewritten only for its neighbour's edge (#976): in a throwaway
 // client, Azeroth 28_50 (2x2, none of its tiles in the owner's patch) is opened and compiled once as it is, so the
 // patch holds the block as the page sends it: its first compile rewrites its tiles, since the page sends the no-tuft
 // cells under buildings, which the client's tiles lack (kept on purpose, #1033), and that would hide the edge. Then one vertex of 28_50 one in from its east
 // border rises: RegionPending lists 28_50 as changed in the region and 29_50, whose heights stay but whose west
 // edge's normals take 28_50's, as rewritten only for its edge's normals; the window shows both lines. The real
 // client is left alone.
-// touches: internal/adt/write.go, internal/vmangos/changes.go, internal/vmangos/region.go, internal/vmangos/tile.go, app_region.go, frontend/src/lib/io/changeList.ts
+// touches: internal/adt/write.go, internal/vmangos/changes.go, internal/vmangos/region.go, internal/vmangos/tile.go, app_region.go, frontend/src/lib/io/changeList.ts, frontend/src/components/PublishDialog.svelte, frontend/src/components/PublishChanges.svelte
 const { editor, ui } = await P.state()
 const regionIo = await P.app('/src/lib/io/region.ts')
 const compileIo = await P.app('/src/lib/io/compile.ts')
@@ -42,9 +42,11 @@ try {
 	if (reason('28_50') !== 'changed in the region') bad.push(`28_50: ${reason('28_50')}`)
 	if (!reason('29_50').startsWith("only its edge's normals")) bad.push(`29_50: ${reason('29_50')}`)
 
-	ui.dialog = 'changes'
-	const box = () => [...document.querySelectorAll('[data-ui="Modal"] header h2')].find((h) => h.textContent.trim().startsWith('Changes'))?.closest('.dialog') ?? null
-	await P.until(() => box()?.textContent.includes('29_50') || null, 60000, 'the Changes window lists the tiles')
+	ui.dialog = 'publish'
+	const box = () => P.dialog('Publish')
+	const more = await P.until(() => box()?.querySelector('#publish-client')?.closest('.place')?.querySelector('button.more:not(.gone)') ?? null, 60000, 'the list of tiles')
+	more.click()
+	await P.until(() => box()?.textContent.includes('29_50') || null, 60000, 'the Publish window lists the tiles')
 	windowText = box()?.textContent ?? ''
 	if (!windowText.includes("29_50: only its edge's normals")) bad.push('the window does not show 29_50 as rewritten for its edge')
 } finally {

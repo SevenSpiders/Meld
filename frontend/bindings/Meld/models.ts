@@ -262,6 +262,15 @@ export interface IconsImported {
 }
 
 /**
+ * InGameInfo is what Meld has in the game now, with the publish each client file last came from, by the
+ * file's name in lower case (none for one written before the history was kept, or by an editor's save).
+ */
+export interface InGameInfo {
+    "state": vmangos$0.GameState;
+    "from": { [_ in string]?: string } | null;
+}
+
+/**
  * LiftSaveResult is what SaveLift wrote: Save's result (AreaSaveResult's fields).
  */
 export interface LiftSaveResult {
@@ -313,6 +322,118 @@ export interface PrefabFile {
 export interface ProjectList {
     "current": config$0.Project | null;
     "recent": config$0.Project[] | null;
+}
+
+/**
+ * PublishItem is one thing a publish changed.
+ */
+export interface PublishItem {
+    /**
+     * Place is "client", "server" or "database", Path the file it is in (the patch, or the server's
+     * file) or the database's name.
+     */
+    "place": string;
+    "path": string;
+
+    /**
+     * Name is the file's name in the patch or the server's data folder, or the row ("creature guid 5").
+     */
+    "name": string;
+
+    /**
+     * Action is "add", "change" or "remove".
+     */
+    "action": string;
+}
+
+/**
+ * PublishPlaces is where a publish goes, and why a place cannot take one.
+ */
+export interface PublishPlaces {
+    /**
+     * Patch is the client patch's path, and whether it is there yet; ClientError why there is none.
+     */
+    "patch": string;
+    "patchExists": boolean;
+    "clientError": string;
+
+    /**
+     * Core is the server the open map goes to ("azerothcore", "vmangos" or "cmangos-classic") and Server
+     * its name. ServerData is the folder its map data is in, ServerError why it cannot be rebuilt.
+     */
+    "core": string;
+    "server": string;
+    "serverData": string;
+    "serverError": string;
+
+    /**
+     * ServerBehind says the client patch holds ground of the map newer than the server's map data of it.
+     */
+    "serverBehind": boolean;
+
+    /**
+     * Backup is the folder the server's own files go to the first time Meld replaces them ("" for a core
+     * without one), and BackedUp whether it is there.
+     */
+    "backup": string;
+    "backedUp": boolean;
+
+    /**
+     * Database names the world database spawns go to ("acore_world at 127.0.0.1:3306"), DatabaseError why
+     * they cannot.
+     */
+    "database": string;
+    "databaseError": string;
+
+    /**
+     * History is the folder the publish history is kept in.
+     */
+    "history": string;
+}
+
+/**
+ * PublishRunning is what must be stopped before a step of a publish, read again every few seconds.
+ */
+export interface PublishRunning {
+    /**
+     * Game says the game runs, and GameHolds that it holds the client patch open (Windows).
+     */
+    "game": boolean;
+    "gameHolds": boolean;
+    "world": boolean;
+
+    /**
+     * Busy says the server's map data is being rebuilt.
+     */
+    "busy": boolean;
+}
+
+/**
+ * PublishSummary is a publish as the history lists it.
+ */
+export interface PublishSummary {
+    "id": string;
+    "time": string;
+    "title": string;
+
+    /**
+     * State is "done", "failed", "interrupted" (Meld died in it), "running" or "undone".
+     */
+    "state": string;
+    "error": string;
+    "undoneAt"?: string | null;
+
+    /**
+     * Client, Server and Rows count what it changed in each place.
+     */
+    "client": number;
+    "server": number;
+    "rows": number;
+
+    /**
+     * Bytes is what the history keeps of it on disk.
+     */
+    "bytes": number;
 }
 
 /**
@@ -474,6 +595,26 @@ export interface TransportSaveResult {
     "waiting": boolean;
     "restart": boolean;
     "period": number;
+}
+
+/**
+ * UndoReport is what an undo did, or what it needs an answer to first.
+ */
+export interface UndoReport {
+    /**
+     * Undone are the publishes it undid, newest first, none when it needs an answer first.
+     */
+    "undone": string[] | null;
+
+    /**
+     * Newer are the publishes that wrote over some of this one and must be undone with it.
+     */
+    "newer": PublishSummary[] | null;
+
+    /**
+     * Drift lists what something other than a publish changed since, which the undo would overwrite.
+     */
+    "drift": string[] | null;
 }
 
 /**

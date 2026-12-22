@@ -28,7 +28,7 @@ export function defaultPrefs() {
 		clientLighting: false,
 		/** Lighting › Baked Shadows: a region's ground darkened where the client's tiles bake shadow (MCSH), as the game draws it. */
 		bakedShadows: true,
-		/** Preferences › Compile and export › Minimap tiles with all models: the trees too, not only the buildings the client's own tiles show. */
+		/** Preferences › Publish and export › Minimap tiles with all models: the trees too, not only the buildings the client's own tiles show. */
 		minimapAllModels: false,
 		/** View › Far Horizon: past an open region, the map's coarse WDL ground in the fog colour, as the client draws it. */
 		showHorizon: true,
@@ -158,11 +158,13 @@ export function defaultPrefs() {
 		showGroundEffects: true,
 		/** The Detail info readout in the viewport's corner: tile, chunk, cell, height, layers and liquids under the cursor. */
 		detailInfo: false,
-		/** Run File › Check Map when Compile to Client or Compile All starts, and stop it on an error finding (#195). */
+		/** Run File › Check Map when a publish starts, and stop it on an error finding (#195). */
 		checkBeforeCompile: false,
-		/** Compile to Server rebuilds the server's movement maps (mmaps) of the tiles it rebuilt (#173); read by Go from the saved prefs. */
+		/** A publish rebuilds the server's movement maps (mmaps) of the tiles it rebuilt (#173); read by Go from the saved prefs. */
 		buildMoveMaps: true,
-		/** Preferences › Compile and export › Spawn SQL for (#894, AzerothCore #1073, CMaNGOS TBC #1076): the server core File › Export Spawn SQL writes for, passed to SpawnEditSQL. Saving to the database stays VMaNGOS. */
+		/** The Publish window ticks Server map data when the ground changed: off once the author unticks it, to rebuild it later. */
+		publishServer: true,
+		/** Preferences › Publish and export › Spawn SQL for (#894, AzerothCore #1073, CMaNGOS TBC #1076): the server core File › Export Spawn SQL writes for, passed to SpawnEditSQL. Saving to the database stays VMaNGOS. */
 		exportCore: 'vmangos' as 'vmangos' | 'cmangos-classic' | 'cmangos-tbc' | 'azerothcore',
 		/** View › Performance Overlay (#179): where the frame's time goes, by subsystem and GPU pass, in the viewport's corner. */
 		perfOverlay: false,

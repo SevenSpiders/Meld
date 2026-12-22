@@ -2,14 +2,15 @@
 // both run a command through here, so a menu item and its key do the same thing (#583).
 import type { Engine } from '../engine/Engine'
 import { editor, prefs, setStatus, stepCameraSpeed, ui, type ToolId } from '../state/editor.svelte'
+import { hasBackend } from '../io/backend'
+import { refuseGuestExport } from '../session/shared.svelte'
 import { engineRef } from '../state/engineRef'
 import { stepFalloff } from '../tools/brushSize'
 import { stepUiScale } from './uiScale'
 import { toggleFullScreen } from '../engine/display'
 import { copyTeleport } from '../io/scene'
 import { saveMinimapImage } from '../io/images'
-import { openMap } from '../io/mapio'
-import { saveOrPublish } from '../io/publish'
+import { openMap, saveMap } from '../io/mapio'
 import { requestClose } from '../../components/DocTabs.svelte'
 import { keyHint, keysOf, type CommandId } from './commands'
 import { toggleMinimap } from './minimap'
@@ -39,8 +40,11 @@ const RUN: Record<Exclude<CommandId, `tool:${string}`>, Run> = {
 		ui.showNewDialog = true
 	},
 	open: (e) => openMap(e),
-	save: (e) => saveOrPublish(e),
-	saveAs: (e) => saveOrPublish(e, true),
+	save: (e) => saveMap(e),
+	saveAs: (e) => saveMap(e, true),
+	publish: (e) => {
+		if (hasBackend() && !refuseGuestExport(e)) ui.dialog = 'publish'
+	},
 	closeMap: (e) => requestClose(e.activeDocumentId()),
 	nextTab: (e) => e.cycleDocument(1),
 	prevTab: (e) => e.cycleDocument(-1),

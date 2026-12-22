@@ -57,8 +57,9 @@ const GENERAL = [
 	// File, the tabs, the window and editing.
 	{ id: 'newMap', group: 'File', desc: 'New map', chords: [ctrl('n')] },
 	{ id: 'open', group: 'File', desc: 'Open map', chords: [ctrl('o')] },
-	{ id: 'save', group: 'File', desc: 'Save (a map made for the client also offers Publish)', chords: [ctrl('s')] },
+	{ id: 'save', group: 'File', desc: 'Save the map file', chords: [ctrl('s')] },
 	{ id: 'saveAs', group: 'File', desc: 'Save as', chords: [ctrl('s', true)] },
+	{ id: 'publish', group: 'File', desc: 'Publish: write the map into the game client and the server, see what is there and undo it', chords: [ctrl('e', true)] },
 	{ id: 'closeMap', group: 'File', desc: 'Close map tab', chords: [ctrl('w')] },
 	{ id: 'nextTab', group: 'File', desc: 'Next map tab', chords: [ctrl('tab')] },
 	{ id: 'prevTab', group: 'File', desc: 'Previous map tab', chords: [ctrl('tab', true)] },

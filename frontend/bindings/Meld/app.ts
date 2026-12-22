@@ -98,6 +98,14 @@ export function AzerothcorePath(): $CancellablePromise<string> {
 }
 
 /**
+ * BeginPublish starts a record of a publish titled title in the publish history, which what the publish
+ * replaces is kept in until EndPublish. core is as PublishPlaces takes it.
+ */
+export function BeginPublish(title: string, core: string): $CancellablePromise<string> {
+    return $Call.ByID(1240664773, title, core);
+}
+
+/**
  * Blender says which Blender Open in Blender starts.
  */
 export function Blender(): $CancellablePromise<$models.BlenderInfo> {
@@ -472,6 +480,14 @@ export function EndClientSandbox(): $CancellablePromise<$models.SandboxEnded> {
 }
 
 /**
+ * EndPublish ends the record BeginPublish started; failed is why the publish stopped, "" when it went
+ * through. It returns the publish as the history lists it, without an ID when it changed nothing.
+ */
+export function EndPublish(failed: string): $CancellablePromise<$models.PublishSummary> {
+    return $Call.ByID(768951497, failed);
+}
+
+/**
  * EndRecovery drops this session's copies: the author quit, having saved or discarded every map.
  */
 export function EndRecovery(): $CancellablePromise<void> {
@@ -643,6 +659,14 @@ export function Factions(): $CancellablePromise<vmangos$0.FactionInfo[] | null> 
  */
 export function ForgetProject(dir: string): $CancellablePromise<void> {
     return $Call.ByID(1105048745, dir);
+}
+
+/**
+ * ForgetPublish deletes the publish id from the history with everything kept of it: what it wrote stays
+ * in the game and can no longer be undone.
+ */
+export function ForgetPublish(id: string): $CancellablePromise<void> {
+    return $Call.ByID(3348863527, id);
 }
 
 /**
@@ -847,6 +871,14 @@ export function ImportSpells(path: string): $CancellablePromise<number[] | null>
  */
 export function ImportTaxi(path: string): $CancellablePromise<$models.TaxiImportResult> {
     return $Call.ByID(4267132640, path);
+}
+
+/**
+ * InGame reads what Meld has in the game now: the files of its client patch, and for a 3.3.5a client the
+ * AzerothCore server's maps and tables that are not its own, and the spawns Meld added.
+ */
+export function InGame(): $CancellablePromise<$models.InGameInfo> {
+    return $Call.ByID(2235677100);
 }
 
 /**
@@ -1629,14 +1661,45 @@ export function PublishCMaNGOSMap(m: vmangos$0.MapSpec): $CancellablePromise<str
 }
 
 /**
+ * PublishHistory lists the publishes, newest first. The undos are not listed by themselves: the publish
+ * they undid says so.
+ */
+export function PublishHistory(): $CancellablePromise<$models.PublishSummary[] | null> {
+    return $Call.ByID(618478920);
+}
+
+/**
+ * PublishItems lists what the publish id changed, for its line in the history.
+ */
+export function PublishItems(id: string): $CancellablePromise<$models.PublishItem[] | null> {
+    return $Call.ByID(1202193764, id);
+}
+
+/**
  * PublishPending is what Publish would write for map m, without writing anything (#959): the client
  * files that differ from the patch's copies, and the world database's rows. While the export's core is
- * CMaNGOS classic, a dungeon's instance_template row, which Compile to CMaNGOS Server leaves in an SQL
+ * CMaNGOS classic, a dungeon's instance_template row, which a publish leaves in an SQL
  * file, follows the map_template row (#1085); while it is AzerothCore, which has no map_template, a
  * dungeon's instance_template row takes its place.
  */
 export function PublishPending(m: vmangos$0.MapSpec, core: string): $CancellablePromise<vmangos$0.PublishPreview> {
     return $Call.ByID(2669731803, m, core);
+}
+
+/**
+ * PublishPlaces says where a publish of map mapName (its folder) goes. core is Preferences' Spawn SQL
+ * for, which picks CMaNGOS classic for a 1.12 client.
+ */
+export function PublishPlaces(mapName: string, core: string): $CancellablePromise<$models.PublishPlaces> {
+    return $Call.ByID(54102256, mapName, core);
+}
+
+/**
+ * PublishRunning says what runs that a publish to the server core picks (as PublishPlaces takes it)
+ * has to wait for.
+ */
+export function PublishRunning(core: string): $CancellablePromise<$models.PublishRunning> {
+    return $Call.ByID(2508043119, core);
 }
 
 /**
@@ -1897,6 +1960,14 @@ export function ReadWorldMap(mapID: number, areaID: number): $CancellablePromise
 }
 
 /**
+ * RedoPublish puts back what the undo of the publish id took away. It is refused when something wrote
+ * over that since: publishing the map again is the way then.
+ */
+export function RedoPublish(id: string): $CancellablePromise<void> {
+    return $Call.ByID(1225348108, id);
+}
+
+/**
  * RegionEdges reads the client's border rows of the tiles around a region, for File › Check Map's
  * seam check (#195).
  */
@@ -1923,7 +1994,7 @@ export function RegionInner(mapName: string, x: number, y: number, size: number)
 
 /**
  * RegionMapID is the map ID the client's Map.dbc gives a region's folder, or -1 for a folder it lacks:
- * Compile to Server rebuilds the server's map data of that map (#467).
+ * a publish rebuilds the server's map data of that map (#467).
  */
 export function RegionMapID(mapName: string): $CancellablePromise<number> {
     return $Call.ByID(1060310740, mapName);
@@ -1932,8 +2003,8 @@ export function RegionMapID(mapName: string): $CancellablePromise<number> {
 /**
  * RegionPending builds an edited block as SaveRegion would and says what differs from the client's
  * patch (RegionResult.Files, Changed), without writing anything or closing the game: Launch asks it
- * whether the open region has edits the client lacks (#214), Compile to Server whether the patch
- * it builds from is current, and the Changes window which files a compile writes and why
+ * whether the open region has edits the client lacks (#214), a publish of the server's map
+ * data alone whether the patch it builds from is current, and the Publish window which files it writes and why
  * (RegionResult.List, #959).
  */
 export function RegionPending(edit: vmangos$0.RegionEdit): $CancellablePromise<vmangos$0.RegionResult> {
@@ -2319,7 +2390,7 @@ export function SaveRecoveryPart(doc: number, field: string, index: number, part
  * those beside it that list a model by its edge (#647), and says what it wrote. Only the tiles that differ from the patch's copies are written; with nothing
  * changed the patch is left alone. Nothing is closed or restarted (#661): on Windows, while the game
  * holds the patch open, the tiles wait for it to close (RegionResult.Waiting). The server's map data
- * is built from the patch by UpdateRegionServer, which Compile All calls next.
+ * is built from the patch by UpdateRegionServer, which a publish calls next.
  */
 export function SaveRegion(edit: vmangos$0.RegionEdit): $CancellablePromise<vmangos$0.RegionResult> {
     return $Call.ByID(1613759444, edit);
@@ -2676,7 +2747,7 @@ export function SoundFiles(): $CancellablePromise<string[] | null> {
 
 /**
  * SpawnEditSQL turns a region's spawn edits into SQL for the world database, without running it, in
- * the schema of core ("vmangos", "cmangos-classic", "cmangos-tbc" or "azerothcore": Edit › Preferences › Compile and export › Spawn
+ * the schema of core ("vmangos", "cmangos-classic", "cmangos-tbc" or "azerothcore": Edit › Preferences › Publish and export › Spawn
  * SQL for, #894). Another core than VMaNGOS takes the map's ID from the client's Map.dbc, since the
  * VMaNGOS server's isn't its, and the items of the spawns' equipment from the VMaNGOS database when
  * there is one, since its equipment ids aren't the core's (#1042; the SQL lists what it couldn't read).
@@ -2808,6 +2879,15 @@ export function StopServer(): $CancellablePromise<void> {
 }
 
 /**
+ * TakeOutEverything takes everything of Meld's out of the game: every publish still standing is undone,
+ * newest first, then what is left from before the history or from the editors' client files goes, as a
+ * record of its own, so all of it can be put back from the history.
+ */
+export function TakeOutEverything(): $CancellablePromise<void> {
+    return $Call.ByID(2944326795);
+}
+
+/**
  * TaxiNetwork lists map mapID's flight stops and the routes from or to them from the client's taxi
  * tables, with the IDs a new stop (above the world database's taxi_nodes too, when a server folder
  * is set) and route take, for the Flight Paths window (#180).
@@ -2831,6 +2911,15 @@ export function TemplateNames(kind: string, ids: number[] | null): $CancellableP
  */
 export function Transports(mapID: number): $CancellablePromise<vmangos$0.Transport[] | null> {
     return $Call.ByID(388490939, mapID);
+}
+
+/**
+ * UndoPublish puts back what the publish id replaced in the client, on the server and in the world
+ * database. When newer publishes wrote over some of it, or something else did, it changes nothing and
+ * says so: newerToo undoes those publishes first, and anyway overwrites the other changes.
+ */
+export function UndoPublish(id: string, newerToo: boolean, anyway: boolean): $CancellablePromise<$models.UndoReport> {
+    return $Call.ByID(756922270, id, newerToo, anyway);
 }
 
 /**

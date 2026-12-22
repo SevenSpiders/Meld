@@ -1,49 +1,20 @@
-// Publishing a map made for the client, and Save, which publishes one.
-import { AzerothcorePath, CmangosPath, PublishAzerothCoreMap, PublishCMaNGOSMap, PublishVmangosMap } from '../wails/App'
-import { guarded } from './backend'
-import { refuseGuestExport } from '../session/shared.svelte'
+// A map made for the client (File › New World): what a publish of it sends, and that publish.
+import { PublishAzerothCoreMap, PublishCMaNGOSMap, PublishVmangosMap } from '../wails/App'
 import type { Engine } from '../engine/Engine'
-import { editor, setStatus, ui, wow } from '../state/editor.svelte'
-import { savingDetail, startSaving } from '../state/saving'
 import { mapToTiles, type ExportObject } from './vmangosExport'
 import { TILE_SIZE, teleportCommand, wmoOnlyTiles } from './portCoords'
 import { maskBytes } from '../terrain/tileMask'
 import { TILE_CELLS } from '../wow/format'
 import { vmangos } from '../wails/models'
 import { EventsOn } from '../wails/runtime'
-import { saveMap } from './mapio'
-import { WOTLK_BUILD } from './folderGaps'
-
-/** The `.go` line the last publish's message gives: the map's start, or a WMO-only map's building. */
-let lastGo = ''
-/** What the last publish's message says first: which world server to start, and any SQL to import first. */
-let lastStart = 'Start the world server and the game'
-/** Clears the Saving bar of the publish running in the background; a no-op when none is. */
-let endPublish = () => {}
-let listening = false
-
-/** Routes progress from the background publish to the status bar, once. */
-function listenToPublish() {
-	if (listening) return
-	listening = true
-	EventsOn('publish:log', (line: string) => {
-		setStatus(line, 0)
-		savingDetail(line)
-	})
-	EventsOn('publish:done', (msg: string) => {
-		ui.busy = false
-		endPublish()
-		if (msg) setStatus(`Publish failed: ${msg}`, 0)
-		else setStatus(`Map published. ${lastStart}, then type ${lastGo} in the game to go there.`, 15000)
-	})
-}
+import type { ServerCore } from './compile'
 
 /** What Publish sends for the active map: its spec, the notes on what it leaves out, and the `.go` line to its start. */
 export type PublishInput = { spec: vmangos.MapSpec; dir: string; notes: string[]; go: string }
 
 /**
  * Builds the spec Publish sends for the active map made for the client, or says (as a status line) why it
- * can't: the map isn't one, or a WMO-only map lacks its building. The Changes window (#959) builds the same.
+ * can't: the map isn't one, or a WMO-only map lacks its building. The Publish window lists the same (#959).
  */
 export function publishInput(engine: Engine): PublishInput | string {
 	const ref = engine.activeVmangos()
@@ -89,123 +60,36 @@ export function publishInput(engine: Engine): PublishInput | string {
 	return { spec, dir: ref.dir, notes, go }
 }
 
-/**
- * Publishes a map made for the client: it's written into the client's patch, added to the server, and the
- * server's map data is extracted again before the world server restarts. Runs in the background.
- */
-export function publishVmangosMap(engine: Engine) {
-	if (refuseGuestExport(engine)) return
-	return guarded('Publish', async () => {
-		const p = publishInput(engine)
-		if (typeof p === 'string') {
-			setStatus(p, 6000)
-			return
-		}
-		listenToPublish()
-		lastGo = p.go
-		lastStart = 'Start the world server and the game'
-		ui.busy = true
-		endPublish = startSaving(`Publishing ${p.dir}`)
-		setStatus(`Publishing ${p.dir}…${p.notes.length ? ' ' + p.notes.join('. ') + '.' : ''}`, 0)
-		try {
-			await PublishVmangosMap(p.spec)
-		} catch (e) {
-			ui.busy = false
-			endPublish()
-			throw e
-		}
-	})
-}
+/** Ends the wait of the publish running, by Go's word for it ('' when it went through); null when none runs. */
+let publishDone: ((error: string) => void) | null = null
+let publishLine: (line: string) => void = () => {}
+let listening = false
 
 /**
- * A map made for the client published to the CMaNGOS classic server (#1037; File › Compile to CMaNGOS Server
- * on such a map): written into the client's patch, then the server's map data rebuilt by its own extractors,
- * which take no map filter, so every map is extracted. CMaNGOS has no map_template: a dungeon, raid or
- * battleground gets its instance_template row in an SQL file in the server's meld-sql folder, which the author
- * imports (Meld runs no SQL against a CMaNGOS database). Runs in the background, through the publish events.
+ * Publishes a map made for the client, all in one: written into the client's patch, given its row in the
+ * world database (a dungeon's instance_template row for AzerothCore, map_template for VMaNGOS; CMaNGOS's
+ * goes into an SQL file to import, whose path is returned) and the server's map data of it extracted, once
+ * the game is closed and the world server stopped. `onLine` gets each line of progress. Throws when it failed.
  */
-export function publishCmangosMap(engine: Engine) {
-	if (refuseGuestExport(engine)) return
-	return guarded('Publish to CMaNGOS', async () => {
-		const p = publishInput(engine)
-		if (typeof p === 'string') {
-			setStatus(p, 6000)
-			return
-		}
-		if (!(await CmangosPath())) {
-			setStatus('Set the CMaNGOS server folder first (Edit › Preferences › Folders), then Compile to CMaNGOS Server.', 8000)
-			return
-		}
-		listenToPublish()
-		lastGo = p.go
-		ui.busy = true
-		endPublish = startSaving(`Publishing ${p.dir} to the CMaNGOS server`)
-		setStatus(`Publishing ${p.dir} to the CMaNGOS server: its extractors take no map filter, so every map of the client is extracted.${p.notes.length ? ' ' + p.notes.join('. ') + '.' : ''}`, 0)
-		lastStart = 'Start the CMaNGOS world server and the game'
-		try {
-			const sql = await PublishCMaNGOSMap(p.spec)
-			if (sql) lastStart = `Import ${sql} into the CMaNGOS world database (the map's instance_template row), start the CMaNGOS world server and the game`
-		} catch (e) {
-			ui.busy = false
-			endPublish()
-			throw e
-		}
-	})
-}
-
-/**
- * A map made for the 3.3.5a client published to the AzerothCore server (File › Compile to AzerothCore Server,
- * or Save, on such a map): written into the client's patch with its MapDifficulty row, a dungeon's
- * instance_template row added to acore_world, and the server's map data and tables rebuilt by its own
- * extractors for this map alone. Runs in the background, through the publish events.
- */
-export function publishAzerothcoreMap(engine: Engine) {
-	if (refuseGuestExport(engine)) return
-	return guarded('Publish to AzerothCore', async () => {
-		const p = publishInput(engine)
-		if (typeof p === 'string') {
-			setStatus(p, 6000)
-			return
-		}
-		if (!(await AzerothcorePath())) {
-			setStatus('Set the AzerothCore server folder first (Edit › Preferences › Folders), then publish again.', 8000)
-			return
-		}
-		listenToPublish()
-		lastGo = p.go
-		lastStart = 'Start the AzerothCore world server (it reads the new map only at start) and the game'
-		ui.busy = true
-		endPublish = startSaving(`Publishing ${p.dir} to the AzerothCore server`)
-		setStatus(`Publishing ${p.dir} to the AzerothCore server…${p.notes.length ? ' ' + p.notes.join('. ') + '.' : ''}`, 0)
-		try {
-			await PublishAzerothCoreMap(p.spec)
-		} catch (e) {
-			ui.busy = false
-			endPublish()
-			throw e
-		}
-	})
-}
-
-/** Publishes the map to the server its client is for: AzerothCore for a 3.3.5a client, VMaNGOS for a 1.12 one. */
-export function publishMap(engine: Engine) {
-	return wow.build === WOTLK_BUILD ? publishAzerothcoreMap(engine) : publishVmangosMap(engine)
-}
-
-/**
- * Save for a map made for the client is a publish: it asks first, because the world server stops and
- * players are disconnected. Other maps just save.
- */
-export function saveOrPublish(engine: Engine, saveAs = false) {
-	if (!saveAs && engine.activeVmangos() && !refuseGuestExport(engine)) {
-		ui.dialog = 'publish'
-		return
+export async function publishMadeMap(core: ServerCore, spec: vmangos.MapSpec, onLine: (line: string) => void): Promise<string> {
+	if (publishDone) throw new Error('a map is still being published')
+	if (!listening) {
+		listening = true
+		EventsOn('publish:log', (line: string) => publishLine(line))
+		EventsOn('publish:done', (error: string) => publishDone?.(error ?? ''))
 	}
-	return saveMap(engine, saveAs)
-}
-
-/** Saves the map, then publishes it, if the save went through. */
-export async function saveAndPublish(engine: Engine) {
-	await saveMap(engine)
-	if (!editor.dirty) await publishMap(engine)
+	publishLine = onLine
+	const ended = new Promise<string>((resolve) => (publishDone = resolve))
+	try {
+		let sql = ''
+		if (core === 'azerothcore') await PublishAzerothCoreMap(spec)
+		else if (core === 'cmangos-classic') sql = await PublishCMaNGOSMap(spec)
+		else await PublishVmangosMap(spec)
+		const error = await ended
+		if (error) throw new Error(error)
+		return sql
+	} finally {
+		publishDone = null
+		publishLine = () => {}
+	}
 }

@@ -56,7 +56,7 @@ func chainEdit(h float32) vmangos.RegionEdit {
 // spell editor saves while the game runs waits (saveClientFiles), the next region save takes it into
 // the patch (SaveRegion, installClient, InstallWithPending), a write the game's patch refuses keeps it
 // waiting, and a region saved while the game runs reaches the patch through waitForGameClosed, the
-// step Compile to Server and Publish run before the server's map data is rebuilt (#214, #661). The
+// step a publish runs before the server's map data is rebuilt (#214, #661). The
 // game's state is a test switch, the waiting files' folder a temp cache, and the watcher is left out
 // so the saves are what write.
 func TestClientFileChain(t *testing.T) {

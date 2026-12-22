@@ -1,4 +1,4 @@
-// The Changes window (#959): what Compile, Save Spawns and Publish will write, before they write it. It
+// What a publish of the active map will write, before it writes it (#959), for the Publish window. It
 // asks the Go side for the same builds the writes make (RegionPending, SpawnEditSQL, PublishPending),
 // which write nothing, and lists the file names and rows, never the files themselves. The author can
 // untick a spawn edit or a tile there to leave it out of the writes (#960, io/leaveOut.ts) and copy the
@@ -12,9 +12,9 @@ import { publishInput } from './publish'
 import { WOTLK_BUILD } from './folderGaps'
 import { pickSpawnEdits } from './leaveOut'
 
-/** What the window lists for the active map. */
+/** What a publish of the active map writes. */
 export type ChangesView = {
-	/** What the list is for: "Compile Azeroth 32_48", "Publish MyMap". */
+	/** What is published: "Azeroth 32_48", "MyMap"; '' for a map that is not a part of the client's world nor made for it. */
 	title: string
 	/** The client files the write puts into Meld's patch. */
 	files: vmangos.FileChange[]
@@ -22,28 +22,30 @@ export type ChangesView = {
 	tiles: number
 	/** Files an earlier write left waiting for the game to close. */
 	waiting: vmangos.FileChange[]
-	/** The spawns Save Spawns (and Compile to Server and Compile All) write. */
+	/** The spawns written into the world database. */
 	spawns: vmangos.SpawnChange[]
-	/** Other rows of the world database (Publish's map_template), and, while the export's core is CMaNGOS classic, a dungeon's instance_template row for that server (`core` set, #1085). */
+	/** Other rows of the world database (a made map's map_template), and, while the export's core is CMaNGOS classic, a dungeon's instance_template row for that server (`core` set, #1085). */
 	rows: vmangos.RowChange[]
 	/** Each spawn by guid as the editor has it (its original for a deleted one), for Go there. */
 	spawnAt: Map<number, vmangos.WorldSpawn>
 	/** The spawn edits `spawns` lists, as the editor holds them, for the ticks and the SQL of several. */
 	edits: vmangos.SpawnEdit[]
-	/** Whether the ticks apply: a region's compile and spawn save (Publish writes the whole map). */
+	/** A map made for the client, which is written whole. */
+	made: boolean
+	/** Whether the ticks apply: a region's tiles and spawns (a made map is written whole). */
 	tickable: boolean
 	/** Lines on what could not be listed, and why. */
 	notes: string[]
 }
 
-const empty = (title: string): ChangesView => ({ title, files: [], tiles: 0, waiting: [], spawns: [], rows: [], spawnAt: new Map(), edits: [], tickable: false, notes: [] })
+const empty = (title: string): ChangesView => ({ title, files: [], tiles: 0, waiting: [], spawns: [], rows: [], spawnAt: new Map(), edits: [], made: false, tickable: false, notes: [] })
 
-/** Lists what the writes of the active map would change: a region's compile and spawns, or a client map's publish. */
+/** Lists what publishing the active map would change: a region's tiles and spawns, or a map made for the client. */
 export async function loadChanges(engine: Engine): Promise<ChangesView> {
 	const region = engine.activeRegion()
 	let view: ChangesView
 	if (region) {
-		view = empty(`Compile ${regionName(region)}`)
+		view = empty(regionName(region))
 		view.tickable = true
 		const res = await regionPending(regionEdit(engine, region))
 		view.files = res.list ?? []
@@ -52,14 +54,15 @@ export async function loadChanges(engine: Engine): Promise<ChangesView> {
 	} else {
 		const p = publishInput(engine)
 		if (typeof p === 'string') {
-			view = empty('Changes')
+			view = empty('')
 			view.notes.push(
 				engine.activeVmangos() ? p : 'This map is not a part of a continent or a map made for the client, so nothing of it is written into the game. Open one with File › Open Part of Azeroth…, or make one with File › New World…',
 			)
 			return view
 		}
-		view = empty(`Publish ${p.dir}`)
-		// A 3.3.5a client's map publishes to AzerothCore whatever the export's core (publishMap).
+		view = empty(p.dir)
+		view.made = true
+		// A 3.3.5a client's map publishes to AzerothCore whatever the export's core (PublishPlaces).
 		const res = await PublishPending(p.spec, wow.build === WOTLK_BUILD ? 'azerothcore' : prefs.exportCore)
 		view.files = res.files ?? []
 		view.tiles = res.tiles
@@ -70,7 +73,7 @@ export async function loadChanges(engine: Engine): Promise<ChangesView> {
 	return view
 }
 
-/** Adds the region's spawn edits, as the SQL Save Spawns runs lists them, when a server folder is set. */
+/** Adds the region's spawn edits, as the SQL the publish runs lists them, when a server folder is set. */
 async function addSpawns(engine: Engine, view: ChangesView) {
 	const b = editor.regionBlock
 	const edits = engine.spawnEdits()

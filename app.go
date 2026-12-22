@@ -15,6 +15,7 @@ import (
 	"Meld/internal/config"
 	"Meld/internal/game"
 	"Meld/internal/handoff"
+	"Meld/internal/journal"
 	"Meld/internal/recovery"
 	"Meld/internal/sandbox"
 	"Meld/internal/session"
@@ -72,6 +73,11 @@ type App struct {
 	// serverBusy is whether UpdateRegionServer or PublishVmangosMap runs: both rewrite the server's map
 	// data, so a second one is refused (#486).
 	serverBusy atomic.Bool
+	// publishing is the record of the publish running now (app_publish.go), nil for none, under publishMu;
+	// publishDir is the publish history's folder when set, for the tests.
+	publishMu  sync.Mutex
+	publishing *journal.Tx
+	publishDir string
 	// serverControl is whether the File menu's Start, Stop or Restart Server runs (app_server.go, #857).
 	serverControl atomic.Bool
 
@@ -232,7 +238,7 @@ func (a *App) LoadPrefs() string {
 	return string(a.cfg.Prefs)
 }
 
-// buildMoveMaps is Edit › Preferences › Compile and export › Build movement maps on compile (the frontend's buildMoveMaps pref, #173),
+// buildMoveMaps is Edit › Preferences › Publish and export › Build movement maps on compile (the frontend's buildMoveMaps pref, #173),
 // on unless saved off: a compile to the server then rebuilds the mmaps of the tiles it rebuilt.
 func (a *App) buildMoveMaps() bool {
 	a.cfgMu.Lock()
@@ -275,6 +281,9 @@ func (a *App) Quit() {
 // first (EndRecovery), so closing the window on unsaved maps still leaves them to recover.
 func (a *App) shutdown() {
 	a.LeaveSession()
+	if _, err := a.EndPublish("Meld was closed before the publish ended"); err != nil {
+		a.logWarning("The publish running could not be ended: " + err.Error())
+	}
 	if a.rec != nil {
 		_ = a.rec.End()
 	}

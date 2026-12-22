@@ -2,7 +2,9 @@
 	import { docs, editor, prefs, setStatus, ui, wow } from '../lib/state/editor.svelte'
 	import { engineRef } from '../lib/state/engineRef'
 	import { hasBackend } from '../lib/io/backend'
-	import { compileAzerothcore, compileCmangos, compileRegion, exportSpawnSql } from '../lib/io/compile'
+	import { exportSpawnSql } from '../lib/io/compile'
+	import { publishRun } from '../lib/io/publishRun.svelte'
+	import { keysOf } from '../lib/ui/commands'
 	import { launchGame, playHere, exportPortCoords, controlServer, refreshServerStatus } from '../lib/io/game'
 	import { chooseExternalDatabase, disconnectExternal } from '../lib/io/external'
 	import { exportAlphamap, importAlphamap, exportHeightmap, exportNormalMap, writeMinimapTiles } from '../lib/io/images'
@@ -61,10 +63,7 @@
 		setCameraView,
 		setStatus,
 		io: {
-			compileRegion,
 			exportSpawnSql,
-			compileCmangos,
-			compileAzerothcore,
 			launchGame,
 			playHere,
 			exportPortCoords,
@@ -261,6 +260,11 @@
 		<button onclick={() => engineRef.current?.redo()} disabled={!ui.canRedo} title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
 	</div>
 	<div class="spacer"></div>
+	{#if hasBackend() && !editor.worldMap}
+		<button class="publish" title="Write the map into the game client and the server, see what is there and undo it ({keysOf('publish')})" onclick={() => runCommand('publish')}>
+			{publishRun.running ? 'Publishing…' : 'Publish…'}
+		</button>
+	{/if}
 	<span class="versions" title={wow.loaded ? `WoW client ${wow.version || 'of unknown version'} (build ${wow.build}) at ${wow.path}\nMeld ${meldVersion}` : `No WoW client loaded\nMeld ${meldVersion}`}>
 		<span class="wowver" class:none={!wow.loaded}>{wow.loaded ? `WoW ${wow.version || '?'}` : 'No client'}</span>
 		<span class="dot">·</span>
@@ -269,10 +273,13 @@
 </header>
 
 <style>
+	/* Gives way first in a narrow window; its tooltip has it whole. */
 	.versions {
-		display: flex;
-		gap: 6px;
-		align-items: center;
+		display: block;
+		flex: 0 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 		font-size: 11px;
 		color: var(--text-dim);
 		white-space: nowrap;
@@ -285,6 +292,10 @@
 	.versions .wowver.none {
 		color: inherit;
 		font-weight: normal;
+	}
+	.publish {
+		flex: none;
+		padding: 3px 12px;
 	}
 	.menubar {
 		display: flex;
