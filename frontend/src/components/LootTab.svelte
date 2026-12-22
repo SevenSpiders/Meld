@@ -301,7 +301,7 @@
 					value={spawn.respawnSecs}
 					onchange={(e) => {
 						const v = secs(e)
-						if (v !== null) respawn(v, Math.max(v, spawn.respawnMaxSecs))
+						if (v !== null) respawn(v, spawn.respawnMaxSecs === spawn.respawnSecs ? v : Math.max(v, spawn.respawnMaxSecs))
 					}}
 				/>
 				to

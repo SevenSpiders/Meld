@@ -142,7 +142,7 @@
 				value={s.respawnSecs}
 				onchange={(e) => {
 					const v = int(e)
-					if (v !== null) edit({ respawnSecs: Math.max(0, v), respawnMaxSecs: Math.max(v, s.respawnMaxSecs) }, 'Respawn time')
+					if (v !== null) edit({ respawnSecs: Math.max(0, v), respawnMaxSecs: s.respawnMaxSecs === s.respawnSecs ? Math.max(0, v) : Math.max(v, s.respawnMaxSecs) }, 'Respawn time')
 				}}
 			/></label
 		>

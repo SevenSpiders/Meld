@@ -59,12 +59,6 @@ const (
 	acMaxGUID    = acSpawnLimit - acSpawnRoom - acGUIDBase
 )
 
-// sameRespawn says whether s respawns between lo and hi seconds.
-func sameRespawn(s Spawn, lo, hi int) bool {
-	a, b := respawn(s)
-	return a == lo && b == hi
-}
-
 // acNumbering is how the editor's guids and pool entries become AzerothCore's: acExport for the spawn SQL
 // of a VMaNGOS database's edits, under Meld's own numbers, and acDirect for the edits of the AzerothCore
 // database the editor reads (acworld.go), whose numbers are AzerothCore's already.
@@ -467,8 +461,12 @@ func azerothcoreSQL(edits []Edit, now time.Time, n acNumbering) Result {
 			skip(name, []string{fmt.Sprintf("its scale (%s); AzerothCore takes scale from the template", num(s.Scale))})
 		}
 		q := quaternion(s)
-		lo, hi := respawn(s)
-		if hi > lo && (e.Created || e.Original == nil || !sameRespawn(*e.Original, lo, hi)) {
+		row := e.Original
+		if e.Created {
+			row = nil
+		}
+		lo, hi := respawn(s, row)
+		if hi > lo && (row == nil || lo != row.RespawnMin || hi != row.RespawnMax) {
 			skip(name, []string{fmt.Sprintf("its respawn range (%d to %d seconds); AzerothCore has one respawn time, so %d", lo, hi, lo)})
 		}
 		var pre []string

@@ -46,7 +46,7 @@ func TestAzerothCoreSpawnSQL(t *testing.T) {
 		"SELECT 100000078, 2, 'Meld pool 78' FROM DUAL",
 		"UPDATE `pool_template` SET `max_limit` = 2 WHERE `entry` = 100000078;",
 		"`state`, `Comment`) VALUES (10000600, 7, 1, 1, 1, 4, 5, 6, 1.5, 0, 0, 0.681639, 0.731689, 300, 100, 1, 'Meld: Chest (guid 600, entry 7)');",
-		"`spawntimesecs` = 300, `wander_distance` = 8, `MovementType` = 1 WHERE `guid` = 10000042;",
+		"`spawntimesecs` = 0, `wander_distance` = 8, `MovementType` = 1 WHERE `guid` = 10000042;",
 		"UPDATE `gameobject` SET `id` = 9,",
 		"DELETE FROM `creature_sparring` WHERE `GUID` = 10000044;",
 		"DELETE FROM `creature_formations` WHERE `leaderGUID` = 10000044 OR `memberGUID` = 10000044;",
@@ -182,5 +182,35 @@ func TestAzerothCoreGUIDsStayUnderTheSpawnLimit(t *testing.T) {
 	}
 	if acPath(acMaxGUID) > 0xFFFFFFFF {
 		t.Fatalf("a path's ID %d does not fit an int unsigned", acPath(acMaxGUID))
+	}
+}
+
+// A row's respawn time of 0, or an object's below 0 (the server doesn't spawn it by itself), stays as it is
+// when the spawn is only moved, on every core; a new spawn without one gets the default.
+func TestSpawnSQLKeepsTheRowsRespawnTime(t *testing.T) {
+	was := Spawn{Kind: GameObject, GUID: 42, Entry: 7, RespawnMin: -300, RespawnMax: -300}
+	soon, never := was, Spawn{Kind: Creature, GUID: 43, Entry: 3}
+	soon.RespawnMin, soon.RespawnMax = 0, 0
+	for _, c := range []struct {
+		name string
+		s    Spawn
+		orig *Spawn
+		want int
+	}{
+		{"an object the server doesn't spawn", was, &was, -300},
+		{"a creature with none", never, &never, 0},
+		{"one set to 0", soon, &was, 0},
+		{"a new one", never, nil, RespawnSeconds},
+	} {
+		if lo, hi := respawn(c.s, c.orig); lo != c.want || hi != c.want {
+			t.Errorf("%s: %d to %d seconds, want %d", c.name, lo, hi, c.want)
+		}
+	}
+	moved := was
+	moved.X = 5
+	for core, want := range map[Core]string{AzerothCore: "`spawntimesecs` = -300 WHERE", VMaNGOS: "`spawntimesecsmin` = -300, `spawntimesecsmax` = -300"} {
+		if sql := ExportSQLFor(core, []Edit{{Spawn: moved, Original: &was}}, fixedTime).SQL; !strings.Contains(sql, want) {
+			t.Errorf("%v: the object's respawn time went: %s", core, sql)
+		}
 	}
 }
