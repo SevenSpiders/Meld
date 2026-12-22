@@ -3,7 +3,7 @@
 // client patch's sections on its In the Game page (lib/io/gameList.ts).
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
-import { countsText, planChecks, planPlaces, progressOf, rebuildTiles, shortPath, sizeText, whenText, type PlanInput } from '../src/lib/io/publishPlan.ts'
+import { countsText, movementMapsLeft, planChecks, planPlaces, progressOf, rebuildTiles, shortPath, sizeText, whenText, type PlanInput } from '../src/lib/io/publishPlan.ts'
 import { groupGame } from '../src/lib/io/gameList.ts'
 import type { main, vmangos } from '../src/lib/wails/models'
 
@@ -96,6 +96,16 @@ test('the tiles rebuilt on the server', () => {
 test('progress, paths, sizes and counts in words', () => {
 	assert.deepEqual(progressOf('Building movement maps: tile 30_21 (3 of 12)…'), { done: 3, of: 12 })
 	assert.equal(progressOf('Extracting its collision data…'), null)
+	// What the rebuilds say of the movement maps they left.
+	for (const line of [
+		"No mmaps_generator with its mmaps-config.yaml in /srv/bin, so the server's movement maps were left as they were.",
+		'Movement maps not built: disk full',
+		'Movement maps of tile 30_21 not built: disk full',
+		'mmaps_generator failed 2 time(s): those movement maps are missing until it runs again (creatures there stand still). The map data itself was rebuilt.',
+		'MoveMapGenerator failed 1 time(s): those movement maps keep their old state. The map data itself was rebuilt.',
+	])
+		assert.ok(movementMapsLeft(line), line)
+	assert.ok(!movementMapsLeft('Building movement maps: tile 30_21 (3 of 12)…'))
 	assert.equal(shortPath('/Volumes/T7/WoWServer/Client/Data/patch-4.MPQ'), '…/Client/Data/patch-4.MPQ')
 	assert.equal(shortPath('C:\\WoW\\client\\Data\\patch-3.MPQ'), '…\\client\\Data\\patch-3.MPQ')
 	assert.equal(shortPath('/srv/data'), '/srv/data')

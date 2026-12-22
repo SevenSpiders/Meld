@@ -14,7 +14,7 @@ import { hasBackend } from './backend'
 import { rebuildServerMaps, regionName, regionTiles, regionUncompiled, writeClient, writeSpawns, type ServerCore } from './compile'
 import { saveMap } from './mapio'
 import { publishInput, publishMadeMap } from './publish'
-import { progressOf, rebuildTiles } from './publishPlan'
+import { movementMapsLeft, progressOf, rebuildTiles } from './publishPlan'
 
 /** The places a publish writes. */
 export type PublishTargets = { file: boolean; client: boolean; database: boolean; server: boolean }
@@ -83,17 +83,20 @@ async function step(id: StepId, work: (line: (text: string) => void) => Promise<
 	if (publishRun.stopping) throw new Stopped()
 	s.state = 'running'
 	log(`${s.label}…`)
+	const left: string[] = []
 	try {
-		s.detail = await work((text) => {
+		const did = await work((text) => {
 			const p = progressOf(text)
 			s.detail = text
 			s.done = p?.done ?? 0
 			s.of = p?.of ?? 0
+			if (movementMapsLeft(text)) left.push(text)
 			log(text)
 		})
+		s.detail = [did, ...left].join(' ')
 		s.state = 'done'
 		s.done = s.of
-		if (s.detail) log(s.detail)
+		if (did) log(did)
 	} catch (err) {
 		s.state = 'failed'
 		s.detail = message(err)

@@ -516,7 +516,10 @@ func buildMoveMaps(p PublishPlan, mapID uint32, tiles []string, log func(string)
 			}
 		}
 	}
-	if failed > 0 {
+	switch {
+	case failed > 0 && len(tiles) == 0:
+		log("MoveMapGenerator failed: the map's movement maps are missing until it runs again. The map data itself was rebuilt.")
+	case failed > 0:
 		log(fmt.Sprintf("MoveMapGenerator failed %d time(s): those movement maps keep their old state. The map data itself was rebuilt.", failed))
 	}
 }

@@ -118,3 +118,9 @@ export function countsText(s: { client: number; server: number; rows: number }):
 	const n = (k: number, one: string, many: string) => (k ? [`${k} ${k === 1 ? one : many}`] : [])
 	return [...n(s.client, 'client file', 'client files'), ...n(s.server, 'server file', 'server files'), ...n(s.rows, 'database row', 'database rows')].join(', ') || 'nothing'
 }
+
+/**
+ * Whether a server rebuild's line says that it left the movement maps (some or all) undone. The rebuild goes
+ * through without them, so its step has to say it: creatures there stand still, or walk the old ground.
+ */
+export const movementMapsLeft = (line: string) => /movement maps\b.*(not built|left as they were|keep their old state|are missing)/i.test(line)
