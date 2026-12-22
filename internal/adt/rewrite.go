@@ -415,6 +415,14 @@ func Rewrite(root []byte, ch Changes) ([]byte, error) {
 		return built[i].cy*ChunksPerTile+built[i].cx < built[j].cy*ChunksPerTile+built[j].cx
 	})
 	mtexText, _ := stringTable(texNames.names)
+	// MTXF has a uint32 of flags for each texture, which the 3.3.5a client reads by the texture's index:
+	// the textures added take none, rather than whatever follows the chunk.
+	for i := range top.others {
+		c := &top.others[i]
+		if n := len(texNames.names) * 4; c.id == "MTXF" && len(c.data) < n {
+			c.data = append(append(make([]byte, 0, n), c.data...), make([]byte, n-len(c.data))...)
+		}
+	}
 
 	// The file, in the game's order.
 	var out bytes.Buffer

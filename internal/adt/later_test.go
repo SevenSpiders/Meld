@@ -182,7 +182,7 @@ func TestRewriteKeepsLaterChunks(t *testing.T) {
 	changes := map[string]Changes{
 		"nothing": {},
 		"paint, a model and a zone": {
-			Paint:   map[int]ChunkPaint{40: {Layers: []Layer{{Texture: `Tileset\Test\Snow.blp`}, {Texture: `Tileset\Test\Mud.blp`, Alpha: alpha}}}},
+			Paint:   map[int]ChunkPaint{40: {Layers: []Layer{{Texture: `Tileset\Test\Snow.blp`}, {Texture: `Tileset\Test\Moss.blp`, Alpha: alpha}}}},
 			Add:     []Object{{Kind: WMO, Name: `World\Test\Hut.wmo`, Position: [3]float32{30*TileSize + 200, 30, 21*TileSize + 200}}},
 			Remove:  map[uint32]bool{11: true},
 			Headers: map[int]ChunkHeader{7: {AreaID: 4197}},
@@ -243,6 +243,40 @@ func TestRewriteKeepsLaterChunks(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A texture the save adds to a 3.3.5a tile has its flags in MTXF, none of them set, after the tile's own.
+func TestRewriteGrowsMTXFWithTheTextures(t *testing.T) {
+	root := laterTile(t)
+	names := len(splitNames(topData(t, root, "MTEX")))
+	flags := topData(t, root, "MTXF")
+	if len(flags) != names*4 {
+		t.Fatalf("the test tile has %d bytes of MTXF for %d textures", len(flags), names)
+	}
+	out, err := Rewrite(root, Changes{
+		TileX: 30, TileY: 21, Format: laterFormat,
+		Paint: map[int]ChunkPaint{40: {Layers: []Layer{{Texture: `Tileset\Test\New.blp`}, {Texture: `Tileset\Test\Newer.blp`, Alpha: make([]byte, 64*64)}}}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkLaterOffsets(t, out)
+	if n := len(splitNames(topData(t, out, "MTEX"))); n != names+2 {
+		t.Fatalf("%d textures, want %d", n, names+2)
+	}
+	if got, want := topData(t, out, "MTXF"), append(append([]byte(nil), flags...), make([]byte, 8)...); !bytes.Equal(got, want) {
+		t.Fatalf("MTXF is % x, want % x", got, want)
+	}
+}
+
+// topData is the data of a root's first top-level chunk of the id.
+func topData(t *testing.T, root []byte, id string) []byte {
+	t.Helper()
+	at := topChunkAt(t, root, id)
+	if at < 0 {
+		t.Fatalf("the tile has no %s", id)
+	}
+	return root[at+8 : at+8+int(binary.LittleEndian.Uint32(root[at+4:]))]
 }
 
 // layerOf is the layer of a kind in chunk (x, y) among ls, or nil.
