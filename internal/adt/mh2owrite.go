@@ -228,12 +228,12 @@ func rewriteMH2O(own []byte, water map[int]*chunkWater) ([]byte, error) {
 }
 
 // waterChunkOf is a chunk's MH2O layers and attributes from the editor's layers: those of one kind
-// joined (MergeLiquids), the ones of an unknown kind or without a cell left out, in the order an
+// joined (StackLiquids), the ones of an unknown kind or without a cell left out, in the order an
 // MCLQ has them. ids is the LiquidType.dbc row for each kind a layer does not name its own for,
 // and ground the ground at the chunk's 9x9 outer samples (nil when not known), for the cells too
 // shallow to fish in.
 func waterChunkOf(layers []Liquid, ids map[int]uint16, ground *[liquidVerts]float32) waterChunk {
-	layers = MergeLiquids(layers)
+	layers = StackLiquids(layers)
 	kept := make([]*Liquid, 0, len(layers))
 	for i := range layers {
 		if _, ok := liquidKinds[layers[i].Type]; ok && covers(&layers[i]) {

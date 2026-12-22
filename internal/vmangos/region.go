@@ -1014,17 +1014,22 @@ func changeLiquids(ch *adt.Changes, root []byte, want map[int][]adt.Liquid, i, j
 		k := l.IndexY*adt.ChunksPerTile + l.IndexX
 		own[k] = append(own[k], l)
 	}
+	// Joined as the writer joins them, to compare the chunk the client will hold.
+	join := adt.MergeLiquids
+	if adt.InMH2O(root, ch.Format) {
+		join = adt.StackLiquids
+	}
 	ch.Liquids = map[int][]adt.Liquid{}
 	for cy := 0; cy < adt.ChunksPerTile; cy++ {
 		for cx := 0; cx < adt.ChunksPerTile; cx++ {
 			local := cy*adt.ChunksPerTile + cx
-			layers := want[(j*adt.ChunksPerTile+cy)*perRow+i*adt.ChunksPerTile+cx]
+			layers := join(want[(j*adt.ChunksPerTile+cy)*perRow+i*adt.ChunksPerTile+cx])
 			if partial && len(layers) == 0 {
 				continue
 			}
-			// A 3.3.5a chunk may hold two layers of a kind (Wintergrasp's two waters), which the
-			// editor's come back as one (liquidsByChunk): that is no change either.
-			if !sameLiquids(own[local], layers) && !sameLiquids(adt.MergeLiquids(own[local]), layers) {
+			// A 3.3.5a chunk may hold two layers of a kind side by side (Wintergrasp's two waters), which
+			// the writer would join: that is no change either.
+			if !sameLiquids(own[local], layers) && !sameLiquids(join(own[local]), layers) {
 				ch.Liquids[local] = layers
 			}
 		}

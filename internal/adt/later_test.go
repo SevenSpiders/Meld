@@ -624,3 +624,45 @@ func TestWeightAlpha(t *testing.T) {
 		t.Errorf("shares sum to %d", sum)
 	}
 }
+
+// Two layers of a kind over the same cells, a pool above flooded ground, both stay in a 3.3.5a chunk,
+// which a 1.12 one can't hold; those side by side are one layer, the only one AzerothCore's map
+// extractor reads.
+func TestRewriteStacksLayersOfOneKind(t *testing.T) {
+	root := laterTile(t)
+	low, high, beside := Liquid{Type: LiquidWater}, Liquid{Type: LiquidWater}, Liquid{Type: LiquidWater}
+	for v := range low.Heights {
+		low.Heights[v], low.Depth[v] = 10, 90
+		high.Heights[v], high.Depth[v] = 40, 120
+		beside.Heights[v], beside.Depth[v] = 10, 90
+	}
+	for i := 0; i < 16; i++ {
+		low.Cells[i] = true
+		high.Cells[i+8] = true
+		beside.Cells[40+i] = true
+	}
+	out, err := Rewrite(root, Changes{TileX: 30, TileY: 21, Format: laterFormat, Liquids: map[int][]Liquid{17: {low, high, beside}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	liquids, err := ParseLiquids(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := low
+	for i := 0; i < 16; i++ {
+		joined.Cells[40+i] = true
+	}
+	var got []Liquid
+	for _, l := range liquids {
+		if l.IndexX == 1 && l.IndexY == 1 {
+			got = append(got, l)
+		}
+	}
+	if len(got) != 2 || !sameSurface(&joined, &got[0]) || !sameSurface(&high, &got[1]) {
+		t.Fatalf("%d layers in the chunk, not the low water with the one beside it and the high one", len(got))
+	}
+	if n := len(MergeLiquids([]Liquid{low, high, beside})); n != 1 {
+		t.Fatalf("%d layers for a 1.12 chunk, which holds one of a kind", n)
+	}
+}

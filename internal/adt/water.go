@@ -141,13 +141,46 @@ func atMaxDepth(l *Liquid, x, z int) bool {
 // rows of one kind painted side by side, or a painted ocean beside the sea). The joined layer covers
 // every cell any of them covers, and takes each vertex from the first layer, in order, with a covered
 // cell at it: a cell covered twice keeps the first layer's surface. The order of the types is kept.
-func MergeLiquids(layers []Liquid) []Liquid {
+func MergeLiquids(layers []Liquid) []Liquid { return joinLiquids(layers, false) }
+
+// StackLiquids is MergeLiquids for a chunk whose liquids go in an MH2O (InMH2O), where a kind can have
+// several layers: one that covers a cell another of its kind covers at another height (a pool over a
+// flooded cave) stays a layer of its own. Those side by side are joined all the same, since AzerothCore's
+// map extractor reads a chunk's first layer alone.
+func StackLiquids(layers []Liquid) []Liquid { return joinLiquids(layers, true) }
+
+// InMH2O says whether liquids written into the tile root go in its MH2O (Format.MH2O).
+func InMH2O(root []byte, format Format) bool {
+	if !format.MH2O {
+		return false
+	}
+	top, err := readTop(root)
+	return err != nil || top.mh2o != nil || !holdsMCLQ(top.mcnks)
+}
+
+// over says a covers a cell b covers, at another height.
+func over(a, b *Liquid) bool {
+	for i, on := range a.Cells {
+		if !on || !b.Cells[i] {
+			continue
+		}
+		r, c := i/CellsPerChunk, i%CellsPerChunk
+		for _, v := range [4]int{r*9 + c, r*9 + c + 1, (r+1)*9 + c, (r+1)*9 + c + 1} {
+			if math.Abs(float64(a.Heights[v]-b.Heights[v])) > 0.01 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func joinLiquids(layers []Liquid, stack bool) []Liquid {
 	out := make([]Liquid, 0, len(layers))
 	// owned[k] marks the vertices out[k] has from a covered cell.
 	var owned [][liquidVerts]bool
 	for _, l := range layers {
 		k := 0
-		for k < len(out) && out[k].Type != l.Type {
+		for k < len(out) && (out[k].Type != l.Type || stack && over(&out[k], &l)) {
 			k++
 		}
 		if k == len(out) {
