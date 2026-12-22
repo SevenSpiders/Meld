@@ -25,12 +25,26 @@ export interface SessionView {
 export interface SessionTab {
 	map: { file: string } | { region: { mapName: string; x: number; y: number; size: number } } | { world: { mapName: string } }
 	view: SessionView
+	/** How many starts in a row could not open it (its drive or the client's not there), up to MAX_MISSES. */
+	misses?: number
 }
 
 export interface Session {
 	tabs: SessionTab[]
 	/** Index into `tabs` of the active one. */
 	active: number
+}
+
+/** A tab that did not open this many starts in a row is let go of: its file was deleted, not away on a drive. */
+export const MAX_MISSES = 5
+
+/** The last session's tabs this start could not open, which stay in the session for the next one. */
+let missed: SessionTab[] = []
+
+/** The tabs of a session with the `missed` ones behind them, but for a map that is open by now. */
+export function withMissed(tabs: SessionTab[], missed: readonly SessionTab[]): SessionTab[] {
+	const open = new Set(tabs.map((t) => JSON.stringify(t.map)))
+	return [...tabs, ...missed.filter((t) => !open.has(JSON.stringify(t.map)))]
 }
 
 const round = (n: number) => Math.round(n * 1000) / 1000
@@ -59,7 +73,7 @@ export function sessionState(engine: Engine): Session {
 		if (isActive) active = tabs.length
 		tabs.push({ map, view })
 	}
-	return { tabs, active }
+	return { tabs: withMissed(tabs, missed), active }
 }
 
 let lastSaved = ''
@@ -116,16 +130,30 @@ export async function restoreSession(engine: Engine): Promise<void> {
 		return
 	}
 	let activeId: number | null = null
+	const miss = (t: SessionTab) => {
+		const misses = (t.misses ?? 0) + 1
+		if (misses < MAX_MISSES) missed.push({ map: t.map, view: t.view, misses })
+	}
+	missed = []
 	for (let i = 0; i < s.tabs.length; i++) {
 		const t = s.tabs[i]
 		try {
 			if ('region' in t.map) {
-				if (!wow.loaded) continue
+				if (!wow.loaded) {
+					miss(t)
+					continue
+				}
 				const r = t.map.region
 				await openWowRegion(engine, r.mapName, r.x, r.y, r.size)
-				if (editor.regionMap !== r.mapName) continue
+				if (editor.regionMap !== r.mapName) {
+					miss(t)
+					continue
+				}
 			} else if ('world' in t.map) {
-				if (!wow.loaded) continue
+				if (!wow.loaded) {
+					miss(t)
+					continue
+				}
 				engine.openWorld(t.map.world.mapName, { x: t.view.target[0], z: t.view.target[2] })
 			} else {
 				if (!engine.focusPath(t.map.file)) {
@@ -137,6 +165,7 @@ export async function restoreSession(engine: Engine): Promise<void> {
 			}
 		} catch (err) {
 			console.warn('could not reopen', t.map, err)
+			miss(t)
 			continue
 		}
 		await tick()
@@ -144,7 +173,8 @@ export async function restoreSession(engine: Engine): Promise<void> {
 		if (i === s.active) activeId = engine.activeDocumentId()
 	}
 	if (activeId !== null) engine.switchDocument(activeId)
-	if (activeId !== null) setStatus('Opened where you left off.', 4000)
+	if (missed.length) setStatus(`${missed.length === 1 ? 'A map' : `${missed.length} maps`} of the last session could not be opened: the next start tries again.`, 10000)
+	else if (activeId !== null) setStatus('Opened where you left off.', 4000)
 }
 
 function untilLoaded(): Promise<void> {
