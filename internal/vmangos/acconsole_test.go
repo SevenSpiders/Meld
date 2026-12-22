@@ -142,3 +142,25 @@ func TestACPlaceCharacterOffline(t *testing.T) {
 		t.Errorf("place = %s", place)
 	}
 }
+
+// What AzerothCore's commands print when they fail is a failure, and what they print when they went
+// through is not.
+func TestACFailed(t *testing.T) {
+	for _, out := range []string{
+		"Command 'reload game_tele' does not exist",
+		"Teleport location 'meld_here' does not exist.\r\n### USAGE: .teleport name",
+		"Player (Nobody) does not exist.",
+		"Target map or coordinates is invalid (X: 1.0 Y: 2.0 MapId: 900)",
+		"Pascal is already being teleported.",
+		"Player not found!",
+	} {
+		if acFailed(out) == "" {
+			t.Errorf("%q passes for a success", out)
+		}
+	}
+	for _, out := range []string{"", "Re-Loading Game Tele coordinates...\r\nDB table `game_tele` reloaded.", "You are teleporting Pascal (offline) to meld_here."} {
+		if why := acFailed(out); why != "" {
+			t.Errorf("%q fails: %s", out, why)
+		}
+	}
+}

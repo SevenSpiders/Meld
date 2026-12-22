@@ -146,9 +146,12 @@ func readUntil(r *bufio.Reader, mark string) (string, error) {
 	}
 }
 
-// acFailures are the starts of the lines AzerothCore's commands print when they fail (its language
-// strings: an unknown command, a missing player or teleport, a bad argument).
-var acFailures = []string{"There is no such command", "Player not found", "Teleport location not found", "Incorrect syntax", "Command can't be used", "You can't", "No such"}
+// acFailedWords are what the lines AzerothCore's commands print when they fail say somewhere (its language
+// strings: "Command 'x' does not exist", a character or teleport that doesn't), and acFailures the starts
+// of the others: a missing player or teleport, a bad argument, a place on a map the server doesn't have.
+var acFailedWords = []string{"does not exist", "is ambiguous", "is already being teleported", "USAGE:"}
+
+var acFailures = []string{"Target map or coordinates is invalid", "You cannot", "There is no such command", "Player not found", "Teleport location not found", "Incorrect syntax", "Command can't be used", "You can't", "No such"}
 
 // acFailed is the line of a command's output that says it failed, or "".
 func acFailed(out string) string {
@@ -156,6 +159,11 @@ func acFailed(out string) string {
 		line = strings.TrimSpace(line)
 		for _, f := range acFailures {
 			if strings.HasPrefix(line, f) {
+				return line
+			}
+		}
+		for _, w := range acFailedWords {
+			if strings.Contains(line, w) {
 				return line
 			}
 		}
