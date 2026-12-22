@@ -11,6 +11,12 @@ import type { SpawnFields } from './spawnEdits'
 /** The fields of a spawn in no pool. */
 export const NO_POOL: SpawnFields = { pool: 0, poolLimit: 0, poolName: '', poolChance: 0, poolElsewhere: 0, motherPool: 0, motherLimit: 0, motherSize: 0, motherName: '' }
 
+/**
+ * The highest pool entry of the world database whose next free one is `next`: VMaNGOS's entries are 16
+ * bits (65536 is the one after its last), and AzerothCore's 32, where Meld's own pools start far past that.
+ */
+export const maxPoolEntry = (next: number) => (next > 65536 ? 4294967295 : 65535)
+
 const keyOf = (s: vmangos.WorldSpawn) => `${s.kind}/${s.guid}`
 const isObject = (s: vmangos.WorldSpawn) => s.kind === 'object'
 

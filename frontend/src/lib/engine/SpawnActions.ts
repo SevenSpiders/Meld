@@ -17,7 +17,7 @@ import { copyItems } from '../ui/copyId'
 import { firstKeyOf, pressed } from '../ui/commands'
 import { spawnKey, spawnOrientation, spawnRotation, type SavedSpawns, type SpawnLayer } from '../world/SpawnLayer'
 import { creatureOf, follows, joinChanges, leaveChanges, slotFieldsAt, slotPosition, type SpawnChange } from '../world/formations'
-import { joinMotherChanges, joinPoolChanges, leavePoolChanges, newPoolFields } from '../world/pools'
+import { joinMotherChanges, joinPoolChanges, leavePoolChanges, maxPoolEntry, newPoolFields } from '../world/pools'
 import { creatureTemplateOf, newCreatureSpawn, newObjectSpawn, selectSpawn, spawnAdd, spawnChange, spawnDelete, spawnsChange, syncSpawnUi, withLook, withPoint, type SpawnFields } from '../world/spawnEdits'
 
 /** The most Teleport items a spawn's menu lists (#308); a boss with many blink spots would fill the screen. */
@@ -143,7 +143,7 @@ export class SpawnActions {
 	 * The ids an area paste of spawns takes (#964), once the world database's next guids (and pool
 	 * entry, with `pools`) are known: guids as placed spawns get them, above every one of the database
 	 * and the open tabs, so a paste never shares a guid with the spawns it was copied from; pool entries
-	 * the same way, 0 once they run past 65535.
+	 * the same way, 0 once they run past the database's last (`maxPoolEntry`).
 	 */
 	async pasteIds(needs: { creatures: number; objects: number; pools: boolean }): Promise<SpawnIds> {
 		const [creature, object, pool] = await Promise.all([needs.creatures ? this.dbGuid('creature') : 0, needs.objects ? this.dbGuid('object') : 0, needs.pools && !this.nextPool ? NextPoolEntry() : 0])
@@ -154,7 +154,7 @@ export class SpawnActions {
 			guid: (kind) => this.takeGuid(kind, 0),
 			pool: () => {
 				const entry = inLane(nextFreePoolEntry(this.host.documents, this.nextPool), this.lane, this.lanes)
-				if (entry > 65535) return 0
+				if (entry > maxPoolEntry(this.nextPool)) return 0
 				this.nextPool = entry + 1
 				return entry
 			},
@@ -287,8 +287,9 @@ export class SpawnActions {
 		const s = d.spawnLayer.get(key)
 		if (!s) return
 		try {
-			const entry = nextFreePoolEntry(this.host.documents, await NextPoolEntry())
-			if (entry > 65535) throw new Error('every pool entry up to 65535 is taken')
+			const next = await NextPoolEntry()
+			const entry = nextFreePoolEntry(this.host.documents, next)
+			if (entry > maxPoolEntry(next)) throw new Error(`every pool entry up to ${maxPoolEntry(next)} is taken`)
 			const cmd = spawnsChange(d.spawnLayer, [{ key, vals: newPoolFields(entry, `${s.name} (Meld)`) }], `Make pool (${s.name})`)
 			if (cmd) d.history.push(cmd)
 			if (d === this.host.doc) this.startSpawnPick(key, 'pool')

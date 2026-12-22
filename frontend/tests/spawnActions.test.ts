@@ -11,6 +11,7 @@ import type { MapDocument } from '../src/lib/engine/MapDocument'
 const { SpawnLayer } = await import('../src/lib/world/SpawnLayer.ts')
 const { History } = await import('../src/lib/state/history.ts')
 const { SpawnActions, nextFreeGuid, nextFreePoolEntry } = await import('../src/lib/engine/SpawnActions.ts')
+const { maxPoolEntry } = await import('../src/lib/world/pools.ts')
 const { editor, ui } = await import('../src/lib/state/editor.svelte.ts')
 
 function spawn(kind: 'monster' | 'npc' | 'object', guid: number, pool = 0): vmangos.WorldSpawn {
@@ -51,6 +52,21 @@ test("a new pool entry is above every pool an open tab's spawn is in, of either 
 	const docs = [tab([spawn('monster', 1, 30), spawn('object', 2, 0)]), tab([spawn('object', 3, 45)])]
 	assert.equal(nextFreePoolEntry(docs, 10), 46)
 	assert.equal(nextFreePoolEntry(docs, 100), 100)
+})
+
+test("a pasted pool gets an entry of an AzerothCore database, past VMaNGOS's last", async () => {
+	// The database's next entry, as a session's host gives it: Meld's pools there start at 100000001.
+	const paste = async (pool: number) => {
+		const actions = new SpawnActions(host([tab([])]))
+		actions.setLane(0, 1, { creature: 10000001, object: 10000001, pool })
+		const ids = await actions.pasteIds({ creatures: 1, objects: 0, pools: true })
+		return [ids.pool(), ids.pool()]
+	}
+	assert.deepEqual(await paste(100000001), [100000001, 100000002])
+	// VMaNGOS's entries end at 65535: the pool past it is left out.
+	assert.deepEqual(await paste(65535), [65535, 0])
+	assert.equal(maxPoolEntry(100000001), 4294967295)
+	assert.equal(maxPoolEntry(65535), 65535)
 })
 
 test('picking spawns into a pool joins and leaves it, one undo step each', () => {
