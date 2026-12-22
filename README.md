@@ -1,9 +1,11 @@
 # Meld
 
-A fast 3D map editor for World of Warcraft 1.12.1, for Windows and Linux. Sculpt terrain, paint
-textures, place models, water and creatures, and compile the result into your own 1.12 client and
-VMaNGOS server. Models and textures are read live from your client's MPQ archives; nothing from the
-game is bundled.
+A fast 3D map editor for World of Warcraft 1.12.1 and 3.3.5a, for Windows, Linux and macOS. Sculpt
+terrain, paint textures, place models, water and creatures, and publish the result into your own client
+and server: VMaNGOS or CMaNGOS classic for 1.12.1, AzerothCore for 3.3.5a. Models and textures are read
+live from your client's MPQ archives; nothing from the game is bundled.
+
+This is a fork of [Coldensjo/Meld](https://github.com/Coldensjo/Meld) that goes its own way.
 
 Built with [Wails v3](https://wails.io) (Go), Svelte 5 and Three.js.
 
@@ -22,9 +24,11 @@ To build Meld you need:
 - Linux: `gtk3` and `webkit2gtk-4.1` from your distribution. Windows: the
   [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (install it if missing).
 
-To use the result you need your own WoW 1.12.1 client. To export a map into a running game you also
-need a [VMaNGOS](https://github.com/vmangos/core) server with its [MariaDB](https://mariadb.org/download/)
-database, and optionally the [Benilla](https://github.com/samwhosung/benilla) client.
+To use the result you need your own WoW 1.12.1 or 3.3.5a client. To publish a map into a running game
+you also need a server: [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk) with its MySQL
+database for 3.3.5a, or [VMaNGOS](https://github.com/vmangos/core) with its
+[MariaDB](https://mariadb.org/download/) database for 1.12.1, and optionally the
+[Benilla](https://github.com/samwhosung/benilla) client.
 
 Run these commands from the repository root:
 
@@ -33,6 +37,7 @@ make dev             # run in a window with hot reload
 make dev-page        # the same app as a browser page at http://localhost:34115 (the probes use it)
 make build-windows   # build/bin/Meld.exe
 make build-linux     # build/bin/Meld
+make build-darwin    # build/bin/Meld on macOS
 make test            # Go and frontend unit tests
 make check           # go vet + golangci-lint + ESLint + svelte-check/tsc
 ```
@@ -40,7 +45,22 @@ make check           # go vet + golangci-lint + ESLint + svelte-check/tsc
 GitHub Actions runs the checks and short tests on Linux at every push (`.github/workflows/check.yml`);
 its `make build-linux` job is allowed to fail for now.
 
-On first start, pick your WoW 1.12 client folder under Edit › Preferences… › Folders.
+On first start, pick your WoW client folder and your server's under Edit › Preferences… › Folders.
+
+## Publishing
+
+File › Publish… is the one way an edit leaves Meld. It writes up to four places, each with its own tick:
+
+| Place | What is written | Where |
+| --- | --- | --- |
+| Map file | The whole map as the editor has it | The `.wmap` file you saved it as |
+| Game client | The changed tiles and tables | Meld's own patch: `Data/patch-4.MPQ` (3.3.5a) or `Data/patch-3.MPQ` (1.12.1); the client's archives are never touched |
+| World database | The spawn edits, and a new dungeon's row | The server's world database |
+| Server map data | Ground, collision and movement maps, rebuilt from the patch | The server's data folder; an AzerothCore server's own files are copied to `meld-backup` there first |
+
+Before a publish writes anything it keeps what it replaces. **History** lists every publish with its files
+and rows and can undo any of them, or put one back; **In the Game** lists everything of Meld's that the
+client and the server have now, and can take all of it out. The history is kept in Meld's settings folder.
 
 ## Credits
 
@@ -52,7 +72,7 @@ client by Sam; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 World of Warcraft is a trademark of Blizzard Entertainment, Inc. Meld is not affiliated with or
 endorsed by Blizzard Entertainment, and it ships no Blizzard assets: every model, texture and table
-it shows is read from your own 1.12.1 client.
+it shows is read from your own client.
 
 Meld's own code is licensed under [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at your option.
 Code ported from other projects keeps its notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
