@@ -2,6 +2,8 @@
 	import { onMount } from 'svelte'
 	import { editor, setStatus, stats, ui } from '../lib/state/editor.svelte'
 	import { hasBackend } from '../lib/io/backend'
+	import { reloadSpawns } from '../lib/io/region'
+	import { engineRef } from '../lib/state/engineRef'
 	import { ClientFilesWaiting } from '../lib/wails/App'
 	import { EventsOn } from '../lib/wails/runtime'
 	import ToolHint from './ToolHint.svelte'
@@ -71,6 +73,9 @@
 	{/if}
 	{#if waiting > 0}
 		<span class="cell waiting" title="Meld's patch holds them once the game is closed; the game reads them when it starts again.">Close the game to apply {waiting} client {waiting === 1 ? 'file' : 'files'}</span>
+	{/if}
+	{#if editor.spawnsError && editor.regionBlock}
+		<button class="cell changes" data-spawns-retry title={editor.spawnsError} onclick={() => engineRef.current && reloadSpawns(engineRef.current)}>Spawns not loaded: try again</button>
 	{/if}
 	{#if ui.spawnChanges > 0}
 		<button class="cell changes" onclick={() => (ui.dialog = 'publish')} title="Changes to the region's creatures and game objects that are not in the world database: File › Publish…">

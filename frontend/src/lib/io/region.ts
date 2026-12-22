@@ -37,6 +37,15 @@ async function loadSpawns(engine: Engine, d: MapDocument, mapName: string, x: nu
 	}
 }
 
+/**
+ * Reads the spawns of region `d`, opened from a map file, which holds none of the server's: without them
+ * the region had no creature to see or edit. Another map, and a guest's session map, has none to read.
+ */
+export function loadFileSpawns(engine: Engine, d: MapDocument) {
+	const r = d.meta.region
+	if (r && !isGuestMap(d.id)) void loadSpawns(engine, d, r.mapName, r.x, r.y, r.size)
+}
+
 /** Reads the active region's spawns again, after the server or its database has been started. */
 export function reloadSpawns(engine: Engine) {
 	const b = editor.regionBlock

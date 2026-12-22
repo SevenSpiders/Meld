@@ -1,6 +1,7 @@
 // The map file: File › Save, Open and Revert of a .wmap (mapData.ts converts it).
 import { LoadMap, OpenMapDialog, SaveMap, SaveMapDialog, SaveMapParts } from '../wails/App'
 import { sendInParts } from './inParts'
+import { loadFileSpawns } from './region'
 import { guarded } from './backend'
 import { fromMapData, toMapData } from './mapData'
 import type { Engine } from '../engine/Engine'
@@ -59,6 +60,7 @@ export function openMap(engine: Engine) {
 		const t0 = performance.now()
 		const data = await LoadMap(path)
 		engine.openDocument(fromMapData(data), path)
+		loadFileSpawns(engine, engine.activeDocument())
 		setStatus(`Loaded ${path} (${Math.round(performance.now() - t0)} ms)`)
 	})
 }
@@ -75,6 +77,7 @@ export function revertMap(engine: Engine) {
 		const t0 = performance.now()
 		const data = await LoadMap(path)
 		replaceSessionMap(id, () => engine.openDocument(fromMapData(data), path, id))
+		loadFileSpawns(engine, engine.activeDocument())
 		setStatus(`Reverted to ${path} (${Math.round(performance.now() - t0)} ms)`)
 	})
 }

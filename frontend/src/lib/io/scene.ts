@@ -8,7 +8,7 @@ import { copyToClipboard } from '../ui/clipboard'
 import { parseScene, PREFIX, VIEW_PREFS, type Scene, type ViewPrefs } from './sceneParse'
 import { hasBackend } from './backend'
 import { fromMapData, toMapData } from './mapData'
-import { openWowRegion } from './region'
+import { loadFileSpawns, openWowRegion } from './region'
 import { LoadMap, SaveSceneMap, SaveSceneMapParts } from '../wails/App'
 import { sendInParts } from './inParts'
 import { ClipboardGetText } from '../wails/runtime'
@@ -106,6 +106,7 @@ export async function loadScene(engine: Engine, text: string) {
 		engine.openWorld(scene.map.world.mapName, { x: t[0], z: t[2] })
 	} else if (!engine.focusPath(scene.map.file)) {
 		engine.openDocument(fromMapData(await LoadMap(scene.map.file)), scene.map.copy ? '' : scene.map.file)
+		loadFileSpawns(engine, engine.activeDocument())
 	}
 
 	for (const k of VIEW_PREFS) if (k in scene.prefs) (prefs as Record<string, unknown>)[k] = scene.prefs[k]

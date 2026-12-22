@@ -3,7 +3,7 @@ import type { Engine } from '../engine/Engine'
 import { editor, prefs, setStatus, wow } from '../state/editor.svelte'
 import { hasBackend } from './backend'
 import { fromMapData } from './mapData'
-import { openWowRegion } from './region'
+import { loadFileSpawns, openWowRegion } from './region'
 import { LoadMap, Quit, SetUnsaved } from '../wails/App'
 import { flushPrefs, savePref } from '../state/prefs'
 import { endAutosave } from './recovery'
@@ -128,7 +128,12 @@ export async function restoreSession(engine: Engine): Promise<void> {
 				if (!wow.loaded) continue
 				engine.openWorld(t.map.world.mapName, { x: t.view.target[0], z: t.view.target[2] })
 			} else {
-				if (!engine.focusPath(t.map.file)) engine.openDocument(fromMapData(await LoadMap(t.map.file)), t.map.file)
+				if (!engine.focusPath(t.map.file)) {
+					engine.openDocument(fromMapData(await LoadMap(t.map.file)), t.map.file)
+					// Their models come from the client, which may still be loading.
+					const d = engine.activeDocument()
+					void untilLoaded().then(() => loadFileSpawns(engine, d))
+				}
 			}
 		} catch (err) {
 			console.warn('could not reopen', t.map, err)
