@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import { vmangos } from '../src/lib/wails/models'
 import type { Command } from '../src/lib/state/history'
 
-const { SpawnLayer, spawnKey } = await import('../src/lib/world/SpawnLayer.ts')
+const { renumberAdded, SpawnLayer, spawnKey } = await import('../src/lib/world/SpawnLayer.ts')
 const { spawnAdd, spawnChange, spawnDelete } = await import('../src/lib/world/spawnEdits.ts')
 
 type Kind = 'monster' | 'object'
@@ -297,6 +297,27 @@ test('a spawn changed while its edit was being written stays an edit, against wh
 	// A write with nothing changed meanwhile leaves no edit.
 	write(layer)
 	assert.deepEqual(editsOf(layer), [])
+})
+
+test('a spawn a map file adds takes a new guid when another spawn may have its own by now', () => {
+	const added = (guid: number, leader = 0) => ({ spawn: { ...spawn('monster', guid, 200, guid), leader }, original: { ...spawn('monster', guid, 200, 0), leader }, created: true, deleted: false }) as vmangos.SpawnEdit
+	const moved = { spawn: { ...spawn('monster', 10, 100, 5), leader: 1001 }, original: spawn('monster', 10, 100, 1), created: false, deleted: false } as vmangos.SpawnEdit
+	const chest = { ...added(1001), spawn: spawn('object', 1001, 300, 1), original: spawn('object', 1001, 300, 1) } as vmangos.SpawnEdit
+	const saved = [added(1001, 1001), added(1002, 1001), added(1005), moved, chest]
+	// 1001 is another region's spawn now, 1002 was published from this map, and nothing has used 1003 and on.
+	const out = renumberAdded(saved, [spawn('monster', 10, 100, 1), spawn('monster', 1002, 200, 1002)], { creature: 1003, object: 1001 })
+	assert.deepEqual(
+		out.map((e) => [e.spawn.kind, e.spawn.guid, e.spawn.leader ?? 0, e.original?.guid]),
+		[
+			['monster', 1006, 1006, 1006],
+			['monster', 1002, 1006, 1002],
+			['monster', 1005, 0, 1005],
+			['monster', 10, 1006, 10],
+			['object', 1001, 0, 1001],
+		],
+	)
+	// The file's own edits are left as they were.
+	assert.equal(saved[0].spawn.guid, 1001)
 })
 
 test('the edits of a map file are edits again over the spawns read when it opens', () => {

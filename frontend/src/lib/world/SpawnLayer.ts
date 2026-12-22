@@ -49,6 +49,31 @@ export const cloneSpawn = (s: vmangos.WorldSpawn): vmangos.WorldSpawn => JSON.pa
 export const copyEdits = (edits: readonly vmangos.SpawnEdit[]): vmangos.SpawnEdit[] => edits.map((e) => ({ ...e, spawn: cloneSpawn(e.spawn), original: e.original ? cloneSpawn(e.original) : null }))
 
 /**
+ * `saved` (a map file's spawn edits) with a new guid for each spawn added whose guid may be another's by now:
+ * one under `floors`, the lowest guids nothing has used, that the database's `rows` of the region don't hold.
+ * A map saved with a spawn that was never published keeps no hold on its guid. The creatures that follow a
+ * renumbered one follow it still.
+ */
+export function renumberAdded(saved: readonly vmangos.SpawnEdit[], rows: readonly vmangos.WorldSpawn[], floors: { creature: number; object: number }): vmangos.SpawnEdit[] {
+	const out = copyEdits(saved)
+	const drawn = new Set(rows.map(spawnKey))
+	const range = (s: vmangos.WorldSpawn) => (s.kind === 'object' ? 'object' : 'creature')
+	const next = { ...floors }
+	for (const e of out) next[range(e.spawn)] = Math.max(next[range(e.spawn)], e.spawn.guid + 1)
+	const leaders = new Map<number, number>()
+	for (const e of out) {
+		const kind = range(e.spawn)
+		if (!e.created || e.spawn.guid >= floors[kind] || drawn.has(spawnKey(e.spawn))) continue
+		const guid = next[kind]++
+		if (kind === 'creature') leaders.set(e.spawn.guid, guid)
+		e.spawn.guid = guid
+		if (e.original) e.original.guid = guid
+	}
+	if (leaders.size) for (const { spawn, original } of out) for (const s of [spawn, original]) if (s && s.kind !== 'object' && leaders.has(s.leader)) s.leader = leaders.get(s.leader)!
+	return out
+}
+
+/**
  * The three.js rotation about Y for a server facing. The server's orientation is measured from its
  * +X axis (north) towards +Y (west). Server +X is the editor's -Z and +Y is -X, and a model faces
  * +X in the editor at rest, so facing 0 needs a quarter turn: +X onto -Z.

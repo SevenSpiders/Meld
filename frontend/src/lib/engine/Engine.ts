@@ -168,7 +168,7 @@ import { nearScreenBox } from '../world/screenBox'
 import { TransformGizmo, type GizmoFit } from './TransformGizmo'
 import type { CullView } from '../world/instanceCull'
 import { newFrameView, type FrameView } from '../world/frameView'
-import { copyEdits, spawnKey, spawnMatrix, type SavedSpawns } from '../world/SpawnLayer'
+import { copyEdits, renumberAdded, spawnKey, spawnMatrix, type SavedSpawns } from '../world/SpawnLayer'
 import { GroundOverlayView } from '../world/groundOverlay'
 import { pickNearest } from '../world/pickNearest'
 import { InputsKey } from '../tools/inputsKey'
@@ -3290,6 +3290,13 @@ export class Engine {
 		}
 		this.applyLayerVisibility(this.prefs)
 		return lost
+	}
+
+	/** Gives the spawns the map file of `d` adds guids of their own where another spawn may have taken theirs since (`renumberAdded`), before `setSpawns` with the database's `rows`. */
+	async renumberFileSpawns(d: MapDocument, rows: readonly vmangos.WorldSpawn[]) {
+		if (!d.fileSpawnEdits.some((e) => e.created)) return
+		const floors = await this.spawnActions.floors()
+		d.fileSpawnEdits = renumberAdded(d.fileSpawnEdits, rows, floors)
 	}
 
 	/** Records why a region's spawns could not be read, so the UI can say so and offer a retry. */
