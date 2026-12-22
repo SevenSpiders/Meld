@@ -213,6 +213,9 @@ func (s Session) Start(c Closed) error {
 	} else if c.Game {
 		s.log("Starting World of Warcraft…")
 		if err := s.Run.Start(s.ClientRoot, filepath.Join(s.ClientRoot, gameImage)); err != nil {
+			if runtime.GOOS != "windows" {
+				err = fmt.Errorf("%w (it is a Windows program: start it with Wine yourself, or pick Benilla as the game in Edit › Preferences › Game)", err)
+			}
 			errs = append(errs, fmt.Errorf("starting the game: %w", err))
 		} else if s.Login.Account != "" && s.Login.Password != "" {
 			go s.logIn()

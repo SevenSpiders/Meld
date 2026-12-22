@@ -88,6 +88,9 @@ func TestOSRunnerReadsThePsListWithoutAProcessTable(t *testing.T) {
 	processList = func() []string {
 		return []string{"/sbin/launchd", "  /Volumes/T7/WoWServer/server/bin/worldserver", "/usr/bin/a-very-long-program-name", "Wow.exe", ""}
 	}
+	oldArgs := commandLines
+	commandLines = func() []string { return nil }
+	t.Cleanup(func() { commandLines = oldArgs })
 	r := OSRunner{}
 	for image, want := range map[string]bool{
 		"worldserver.exe":              true, // a native build: the name without .exe
@@ -102,6 +105,21 @@ func TestOSRunnerReadsThePsListWithoutAProcessTable(t *testing.T) {
 			t.Errorf("Running(%q) = %v, want %v", image, got, want)
 		}
 	}
+	// A Windows program under Wine is among the arguments of Wine's loader, in any case.
+	processList = func() []string { return []string{"/opt/homebrew/bin/wine64-preloader", "vim"} }
+	for line, want := range map[string]bool{
+		`/opt/homebrew/bin/wine64-preloader /Volumes/T7/My Games/WoW.exe -console`: true,
+		`C:\Games\WoW\Wow.exe`: true,
+		`wine Wow.exe`:         true,
+		`vim notes/Wow.exe`:    false,
+		`wine NotWow.exe`:      false,
+	} {
+		commandLines = func() []string { return []string{"/sbin/launchd", line} }
+		if got := r.Running("Wow.exe"); got != want {
+			t.Errorf("Running(Wow.exe) with %q = %v, want %v", line, got, want)
+		}
+	}
+	commandLines = func() []string { return nil }
 	// ps failed: nothing runs.
 	processList = func() []string { return nil }
 	if r.Running("worldserver.exe") {

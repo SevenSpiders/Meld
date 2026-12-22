@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -34,7 +35,7 @@ func procNames(image string) []string {
 func runningOffWindows(image string) bool {
 	entries, err := os.ReadDir(procRoot)
 	if err != nil {
-		return listedProcess(image, processList())
+		return listedProcess(image, processList()) || strings.EqualFold(filepath.Ext(image), ".exe") && underWine(image, commandLines())
 	}
 	names := procNames(image)
 	for _, e := range entries {
@@ -55,10 +56,11 @@ func runningOffWindows(image string) bool {
 	return false
 }
 
-// processList is the program of every process, as `ps -A -o comm=` prints it: macOS gives a
-// program's path there, whole. Nil when ps fails. Tests replace it.
+// processList is the program of every process, as `ps -A -ww -o comm=` prints it: macOS gives a
+// program's path there, whole with -ww, where it otherwise cuts it at 79 characters when no terminal
+// reads it. Nil when ps fails. Tests replace it.
 var processList = func() []string {
-	out, err := exec.Command("ps", "-A", "-o", "comm=").Output()
+	out, err := exec.Command("ps", "-A", "-ww", "-o", "comm=").Output()
 	if err != nil {
 		return nil
 	}
@@ -82,6 +84,31 @@ func listedProcess(image string, programs []string) bool {
 			if base == n {
 				return true
 			}
+		}
+	}
+	return false
+}
+
+// commandLines is the command line of every process, as ps prints it whole; nil when ps fails. Tests
+// replace it.
+var commandLines = func() []string {
+	out, err := exec.Command("ps", "-A", "-ww", "-o", "args=").Output()
+	if err != nil {
+		return nil
+	}
+	return strings.Split(string(out), "\n")
+}
+
+// wineLine is a command line of Wine's (CrossOver's too), or a Windows program's own, by its drive.
+var wineLine = regexp.MustCompile(`(?i)wine|crossover|\b[a-z]:\\`)
+
+// underWine reports whether one of the command lines is the Windows program image run by Wine: macOS
+// lists the process under the name of Wine's loader, with the program among its arguments.
+func underWine(image string, lines []string) bool {
+	program := regexp.MustCompile(`(?i)(^|[\\/ "])` + regexp.QuoteMeta(image) + `("| |$)`)
+	for _, l := range lines {
+		if l = strings.TrimSpace(l); program.MatchString(l) && wineLine.MatchString(l) {
+			return true
 		}
 	}
 	return false
