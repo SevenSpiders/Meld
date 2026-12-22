@@ -29,7 +29,7 @@ func TestAzerothCoreSpawnSQL(t *testing.T) {
 		"`spawntimesecs`, `wander_distance`, `MovementType`, `Comment`) VALUES (10000500, 3, 0, 1, 1, @meld_equip, 1, 2, 3, 1, 300, 0, 2, 'Meld: Guard (guid 500, entry 3)');",
 		// Its path, under ten times its guid, named by its addon, copied from the template's.
 		"DELETE FROM `waypoint_data` WHERE `id` = 100005000;",
-		"VALUES (100005000, 1, 1, 2, 3, NULL, 1000, 0), (100005000, 2, 4, 5, 6, 2, 0, 0);",
+		"VALUES (100005000, 1, 1, 2, 3, NULL, 1000, 0, 0, 0, 0, 100), (100005000, 2, 4, 5, 6, 2, 0, 0, 0, 0, 0, 100);",
 		"INSERT IGNORE INTO `creature_addon` (`guid`, `path_id`, `mount`, `bytes1`, `bytes2`, `emote`, `visibilityDistanceType`, `auras`) SELECT 10000500, `path_id`,",
 		"FROM `creature_template_addon` WHERE `entry` = 3;",
 		"INSERT IGNORE INTO `creature_addon` (`guid`) VALUES (10000500);",

@@ -35,7 +35,8 @@ import (
 //     copies the template's, then takes the path, the stand state (bytes1's low byte), the sheath state
 //     (bytes2's low byte) and the looping emote.
 //   - a path is waypoint_data under the path ID guid × 10 (AzerothCore's own convention), named by
-//     creature_addon.path_id: a point's facing (NULL for none) and delay, no wander distance. Its
+//     creature_addon.path_id: a point's facing (NULL for none) and delay, no wander distance. How the
+//     creature moves to a point and its action there are kept as read (WaypointMove). Its
 //     scripts (waypoint_scripts) are not translated: they are listed as not exported.
 //   - a formation is creature_formations: a row for each member and one for the leader (memberGUID its
 //     own guid), which the server needs to find the group's leader. The angle is in degrees, and the
@@ -248,9 +249,14 @@ func acPathSQL(n acNumbering, s Spawn) ([]string, []string) {
 		if p.O != 0 {
 			facing = num(p.O)
 		}
-		rows[i] = fmt.Sprintf("(%d, %d, %s, %s, %s, %s, %d, 0)", id, i+1, num(p.X), num(p.Y), num(p.Z), facing, max(p.WaitMs, 0))
+		chance := 100 // the column's own default, for a point with no action
+		if p.Move.Action != 0 {
+			chance = p.Move.ActionChance
+		}
+		rows[i] = fmt.Sprintf("(%d, %d, %s, %s, %s, %s, %d, %s, %d, %d, %d, %d)", id, i+1, num(p.X), num(p.Y), num(p.Z), facing, max(p.WaitMs, 0),
+			num(float64(p.Move.Velocity)), p.Move.Smooth, p.Move.MoveType, p.Move.Action, chance)
 	}
-	out = append(out, "INSERT INTO `waypoint_data` (`id`, `point`, `position_x`, `position_y`, `position_z`, `orientation`, `delay`, `move_type`) VALUES "+
+	out = append(out, "INSERT INTO `waypoint_data` (`id`, `point`, `position_x`, `position_y`, `position_z`, `orientation`, `delay`, `velocity`, `smoothTransition`, `move_type`, `action`, `action_chance`) VALUES "+
 		strings.Join(rows, ", ")+";")
 	var skipped []string
 	if wander {

@@ -132,6 +132,18 @@ type Waypoint struct {
 	WaitMs         int     `json:"waitMs"`
 	WanderDistance float32 `json:"wanderDistance"`
 	ScriptID       int     `json:"scriptId"`
+	WaypointMove
+}
+
+// WaypointMove is how an AzerothCore creature walks to a point and what it does there (waypoint_data): the
+// editor shows none of it, but a path it edits is written whole, so it goes back as it came. All zero on
+// the other cores, and for a point added in the editor.
+type WaypointMove struct {
+	Velocity     float32 `json:"velocity,omitempty"`
+	Smooth       int     `json:"smooth,omitempty"`
+	MoveType     int     `json:"moveType,omitempty"`
+	Action       int     `json:"action,omitempty"`
+	ActionChance int     `json:"actionChance,omitempty"`
 }
 
 // runSQL runs a query against the world database and returns mariadb's batch output: one line
@@ -309,10 +321,14 @@ func readWaypoints(db worldDB, spawns []WorldSpawn, x, y int) error {
 }
 
 // parseWaypoints reads path rows (owner, point, x, y, z, orientation, wait, script, wander) into
-// paths by owner, in the region at tile (x, y), in the order the rows come.
+// paths by owner, in the region at tile (x, y), in the order the rows come. AzerothCore's rows hold
+// WaypointMove's five after them.
 func parseWaypoints(raw []byte, x, y int) map[int][]Waypoint {
 	out := map[int][]Waypoint{}
-	for _, f := range batchRows(raw, 9) {
+	for _, f := range batchLines(raw) {
+		if len(f) != 9 && len(f) != 14 {
+			continue
+		}
 		owner, err1 := strconv.Atoi(f[0])
 		wait, err2 := strconv.Atoi(f[6])
 		script, err3 := strconv.Atoi(f[7])
@@ -327,8 +343,14 @@ func parseWaypoints(raw []byte, x, y int) map[int][]Waypoint {
 		if !ok {
 			continue
 		}
+		var move WaypointMove
+		if len(f) == 14 {
+			velocity, _ := strconv.ParseFloat(f[9], 32)
+			move = WaypointMove{Velocity: float32(velocity), Smooth: f.num(10), MoveType: f.num(11), Action: f.num(12), ActionChance: f.num(13)}
+		}
 		ex, ez := adt.FromServer(v[0], v[1], x, y)
 		out[owner] = append(out[owner], Waypoint{
+			WaypointMove:   move,
 			X:              float32(ex),
 			Z:              float32(ez),
 			Y:              float32(v[2]),

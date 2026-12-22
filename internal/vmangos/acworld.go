@@ -394,9 +394,10 @@ func ACCreatureLook(s AzerothCoreServer, dataDir string, display, equipment, sta
 
 // acPathsSQL lists the paths (waypoint_data) the addons in table (creature_addon by guid or
 // creature_template_addon by entry) name for the owners in list: owner, point, x, y, z, facing (0 for
-// none), delay, then 0 for the script and the wander distance, which AzerothCore's points lack.
+// none), delay, 0 for the script and the wander distance, which AzerothCore's points lack, then
+// WaypointMove's columns (the chance 0 without an action, as it means nothing then).
 func acPathsSQL(table, owner, list string) string {
-	return fmt.Sprintf("SELECT a.`%s`, w.`point`, w.`position_x`, w.`position_y`, w.`position_z`, COALESCE(w.`orientation`, 0), w.`delay`, 0, 0 "+
+	return fmt.Sprintf("SELECT a.`%s`, w.`point`, w.`position_x`, w.`position_y`, w.`position_z`, COALESCE(w.`orientation`, 0), w.`delay`, 0, 0, w.`velocity`, w.`smoothTransition`, w.`move_type`, w.`action`, IF(w.`action` = 0, 0, w.`action_chance`) "+
 		"FROM `%s` a JOIN `waypoint_data` w ON w.`id` = a.`path_id` WHERE a.`%s` IN (%s) AND a.`path_id` <> 0 ORDER BY a.`%s`, w.`point`", owner, table, owner, list, owner)
 }
 

@@ -79,6 +79,7 @@ func serverSpawn(w WorldSpawn, mapID, x, y int) Spawn {
 			WaitMs:         p.WaitMs,
 			WanderDistance: float64(p.WanderDistance),
 			ScriptID:       p.ScriptID,
+			Move:           p.WaypointMove,
 		})
 	}
 	return s

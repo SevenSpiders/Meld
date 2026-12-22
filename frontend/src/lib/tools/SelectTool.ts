@@ -401,7 +401,9 @@ export class SelectTool implements Tool {
 		const surf = ctx.surface()
 		if (!surf) return true
 		const at = editor.selectedWaypoint >= 0 && editor.selectedWaypoint < points.length ? editor.selectedWaypoint + 1 : points.length
-		const vals: SpawnFields = { waypoints: withPoint(points, at, newWaypoint(surf.point.x, surf.point.y, surf.point.z), true) }
+		// It is walked to as the point before it is (an AzerothCore path runs or walks by the point).
+		const point = { ...newWaypoint(surf.point.x, surf.point.y, surf.point.z), moveType: points[at - 1]?.moveType }
+		const vals: SpawnFields = { waypoints: withPoint(points, at, point, true) }
 		// A creature given a path walks it.
 		if (s.movementType !== 2) vals.movementType = 2
 		const cmd = spawnChange(ctx.spawns, key, vals, `Add path point (${s.name})`)

@@ -3493,6 +3493,11 @@ export interface Waypoint {
     "waitMs": number;
     "wanderDistance": number;
     "scriptId": number;
+    "velocity"?: number;
+    "smooth"?: number;
+    "moveType"?: number;
+    "action"?: number;
+    "actionChance"?: number;
 }
 
 /**

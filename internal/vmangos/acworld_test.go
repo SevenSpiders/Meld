@@ -36,7 +36,7 @@ func acWorldRows(t *testing.T, queries *[]string) func(worldDB, string) ([]byte,
 		case strings.HasPrefix(sql, "SELECT `entry`, `displayid`"):
 			return []byte("1899\t5010\t13\n1907\t6014\t13\n1984\t18705\t14\n"), nil
 		case strings.Contains(sql, "FROM `creature_addon` a JOIN `waypoint_data`"):
-			return []byte("10000100\t1\t5580\t850\t191\t0\t0\t0\t0\n10000100\t2\t5600\t850\t191\t3.1\t2000\t0\t0\n"), nil
+			return []byte("10000100\t1\t5580\t850\t191\t0\t0\t0\t0\t0\t0\t0\t0\t0\n10000100\t2\t5600\t850\t191\t3.1\t2000\t0\t0\t2.5\t1\t1\t40\t60\n"), nil
 		case strings.Contains(sql, "FROM `creature_template_addon` a JOIN `waypoint_data`"):
 			t.Errorf("no creature walks a template's path: %s", sql)
 		case strings.Contains(sql, "FROM `game_event_gameobject`"):
@@ -95,6 +95,9 @@ func TestReadACSpawns(t *testing.T) {
 	}
 	if len(guard.Waypoints) != 2 || guard.Waypoints[1].WaitMs != 2000 || guard.Waypoints[1].Orientation != 3.1 || guard.PathFromTemplate {
 		t.Errorf("guard's path = %+v", guard.Waypoints)
+	}
+	if got := guard.Waypoints[1].WaypointMove; got != (WaypointMove{Velocity: 2.5, Smooth: 1, MoveType: 1, Action: 40, ActionChance: 60}) {
+		t.Errorf("guard's second point moves %+v", got)
 	}
 	if guard.Leader != guard.GUID || guard.GroupFlags != FormationDefault || member.Leader != guard.GUID || member.FollowDist != 3 || math.Abs(float64(member.FollowAngle)-math.Pi/2) > 1e-5 {
 		t.Errorf("formation: guard %d %d, member %d %v %v", guard.Leader, guard.GroupFlags, member.Leader, member.FollowDist, member.FollowAngle)

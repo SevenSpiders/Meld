@@ -75,6 +75,7 @@ type PathPoint struct {
 	WaitMs         int
 	WanderDistance float64
 	ScriptID       int
+	Move           WaypointMove
 }
 
 // samePath says whether two paths have the same points.

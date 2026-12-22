@@ -60,3 +60,22 @@ func TestACSpawnSQLDirect(t *testing.T) {
 	}
 	checkSchema(t, schemaFixture(t, "testdata/azerothcore-spawns.sql"), "AzerothCore", res.SQL, 20)
 }
+
+// A path is written whole when one of its points is edited, so the points keep how the creature moves to
+// them and what it does there, which the editor doesn't show; an added point has the columns' defaults.
+func TestACPathKeepsTheMoves(t *testing.T) {
+	stock := WorldSpawn{Kind: KindMonster, GUID: 120000, Entry: 26000, Name: "Wolf", X: 10, Z: 10, Y: 190, Scale: 1, MovementType: 2,
+		Waypoints: []Waypoint{
+			{X: 20, Z: 10, Y: 190, WaypointMove: WaypointMove{MoveType: 1}},
+			{X: 30, Z: 10, Y: 190, WaitMs: 1000, WaypointMove: WaypointMove{Velocity: 2.5, Smooth: 1, MoveType: 1, Action: 40, ActionChance: 60}},
+		}}
+	edited := stock
+	edited.Waypoints = []Waypoint{stock.Waypoints[0], stock.Waypoints[1], {X: 40, Z: 10, Y: 190}}
+	edited.Waypoints[0].Y = 191
+	sql := acSpawnSQL(571, 30, 21, []SpawnEdit{{Spawn: edited, Original: &stock}}, fixedTime).SQL
+	for _, want := range []string{", 191, NULL, 0, 0, 0, 1, 0, 100)", ", 190, NULL, 1000, 2.5, 1, 1, 40, 60)", ", 190, NULL, 0, 0, 0, 0, 0, 100);"} {
+		if !strings.Contains(sql, want) {
+			t.Errorf("SQL lacks %q\n%s", want, sql)
+		}
+	}
+}
