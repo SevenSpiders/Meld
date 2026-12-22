@@ -80,6 +80,8 @@
 				return `Event ${x.id}`
 			case 'eventai':
 				return `AI event ${x.id}`
+			case 'smart':
+				return `SmartAI event ${x.id}`
 			case 'path':
 				return `Path ${x.name.includes(',') ? 'points' : 'point'} ${x.name}`
 			case 'gossip':
@@ -100,6 +102,8 @@
 			case 'cpp':
 			case 'ai':
 				return x.name
+			case 'smart':
+				return ''
 			case 'event':
 				return [x.name ? `C++ ${x.name}` : '', x.commands || !x.name ? commands(x.commands) : ''].filter(Boolean).join(', ')
 			case 'path':

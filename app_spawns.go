@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"time"
@@ -102,6 +103,12 @@ func (a *App) EquipmentFor(items [3]int) (int, error) {
 // GameEvents lists the world database's events (holidays, the Darkmoon Faire, invasions), for showing
 // the spawns of each.
 func (a *App) GameEvents() ([]vmangos.GameEvent, error) {
+	if ac, _, ok, err := a.acWorld(); ok || err != nil {
+		if err != nil {
+			return nil, err
+		}
+		return vmangos.ACGameEvents(ac)
+	}
 	server, _, err := a.serverAndData()
 	if err != nil {
 		return nil, err
@@ -121,6 +128,12 @@ func (a *App) SpawnEmotes() ([]vmangos.Emote, error) {
 // SpawnTeleports lists where a creature (kind "creature") or game object (kind "object") spawn sends
 // a player or moves itself: its gossip, the spells it casts and the scripts it runs (#306, #308).
 func (a *App) SpawnTeleports(kind string, entry, guid int) ([]vmangos.SpawnTeleport, error) {
+	if ac, _, ok, err := a.acWorld(); ok || err != nil {
+		if err != nil {
+			return nil, err
+		}
+		return vmangos.ACSpawnTeleports(ac, kind, entry, guid)
+	}
 	server, _, err := a.serverAndData()
 	if err != nil {
 		return nil, err
@@ -132,6 +145,12 @@ func (a *App) SpawnTeleports(kind string, entry, guid int) ([]vmangos.SpawnTelep
 // "object") spawn in the world database: its template's C++ script and AI, an object's use and event
 // scripts, a creature's EventAI events and path scripts (#137).
 func (a *App) SpawnScripts(kind string, entry, guid int) ([]vmangos.SpawnScript, error) {
+	if ac, _, ok, err := a.acWorld(); ok || err != nil {
+		if err != nil {
+			return nil, err
+		}
+		return vmangos.ACSpawnScripts(ac, kind, entry, guid)
+	}
 	server, _, err := a.serverAndData()
 	if err != nil {
 		return nil, err
@@ -215,6 +234,13 @@ func (a *App) CheckSpawnIDs(q vmangos.SpawnIDQuery) (vmangos.SpawnIDReport, erro
 // CheckWorldData tells File › Check Map's World data group which rows the id columns of the map's
 // creature and object templates name that the world database (or, for a lock, the client) lacks (#951).
 func (a *App) CheckWorldData(q vmangos.WorldDataQuery) (vmangos.WorldDataReport, error) {
+	// The spawns are the AzerothCore database's, whose templates VMaNGOS's checks don't know.
+	if _, _, ok, err := a.acWorld(); ok || err != nil {
+		if err == nil {
+			err = errors.New("these checks read a VMaNGOS database, not an AzerothCore one")
+		}
+		return vmangos.WorldDataReport{}, err
+	}
 	server, dataDir, err := a.serverAndData()
 	if err != nil && server == "" && !externalOn() {
 		return vmangos.WorldDataReport{}, err

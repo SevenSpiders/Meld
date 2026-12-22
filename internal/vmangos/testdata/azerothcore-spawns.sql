@@ -126,6 +126,12 @@ CREATE TABLE `creature_sparring` (
 	FOREIGN KEY (`GUID`) REFERENCES `creature` (`guid`)
 );
 
+CREATE TABLE `game_event` (
+	`eventEntry` TINYINT UNSIGNED NOT NULL,
+	`description` VARCHAR(255) DEFAULT NULL,
+	PRIMARY KEY (`eventEntry`)
+);
+
 CREATE TABLE `game_event_creature` (
 	`eventEntry` SMALLINT NOT NULL,
 	`guid` INT UNSIGNED NOT NULL,
@@ -207,6 +213,12 @@ CREATE TABLE `smart_scripts` (
 	`source_type` TINYINT UNSIGNED NOT NULL DEFAULT 0,
 	`id` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
 	`link` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+	`action_type` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+	`action_param1` INT UNSIGNED NOT NULL DEFAULT 0,
+	`target_x` FLOAT NOT NULL DEFAULT 0,
+	`target_y` FLOAT NOT NULL DEFAULT 0,
+	`target_z` FLOAT NOT NULL DEFAULT 0,
+	`target_o` FLOAT NOT NULL DEFAULT 0,
 	`comment` TEXT NOT NULL,
 	PRIMARY KEY (`entryorguid`, `source_type`, `id`, `link`)
 );
@@ -245,7 +257,9 @@ CREATE TABLE `creature_template` (
 	`npcflag` INT UNSIGNED NOT NULL DEFAULT 0,
 	`rank` TINYINT UNSIGNED NOT NULL DEFAULT 0,
 	`type` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+	`AIName` CHAR(64) NOT NULL DEFAULT '',
 	`MovementType` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+	`ScriptName` CHAR(64) NOT NULL DEFAULT '',
 	PRIMARY KEY (`entry`)
 );
 
@@ -265,6 +279,8 @@ CREATE TABLE `gameobject_template` (
 	`displayId` INT UNSIGNED NOT NULL DEFAULT 0,
 	`name` VARCHAR(100) NOT NULL DEFAULT '',
 	`size` FLOAT NOT NULL DEFAULT 1,
+	`AIName` CHAR(64) NOT NULL DEFAULT '',
+	`ScriptName` VARCHAR(64) NOT NULL DEFAULT '',
 	PRIMARY KEY (`entry`)
 );
 

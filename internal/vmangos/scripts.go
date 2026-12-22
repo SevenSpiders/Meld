@@ -27,7 +27,8 @@ type SpawnScript struct {
 	// Kind is what attaches it: "cpp" (the template's script_name), "ai" (the template's ai_name),
 	// "use" (gameobject_scripts), "event" (an object's event), "eventai" (an EventAI event), "path"
 	// (a path point's script), "gossip" (a gossip option's script), "queststart" or "questend" (a
-	// quest's start or complete script) or "spell" (a spell list slot's script).
+	// quest's start or complete script) "spell" (a spell list slot's script)
+	// or "smart" (an AzerothCore spawn's SmartAI event, acscripts.go).
 	Kind string `json:"kind"`
 	// ID is the script's id in its table (the guid for "use", the event id, the EventAI event's id,
 	// the path's script_id); 0 for "cpp" and "ai".
