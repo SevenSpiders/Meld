@@ -146,12 +146,18 @@ export function writeMinimapTiles(engine: Engine) {
 			setStatus('Only a part of Azeroth or a map made for the client has a minimap in the game.')
 			return
 		}
+		// The tiles are drawn from the active tab, over many turns.
+		const doc = engine.activeDocumentId()
+		const still = () => {
+			if (engine.activeDocumentId() !== doc) throw new Error('another map was opened while its tiles were drawn, so nothing was written')
+		}
 		ui.busy = true
 		try {
 			// Placeholders would be drawn as boxes: wait for the meshes (a minute at most).
 			for (let i = 0; i < 240 && engine.modelsLoading(); i++) {
 				setStatus(`Waiting for ${engine.modelsLoading()} models to load…`, 1000)
 				await new Promise((done) => setTimeout(done, 250))
+				still()
 			}
 			const n = engine.terrain.size / TILE_CELLS
 			const models = prefs.minimapAllModels ? 'all' : 'buildings'
@@ -164,6 +170,7 @@ export function writeMinimapTiles(engine: Engine) {
 					if (present && !present[tz * n + tx]) continue
 					setStatus(`Drawing minimap tile ${tiles.length + 1} of ${count}…`, 0)
 					await new Promise((done) => setTimeout(done, 0))
+					still()
 					tiles.push({ x: target.x + tx, y: target.y + tz, pixels: bytesToBase64(engine.renderMinimapTile(tx, tz, models)) })
 				}
 			}
