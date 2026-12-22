@@ -83,7 +83,7 @@
 		[
 			'Getting started',
 			[
-				`Edit › Preferences (${keysOf('preferences')}), on its Folders page, points Meld at your 1.12 client. Its doodads, buildings and tileset textures then fill the asset browser along the bottom; nothing is copied out of it. The other settings you set once (the theme, interface size, autosave, camera feel, tablet and game window) are there too.`,
+				`Edit › Preferences (${keysOf('preferences')}), on its Folders page, points Meld at your 1.12 or 3.3.5a client. Its doodads, buildings and tileset textures then fill the asset browser along the bottom; nothing is copied out of it. The other settings you set once (the theme, interface size, autosave, camera feel, tablet and game window) are there too.`,
 				`File › New World (${keysOf('newMap')}) makes a world of a few tiles from a preset, and File › Open Part of Azeroth opens a square of tiles of a continent with its ground, textures, models and water.`,
 				`Save (${keysOf('save')}) writes a .wmap file of your own. Publish (${keysOf('publish')}, or the button at the right end of the menu bar) writes the open map into the game: its tiles into the client's patch, its spawns into the world database, and the server's map data built from the tiles. The window says what goes where, lists what Meld has in the game, and undoes any publish. Launch asks first when the open region has edits the client lacks.`,
 			],
@@ -127,8 +127,8 @@
 				<p>A world editor for building World of Warcraft: sculpt terrain, paint textures, shape water and roads, and place doodads and buildings.</p>
 				<p class="dim">Built with Wails (Go), Svelte 5 and Three.js.</p>
 				<p class="dim">
-					Models and textures are read at runtime from your own World of Warcraft 1.12 client. No game assets are included with or distributed by this application. World of Warcraft is a trademark of Blizzard Entertainment, Inc.;
-					this project is not affiliated with or endorsed by Blizzard.
+					Models and textures are read at runtime from your own World of Warcraft 1.12 or 3.3.5a client. No game assets are included with or distributed by this application. World of Warcraft is a trademark of Blizzard
+					Entertainment, Inc.; this project is not affiliated with or endorsed by Blizzard.
 				</p>
 			</div>
 		</div>

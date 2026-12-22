@@ -176,7 +176,7 @@
 				{#each prefs.otherClients as c (c.path)}<option value={c.path} title={c.path}>{c.name}</option>{/each}
 			</select>
 			<button disabled={!picked} onclick={() => void remove()}>Remove</button>
-			<input class="path" placeholder="Another 1.12 client's folder" bind:value={newPath} onkeydown={(e) => e.key === 'Enter' && void add(newPath)} aria-label="Client folder" />
+			<input class="path" placeholder="Another client's folder" bind:value={newPath} onkeydown={(e) => e.key === 'Enter' && void add(newPath)} aria-label="Client folder" />
 			<button disabled={!newPath.trim()} onclick={() => void add(newPath)}>Add</button>
 			<button disabled={!hasBackend()} onclick={() => void browse()}>Browse…</button>
 		</div>

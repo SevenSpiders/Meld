@@ -157,7 +157,7 @@ export class PlaceTool implements Tool {
 	 */
 	scalePreview(steps: number) {
 		if (editor.prefab.startsWith('wmo:')) {
-			setStatus('Buildings (WMOs) cannot be scaled: the 1.12 client always draws them at full size.', 3000)
+			setStatus('Buildings (WMOs) cannot be scaled: the client always draws them at full size.', 3000)
 			return
 		}
 		if (placingSpawnScale() !== null) {

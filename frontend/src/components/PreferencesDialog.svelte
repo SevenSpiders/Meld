@@ -173,7 +173,7 @@
 			page: 'folders',
 			id: 'wowFolder',
 			label: 'WoW client folder',
-			desc: 'Your 1.12 client: models, textures, opening Azeroth and publishing to the client. Nothing is copied out of it.',
+			desc: 'Your 1.12 or 3.3.5a client: models, textures, opening Azeroth and publishing to the client. Nothing is copied out of it.',
 			kind: 'folder',
 			path: wow.path,
 			disabled: !hasBackend() || wow.loading,

@@ -464,7 +464,7 @@
 				{:else if wow.loading}
 					<p>Loading WoW client…</p>
 				{:else}
-					<p>Select your World of Warcraft 1.12 folder to browse its models and textures. Files are read directly from the client and nothing is copied.</p>
+					<p>Select your World of Warcraft 1.12 or 3.3.5a folder to browse its models and textures. Files are read directly from the client and nothing is copied.</p>
 					{#if wow.error}<p class="err">{wow.error}</p>{/if}
 					<button class="active" onclick={chooseWowFolder}>Select WoW folder…</button>
 				{/if}

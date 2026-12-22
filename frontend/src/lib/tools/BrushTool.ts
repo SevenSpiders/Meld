@@ -43,7 +43,7 @@ export function withSettings<T>(settings: ToolSettings, fn: () => T): T {
 }
 
 /** Shown when a stroke reaches a paint chunk that already has four textures. */
-const CHUNK_FULL = 'Not painted: that chunk already has four textures (the 1.12 limit). Replace one in the Layers panel, use Swap mode, or paint with one of its four.'
+const CHUNK_FULL = 'Not painted: that chunk already has four textures (as many as the client draws). Replace one in the Layers panel, use Swap mode, or paint with one of its four.'
 
 /** The palette index of the texture with the most weight under world point (x, z), or -1 if none. */
 export function layerAt(t: Terrain, x: number, z: number): number {

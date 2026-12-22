@@ -49,7 +49,7 @@
 </script>
 
 <Modal title="Project" width={560} {onclose}>
-	<p>A project is a folder for your maps of it, which the Open and Save dialogs start in, and the WoW 1.12 client folder it edits. Opening a part of Azeroth needs one; a new world of your own doesn't.</p>
+	<p>A project is a folder for your maps of it, which the Open and Save dialogs start in, and the WoW 1.12 or 3.3.5a client folder it edits. Opening a part of Azeroth needs one; a new world of your own doesn't.</p>
 	{#if ui.project}
 		<p class="dim">Open now: <b>{ui.project.name}</b> ({ui.project.path})</p>
 	{/if}
@@ -61,7 +61,7 @@
 		</div>
 		<label for="project-client">Client folder</label>
 		<div class="row">
-			<input id="project-client" type="text" bind:value={clientPath} placeholder="The WoW 1.12 folder" />
+			<input id="project-client" type="text" bind:value={clientPath} placeholder="The WoW 1.12 or 3.3.5a folder" />
 			<button onclick={browseClient} disabled={!hasBackend()}>Browse…</button>
 		</div>
 		<label for="project-name">Name</label>

@@ -591,7 +591,7 @@
 			{#if !ui.project}
 				<!-- The owner's limit on #48: a new world goes straight in, editing the client's own maps needs a project. -->
 				<div class="needproject">
-					<p>Opening a part of Azeroth edits the client's own maps, so it needs a project: a project folder for your maps of it and the WoW 1.12 client folder.</p>
+					<p>Opening a part of Azeroth edits the client's own maps, so it needs a project: a project folder for your maps of it and the WoW 1.12 or 3.3.5a client folder.</p>
 					<button class="active" onclick={() => (ui.dialog = 'project')}>Choose a Project…</button>
 				</div>
 			{:else if !wow.loaded}

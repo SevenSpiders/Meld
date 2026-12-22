@@ -205,7 +205,7 @@ export function applyPath(m: PathTargets, path: MapPath, tex: number, piece?: Fe
 	const record: PathRecord = { heights: heights.finish(m.objects), paint: paint.finish(), liquids, models: null }
 	const wrote = !!(record.heights || record.paint || record.liquids)
 	const message = refused
-		? `${kind} applied, but part of its paint was refused: those chunks already hold four other textures (the 1.12 limit).`
+		? `${kind} applied, but part of its paint was refused: those chunks already hold four other textures (the client's limit).`
 		: tex < 0 && path.texture
 			? `${kind} applied without its paint: pick its texture in the asset browser first, so the map has it.`
 			: `${kind} applied: ${Math.round(sm.length)} yd.`

@@ -44,7 +44,9 @@
 	{#if core === 'azerothcore'}
 		<p class="dim">Meld reads the game's models and textures from your WoW 3.3.5a client, and publishes the maps you edit to an AzerothCore server. Both are optional; you can set them later in Edit › Preferences.</p>
 	{:else}
-		<p class="dim">Meld reads the game's models and textures from your WoW 1.12 client, and edits a VMaNGOS server's spawns and database. Both are optional; you can set them later in Edit › Preferences.</p>
+		<p class="dim">
+			Meld reads the game's models and textures from your WoW 1.12 or 3.3.5a client, and edits your server's spawns (VMaNGOS for 1.12, AzerothCore for 3.3.5a). Both are optional; you can set them later in Edit › Preferences.
+		</p>
 	{/if}
 	<div class="row">
 		<div>

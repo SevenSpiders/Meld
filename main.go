@@ -28,7 +28,7 @@ func main() {
 
 	wa := application.New(application.Options{
 		Name:        "Meld",
-		Description: "A World of Warcraft 1.12.1 map editor",
+		Description: "A World of Warcraft map editor for the 1.12.1 and 3.3.5a clients",
 		Services:    []application.Service{application.NewService(app)},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
