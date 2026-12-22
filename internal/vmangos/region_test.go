@@ -875,3 +875,39 @@ func TestHeaderSpecImpassableOptional(t *testing.T) {
 		t.Fatalf("an unset impassable or holesAdd written: %s", b)
 	}
 }
+
+// A moved model keeps its placement's own flags (a destructible building's, on the 3.3.5a client's
+// tiles), and one turned into a model of the other kind takes none of them.
+func TestMovedPlacementKeepsFlags(t *testing.T) {
+	root, err := adt.BuildTile(make([]float32, LatticeSize*LatticeSize), adt.Ring{}, adt.Changes{TileX: 3, TileY: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := [3]float32{3*adt.TileSize + 100, 5, 4*adt.TileSize + 200}
+	for _, orig := range []adt.Placement{
+		{Kind: adt.WMO, Name: `World\wmo\Northrend\Wall.wmo`, UID: 7, Position: at, Scale: 1, Flags: 1},
+		{Kind: adt.M2, Name: `World\Tree.m2`, UID: 8, Position: at, Scale: 1, Flags: 3},
+	} {
+		view, ok := objectView(orig, 3, 4)
+		if !ok {
+			t.Fatal("no view")
+		}
+		view.X += 10
+		obj, err := placementFromView(view, RegionEdit{X: 3, Y: 4, Size: 1}, &orig)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tile, err := adt.Rewrite(root, adt.Changes{TileX: 3, TileY: 4, Add: []adt.Object{obj}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := adt.ParsePlacements(tile)
+		if err != nil || len(got) != 1 || got[0].Flags != orig.Flags {
+			t.Errorf("%s moved reads back as %+v (%v), want its flags %d", orig.Name, got, err, orig.Flags)
+		}
+	}
+	wall := adt.Placement{Kind: adt.WMO, Name: "Wall.wmo", Flags: 1}
+	if obj, err := placementFromView(ObjectView{Type: adt.ModelType(adt.M2, "Tree.m2", 0)}, RegionEdit{Size: 1}, &wall); err != nil || obj.Flags != 0 {
+		t.Errorf("a building turned into a doodad has flags %d (%v)", obj.Flags, err)
+	}
+}

@@ -42,7 +42,7 @@ func (f *outsideFix) saw(k int, p adt.Placement) {
 // objectOf is a placement as the object Rewrite writes for it.
 func objectOf(p adt.Placement) adt.Object {
 	return adt.Object{Kind: p.Kind, Name: p.Name, UID: p.UID, Position: p.Position, Rotation: p.Rotation,
-		Scale: p.Scale, DoodadSet: p.DoodadSet, NameSet: p.NameSet}
+		Scale: p.Scale, DoodadSet: p.DoodadSet, NameSet: p.NameSet, Flags: p.Flags}
 }
 
 // samePlace says whether a placement stands as an object does, within the tolerances unchanged uses.

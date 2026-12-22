@@ -393,8 +393,7 @@ func objectView(p adt.Placement, x, y int) (ObjectView, bool) {
 }
 
 // placementFromView converts an object of the block back to a file placement, for the tile at (e.X, e.Y)
-// of the block. With orig, the placement keeps the original's tilt and set numbers, and only its
-// yaw changes.
+// of the block. With orig, the placement keeps the original's set numbers and flags.
 func placementFromView(o ObjectView, e RegionEdit, orig *adt.Placement) (adt.Object, error) {
 	var out adt.Object
 	kind, name, set, hasSet, err := parseModelType(o.Type)
@@ -409,6 +408,9 @@ func placementFromView(o ObjectView, e RegionEdit, orig *adt.Placement) (adt.Obj
 	out.Scale = o.Scale
 	if orig != nil {
 		out.DoodadSet, out.NameSet = orig.DoodadSet, orig.NameSet
+		if orig.Kind == kind {
+			out.Flags = orig.Flags
+		}
 	}
 	// A WMO's doodad set is the one its name carries (objectView writes it for every set but 0); a
 	// name without one keeps the original's, or 0 for a new model.

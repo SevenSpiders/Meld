@@ -61,6 +61,8 @@ type Object struct {
 	Scale     float32
 	DoodadSet uint16
 	NameSet   uint16
+	// Flags are the placement's own (Placement.Flags), 0 for a new model.
+	Flags uint16
 	// Min and Max bound the model. Zero means a default around Position, which decides the chunks
 	// that list the model.
 	Min, Max [3]float32
@@ -332,6 +334,7 @@ func Rewrite(root []byte, ch Changes) ([]byte, error) {
 			lo, hi := o.Bounds()
 			putVec(e[32:], lo)
 			putVec(e[44:], hi)
+			binary.LittleEndian.PutUint16(e[56:], o.Flags)
 			binary.LittleEndian.PutUint16(e[58:], o.DoodadSet)
 			binary.LittleEndian.PutUint16(e[60:], o.NameSet)
 		} else {
@@ -340,6 +343,7 @@ func Rewrite(root []byte, ch Changes) ([]byte, error) {
 				scale = 1
 			}
 			binary.LittleEndian.PutUint16(e[32:], uint16(math.Max(1, math.Min(65535, math.Round(float64(scale)*1024)))))
+			binary.LittleEndian.PutUint16(e[34:], o.Flags)
 		}
 		var index int
 		lo, hi := o.Bounds()
