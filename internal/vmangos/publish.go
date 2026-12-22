@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -114,13 +115,45 @@ func (OSRunner) RunEnv(dir, name string, env, args []string, log func(string)) e
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	sc := bufio.NewScanner(out)
-	for sc.Scan() {
-		if line := strings.TrimSpace(sc.Text()); line != "" && log != nil {
+	eachOutputLine(out, func(line string) {
+		if log != nil {
 			log(line)
 		}
-	}
+	})
 	return cmd.Wait()
+}
+
+// eachOutputLine gives line each line of a program's output that says something, until the output ends. Of
+// a line the program wrote over itself (a progress counter's carriage returns) it is the text last there.
+// All of the output is read, however long a line is: a program whose output nobody reads stands still.
+func eachOutputLine(out io.Reader, line func(string)) {
+	r := bufio.NewReader(out)
+	var text []byte
+	say := func() {
+		s := strings.TrimSpace(string(text))
+		if i := strings.LastIndexByte(s, '\r'); i >= 0 {
+			s = strings.TrimSpace(s[i+1:])
+		}
+		if s != "" {
+			line(s)
+		}
+		text = text[:0]
+	}
+	for {
+		part, err := r.ReadSlice('\n')
+		text = append(text, part...)
+		// Only the end of an endless line is kept.
+		if keep := 64 << 10; len(text) > 2*keep {
+			text = append(text[:0], text[len(text)-keep:]...)
+		}
+		if errors.Is(err, bufio.ErrBufferFull) {
+			continue
+		}
+		say()
+		if err != nil {
+			return
+		}
+	}
 }
 
 // Start runs a program that stays up after this returns. See startProgram.
