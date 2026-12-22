@@ -284,7 +284,12 @@ export class CameraController {
 		const el = e.target as HTMLElement | null
 		if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return
 		// Ctrl and Alt combinations are the editor's shortcuts, except Ctrl held as the very-fast modifier.
-		if (e.altKey || e.metaKey) return
+		if (e.metaKey) {
+			// macOS sends no keyup for a key let go while Cmd is held, so the camera would fly on after Cmd+S.
+			this.keys.clear()
+			return
+		}
+		if (e.altKey) return
 		if (e.ctrlKey && !e.code.startsWith('Control') && !e.code.startsWith('Shift')) return
 		if (e.code.startsWith('Arrow') && this.arrowsBlocked()) return
 		this.keys.add(e.code)

@@ -1375,6 +1375,8 @@ export class Engine {
 		window.addEventListener(
 			'keydown',
 			(e) => {
+				// macOS sends no keyup for a key let go while Cmd is held.
+				if (e.metaKey) this.tiltHeld = false
 				if (e.altKey || !pressed('placeTilt', e)) return
 				const t = e.target as HTMLElement | null
 				if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
@@ -1414,8 +1416,9 @@ export class Engine {
 					this.wheelMod = mod
 					this.wheelAcc = 0
 				}
-				const delta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY // lines → pixels
-				this.wheelAcc += delta
+				// Shift+wheel arrives as a sideways scroll on macOS.
+				const d = e.deltaY || e.deltaX
+				this.wheelAcc += e.deltaMode === 1 ? d * 33 : d // lines → pixels
 				const notch = 100
 				while (Math.abs(this.wheelAcc) >= notch) {
 					const dir = Math.sign(this.wheelAcc)
