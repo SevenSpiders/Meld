@@ -18,7 +18,7 @@ import (
 )
 
 // An AzerothCore server's map data, rebuilt from a 3.3.5a client by that server's own extractors (#1094,
-// the map half of #1073), as File › Compile to CMaNGOS Server does for CMaNGOS (#894). What its tools do
+// the map half of #1073), as a publish to CMaNGOS does (#894). What its tools do
 // was read in azerothcore-wotlk's src/tools (GPL, 2026-11); none of their code is copied:
 //   - map_extractor (-i client, -o output, -e 1 the map files) and vmap4_extractor (-d the client's Data
 //     folder, writing Buildings in the folder it runs in) take no map filter: each extracts every map
@@ -66,7 +66,7 @@ const (
 	// acMoveMapConfig is mmaps_generator's configuration, which an install puts beside it.
 	acMoveMapConfig = "mmaps-config.yaml"
 	// acBackupDir is where the server's own files go the first time Meld replaces them, under DataDir.
-	acBackupDir = "meld-backup"
+	acBackupDir = ServerBackupDir
 	// acTablesList names, in acBackupDir, the tables Meld last copied into the server's dbc folder.
 	acTablesList = "meld-tables.txt"
 )
@@ -303,24 +303,32 @@ func extractACMaps(s AzerothCoreServer, clientRoot string, mapID uint32, run Run
 		return strings.HasPrefix(name, fmt.Sprintf("%03d_", mapID)) && strings.HasSuffix(name, ".vmtile")
 	}
 	ofMap := func(name string) bool { return isTree(name) || isVmTile(name) }
+	// The map's tree and tiles, and the models of it the server lacks; a model the server has is the
+	// same model file, which other maps' trees name too. Only the map's own files are taken from a
+	// whole extraction.
+	vmaps := filepath.Join(s.Data, "vmaps")
+	isTile := func(name string) bool { return isMapTile(name, mapID) }
+	fresh := func(name string) bool {
+		return ofMap(name) || !strings.HasSuffix(name, ".vmtree") && !strings.HasSuffix(name, ".vmtile") && !fileExists(filepath.Join(vmaps, name))
+	}
+	if err := keepReplaced("maps", filepath.Join(stage, "maps"), filepath.Join(s.Data, "maps"), isTile, isTile); err != nil {
+		return err
+	}
+	if err := keepReplaced("vmaps", filepath.Join(stage, "vmaps"), vmaps, ofMap, fresh); err != nil {
+		return err
+	}
 	// The map may have lost tiles, and the assembler writes a file only for a tile with models, so the
 	// map's old files all go first.
-	if err := backUp(s.Data, "maps", func(name string) bool { return isMapTile(name, mapID) }); err != nil {
+	if err := backUp(s.Data, "maps", isTile); err != nil {
 		return err
 	}
 	if err := backUp(s.Data, "vmaps", ofMap); err != nil {
 		return err
 	}
-	if err := moveMatching(filepath.Join(stage, "maps"), filepath.Join(s.Data, "maps"), func(name string) bool { return isMapTile(name, mapID) }); err != nil {
+	if err := moveMatching(filepath.Join(stage, "maps"), filepath.Join(s.Data, "maps"), isTile); err != nil {
 		return fmt.Errorf("replacing the map files: %w", err)
 	}
-	// The map's tree and tiles, and the models of it the server lacks; a model the server has is the
-	// same model file, which other maps' trees name too. Only the map's own files are taken from a
-	// whole extraction.
-	vmaps := filepath.Join(s.Data, "vmaps")
-	if err := moveMatching(filepath.Join(stage, "vmaps"), vmaps, func(name string) bool {
-		return ofMap(name) || !strings.HasSuffix(name, ".vmtree") && !strings.HasSuffix(name, ".vmtile") && !fileExists(filepath.Join(vmaps, name))
-	}); err != nil {
+	if err := moveMatching(filepath.Join(stage, "vmaps"), vmaps, fresh); err != nil {
 		return fmt.Errorf("replacing the collision files: %w", err)
 	}
 	return acInstallTables(s, clientData, tables, log)
@@ -542,6 +550,19 @@ func acInstallTables(s AzerothCoreServer, clientData string, tables map[string][
 		names = append(names, n)
 	}
 	sort.Strings(names)
+	// Kept with the backup's own copies and the list, so an undo leaves the backup as it was too.
+	kept := []string{list}
+	for n := range before {
+		kept = append(kept, filepath.Join(dbc, n), filepath.Join(backup, "dbc", n))
+	}
+	for _, n := range names {
+		kept = append(kept, filepath.Join(dbc, n), filepath.Join(backup, "dbc", n))
+	}
+	if len(kept) > 1 {
+		if err := keepFiles("dbc", kept...); err != nil {
+			return err
+		}
+	}
 	for n := range before {
 		if _, ok := tables[n]; ok {
 			continue
@@ -624,16 +645,24 @@ func buildACMoveMaps(s AzerothCoreServer, mapID uint32, tiles []string, run Runn
 	failed := 0
 	if len(tiles) == 0 {
 		log("Building the whole map's movement maps (a continent takes hours)…")
-		if err := backUp(s.Data, "mmaps", func(name string) bool {
-			return name == prefix+".mmap" || len(name) == len(prefix)+4+len(".mmtile") && strings.HasPrefix(name, prefix) && strings.HasSuffix(name, ".mmtile")
-		}); err != nil {
+		ofMap := ofMoveMaps(prefix)
+		if err := keepMatching("mmaps", filepath.Join(s.Data, "mmaps"), ofMap); err != nil {
+			log(fmt.Sprintf("Movement maps not built: %v", err))
+			return
+		}
+		if err := backUp(s.Data, "mmaps", ofMap); err != nil {
 			log(fmt.Sprintf("Movement maps not built: %v", err))
 			return
 		}
 		if err := run.Run(s.Data, gen, base, acComplaints(log)); err != nil {
 			failed++
 		}
+		noteAdded("mmaps", filepath.Join(s.Data, "mmaps"), ofMap)
 	} else {
+		if err := keepFiles("mmaps", moveMapFiles(filepath.Join(s.Data, "mmaps"), prefix, tiles)...); err != nil {
+			log(fmt.Sprintf("Movement maps not built: %v", err))
+			return
+		}
 		for i, t := range tiles {
 			x, y, _ := acTile(t)
 			// Its files are named by the map, then y, then x. Each run writes the map's .mmap again.

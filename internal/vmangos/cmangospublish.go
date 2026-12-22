@@ -45,7 +45,7 @@ func CMaNGOSInstanceRow(m MapSpec, root string) (RowChange, bool) {
 		where = CMaNGOSInstanceSQLPath(CMaNGOSServer{Root: root}, m)
 	}
 	return RowChange{Table: "instance_template", Key: fmt.Sprintf("map %d", m.MapID), Action: "add or change", Core: string(CMaNGOSClassic), SQL: sql,
-		Reason: "the map's row for the CMaNGOS world server, which Compile to CMaNGOS Server writes to " + where + ", to import"}, true
+		Reason: "the map's row for the CMaNGOS world server, which a publish writes to " + where + ", to import"}, true
 }
 
 // CMaNGOSInstanceSQL is the instance_template row of a dungeon, raid or battleground made in Meld, for a
@@ -111,6 +111,9 @@ func PublishCMaNGOS(s CMaNGOSServer, clientRoot string, spec MapSpec, skipMoveMa
 	sqlPath := CMaNGOSInstanceSQLPath(s, spec)
 	if sqlPath != "" {
 		if err := os.MkdirAll(filepath.Dir(sqlPath), 0o755); err != nil {
+			return "", err
+		}
+		if err := keepFiles("sql", sqlPath); err != nil {
 			return "", err
 		}
 		if err := os.WriteFile(sqlPath, []byte(CMaNGOSInstanceSQL(spec)), 0o644); err != nil {

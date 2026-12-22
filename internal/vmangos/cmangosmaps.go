@@ -12,7 +12,7 @@ import (
 )
 
 // A CMaNGOS classic server's map data, rebuilt from the client by that server's own extractors (#894,
-// the owner's choice B): Meld runs them as Compile to Server runs VMaNGOS's, but CMaNGOS's tools take
+// the owner's choice B): Meld runs them as it runs VMaNGOS's, but CMaNGOS's tools take
 // no map or tile filter, so every map is extracted and their output replaces the server's dbc, maps and
 // vmaps whole. Its map extractor (ad) reads only model, dbc, terrain, patch and patch-2.MPQ unless
 // patch-3.MPQ to patch-9.MPQ are added to CONF_mpq_list in contrib/extractor/System.cpp (the change
@@ -215,10 +215,20 @@ func extractCMaNGOSMaps(s CMaNGOSServer, tools, clientRoot string, mapID uint32,
 	maps, vmaps := filepath.Join(s.Data, "maps"), filepath.Join(s.Data, "vmaps")
 	// The map may have lost tiles since, and the assembler writes a file only for a tile with buildings.
 	tree := fmt.Sprintf("%03d", mapID)
-	removeFiles(maps, func(name string) bool { return isMapTile(name, mapID) })
-	removeFiles(vmaps, func(name string) bool {
-		return name == tree+".vmtree" || strings.HasPrefix(name, tree+"_") && strings.HasSuffix(name, ".vmtile")
-	})
+	gone := map[string]func(string) bool{
+		"dbc":  noFile,
+		"maps": func(name string) bool { return isMapTile(name, mapID) },
+		"vmaps": func(name string) bool {
+			return name == tree+".vmtree" || strings.HasPrefix(name, tree+"_") && strings.HasSuffix(name, ".vmtile")
+		},
+	}
+	for _, d := range []string{"dbc", "maps", "vmaps"} {
+		if err := keepReplaced(d, filepath.Join(stage, d), filepath.Join(s.Data, d), gone[d], everyFile); err != nil {
+			return err
+		}
+	}
+	removeFiles(maps, gone["maps"])
+	removeFiles(vmaps, gone["vmaps"])
 	for _, d := range []string{"dbc", "maps", "vmaps"} {
 		if err := moveFiles(filepath.Join(stage, d), filepath.Join(s.Data, d)); err != nil {
 			return fmt.Errorf("replacing the server's %s: %w", d, err)
@@ -241,10 +251,13 @@ func buildCMaNGOSMoveMaps(s CMaNGOSServer, tools string, mapID uint32, run Runne
 		log(fmt.Sprintf("Movement maps not built: %v", err))
 		return
 	}
-	prefix := fmt.Sprintf("%03d", mapID)
-	removeFiles(mmaps, func(name string) bool {
-		return name == prefix+".mmap" || len(name) == len(prefix)+4+len(".mmtile") && strings.HasPrefix(name, prefix) && strings.HasSuffix(name, ".mmtile")
-	})
+	ofMap := ofMoveMaps(fmt.Sprintf("%03d", mapID))
+	if err := keepMatching("mmaps", mmaps, ofMap); err != nil {
+		log(fmt.Sprintf("Movement maps not built: %v", err))
+		return
+	}
+	defer noteAdded("mmaps", mmaps, ofMap)
+	removeFiles(mmaps, ofMap)
 	args := []string{strconv.FormatUint(uint64(mapID), 10), "--silent", "--threads", strconv.Itoa(max(1, min(runtime.NumCPU(), 8))), "--workdir", s.Data}
 	for _, f := range []struct{ flag, name string }{{"--configInputPath", "config.json"}, {"--offMeshInput", "offmesh.txt"}} {
 		if path := filepath.Join(tools, f.name); fileExists(path) {

@@ -171,6 +171,19 @@ func ApplySQL(serverRoot, script string) error {
 	return runScript(db, script)
 }
 
+// ApplySpawnSQL is ApplySQL for a publish: the rows spawn SQL (from SpawnSQL) changes are kept in the
+// publish being recorded.
+func ApplySpawnSQL(serverRoot, script string) error {
+	db, err := worldDatabase(serverRoot)
+	if err != nil {
+		return err
+	}
+	if err := ensureDatabase(db, serverRoot); err != nil {
+		return err
+	}
+	return runKept(VMaNGOS, serverRoot, db, script, nil)
+}
+
 // LookResult is how a creature display looks with some equipment and pose: the model, its look as
 // the model endpoint's query (without the animation), the animation, and the display's scale.
 type LookResult struct {

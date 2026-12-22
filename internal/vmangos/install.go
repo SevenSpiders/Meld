@@ -124,6 +124,10 @@ func installPatch(dataDir string, files []mpq.File, drop ...string) (string, err
 		keep = kept
 	}
 
+	written, err := keepPatchChanges(target, old, files, changed)
+	if err != nil {
+		return "", err
+	}
 	// Written beside the target and renamed over it, so a failed write leaves the old patch.
 	tmp := target + ".tmp"
 	if err := writeArchive(tmp, append(mpq.Entries(files), keep...)); err != nil {
@@ -140,7 +144,7 @@ func installPatch(dataDir string, files []mpq.File, drop ...string) (string, err
 	if reader != nil {
 		reader.Suspend()
 	}
-	err := replaceKeepingPrev(tmp, target, old != nil)
+	err = replaceKeepingPrev(tmp, target, old != nil)
 	if reader != nil {
 		_ = reader.Resume()
 		if err == nil {
@@ -150,6 +154,7 @@ func installPatch(dataDir string, files []mpq.File, drop ...string) (string, err
 	if err != nil {
 		return "", err
 	}
+	written()
 	return target, nil
 }
 

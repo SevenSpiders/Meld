@@ -84,7 +84,7 @@ func PublishAzerothCore(s AzerothCoreServer, clientRoot string, spec MapSpec, sk
 	}
 	if instance != "" {
 		log("Adding the dungeon's instance_template row to the AzerothCore world database…")
-		if _, err := runSQL(db, instance); err != nil {
+		if err := runKept(AzerothCore, s.Root, db, instance, func() error { _, err := runSQL(db, instance); return err }); err != nil {
 			return fmt.Errorf("world database: %w", err)
 		}
 	}

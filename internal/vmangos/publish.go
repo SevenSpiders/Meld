@@ -171,7 +171,7 @@ type PublishPlan struct {
 	// Run runs programs; OSRunner in the app, a fake in tests.
 	Run Runner
 	// SkipMoveMaps leaves the server's movement maps (mmaps) alone after the map data is rebuilt
-	// (Edit › Preferences › Compile and export › Build movement maps on compile, off).
+	// (Edit › Preferences › Publish and export › Build movement maps on compile, off).
 	SkipMoveMaps bool
 }
 
@@ -298,7 +298,9 @@ func publishServer(p PublishPlan, clientData string, spec MapSpec, tiles []strin
 		}
 	}
 	log("Adding the map to the world database…")
-	if err := p.Run.RunEnv(p.ServerRoot, mariadb, db.env(), db.args(templateSQL(spec)), nil); err != nil {
+	if err := runKept(VMaNGOS, p.ServerRoot, db, templateSQL(spec), func() error {
+		return p.Run.RunEnv(p.ServerRoot, mariadb, db.env(), db.args(templateSQL(spec)), nil)
+	}); err != nil {
 		return fmt.Errorf("world database: %w", err)
 	}
 
@@ -424,18 +426,27 @@ func extractServerMaps(p PublishPlan, clientData string, mapID uint32, tiles []s
 
 	log("Replacing the server's map data…")
 	maps := filepath.Join(data, "maps")
+	goneMaps, goneVmaps := noFile, noFile
 	if !whole && len(tiles) == 0 {
 		// The whole map was extracted, and it may have lost tiles since.
-		removeFiles(maps, func(name string) bool { return isMapTile(name, mapID) })
+		goneMaps = func(name string) bool { return isMapTile(name, mapID) }
 	}
 	if !whole {
 		// The assembler writes the map's tree and a file per tile with buildings, so the old ones go
 		// first: a tile whose buildings were all removed would keep its old file.
 		tree := fmt.Sprintf("%03d", mapID)
-		removeFiles(vmaps, func(name string) bool {
+		goneVmaps = func(name string) bool {
 			return name == tree+".vmtree" || strings.HasPrefix(name, tree+"_") && strings.HasSuffix(name, ".vmtile")
-		})
+		}
 	}
+	if err := keepReplaced("maps", stageMaps, maps, goneMaps, everyFile); err != nil {
+		return err
+	}
+	if err := keepReplaced("vmaps", stageVmaps, vmaps, goneVmaps, everyFile); err != nil {
+		return err
+	}
+	removeFiles(maps, goneMaps)
+	removeFiles(vmaps, goneVmaps)
 	if err := moveFiles(stageMaps, maps); err != nil {
 		return fmt.Errorf("replacing the map files: %w", err)
 	}
@@ -476,17 +487,26 @@ func buildMoveMaps(p PublishPlan, mapID uint32, tiles []string, log func(string)
 			log(line)
 		}
 	}
+	mmaps := filepath.Join(data, "mmaps")
+	prefix := fmt.Sprintf("%03d", mapID)
 	failed := 0
 	if len(tiles) == 0 {
 		log("Building the map's movement maps…")
-		prefix := fmt.Sprintf("%03d", mapID)
-		removeFiles(filepath.Join(data, "mmaps"), func(name string) bool {
-			return name == prefix+".mmap" || len(name) == len(prefix)+4+len(".mmtile") && strings.HasPrefix(name, prefix) && strings.HasSuffix(name, ".mmtile")
-		})
+		ofMap := ofMoveMaps(prefix)
+		if err := keepMatching("mmaps", mmaps, ofMap); err != nil {
+			log(fmt.Sprintf("Movement maps not built: %v", err))
+			return
+		}
+		defer noteAdded("mmaps", mmaps, ofMap)
+		removeFiles(mmaps, ofMap)
 		if err := p.Run.Run(data, gen, base, complaints); err != nil {
 			failed++
 		}
 	} else {
+		if err := keepFiles("mmaps", moveMapFiles(mmaps, prefix, tiles)...); err != nil {
+			log(fmt.Sprintf("Movement maps not built: %v", err))
+			return
+		}
 		for i, t := range tiles {
 			// Meld's "x_y" (the ADT's x and y) is the generator's --tile x,y; its files are named by the
 			// map, then y, then x (0002337.mmtile is tile 37_23 of map 0).

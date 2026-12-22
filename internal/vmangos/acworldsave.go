@@ -96,5 +96,5 @@ func ApplyACSpawnEdits(s AzerothCoreServer, dataDir, mapName string, x, y, size 
 			return res, err
 		}
 	}
-	return res, runScript(db, res.SQL)
+	return res, runKept(AzerothCore, s.Root, db, res.SQL, nil)
 }

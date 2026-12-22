@@ -658,6 +658,9 @@ func installServerDBC(serverDir, name string, dbc []byte) (string, error) {
 			return "", err
 		}
 	}
+	if err := keepFiles("dbc", target); err != nil {
+		return "", err
+	}
 	tmp := target + ".tmp"
 	if err := writeSynced(tmp, dbc); err != nil {
 		return "", err
