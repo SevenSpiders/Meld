@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 )
 
 // The server's movement maps (#240), for the walkable-ground view's "server" mode: the navmesh tiles
@@ -23,6 +24,8 @@ const (
 	dtNavMeshVersion = 7
 	// MmapTileHeader: magic, dtVersion, mmapVersion, size, usesLiquids.
 	mmapHeaderSize = 20
+	// AzerothCore's goes on with the settings the tile was built with (MmapTileRecastConfig, MapDefines.h).
+	acMmapHeaderSize = 56
 	// dtMeshHeader: 15 ints, walkable height, radius and climb, bmin, bmax and bvQuantFactor.
 	dtHeaderSize = 100
 	// The .mmap file's dtNavMeshParams: orig[3], tileWidth, tileHeight, maxTiles, maxPolys.
@@ -36,10 +39,20 @@ const (
 // tile size (five little-endian float32s: orig x, y, z, tile width, tile height, from MMM.mmap), then the
 // tile's Detour data in the 32-bit layout. The error wraps fs.ErrNotExist when the server has no tile there.
 func NavTile(serverRoot string, mapID, x, y int) ([]byte, error) {
+	return navTile(filepath.Join(serverRoot, "data", "mmaps"), mapID, x, y, mmtileData)
+}
+
+// ACNavTile is NavTile for an AzerothCore server's movement maps (DataDir/mmaps), which its
+// mmaps_generator writes in the same form under a longer header.
+func ACNavTile(s AzerothCoreServer, mapID, x, y int) ([]byte, error) {
+	return navTile(filepath.Join(s.Data, "mmaps"), mapID, x, y, acMmtileData)
+}
+
+// navTile is NavTile in the folder dir, data taking the Detour tile out of an .mmtile file.
+func navTile(dir string, mapID, x, y int, data func(file []byte) ([]byte, error)) ([]byte, error) {
 	if mapID < 0 || mapID > 999 || x < 0 || x > 63 || y < 0 || y > 63 {
 		return nil, fmt.Errorf("no such tile: map %d, %d_%d", mapID, x, y)
 	}
-	dir := filepath.Join(serverRoot, "data", "mmaps")
 	params, err := os.ReadFile(filepath.Join(dir, fmt.Sprintf("%03d.mmap", mapID)))
 	if err != nil {
 		return nil, err
@@ -51,7 +64,7 @@ func NavTile(serverRoot string, mapID, x, y int) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	tile, err := mmtileData(file)
+	tile, err := data(file)
 	if err != nil {
 		return nil, fmt.Errorf("%03d%02d%02d.mmtile: %w", mapID, y, x, err)
 	}
@@ -82,6 +95,26 @@ func mmtileData(file []byte) ([]byte, error) {
 	return detourTile32(file[mmapHeaderSize : mmapHeaderSize+size])
 }
 
+// acMmtileData is mmtileData for a tile of AzerothCore's. Its header has grown with the generator's
+// versions, which the world server checks and Meld doesn't: the Detour tile is where its magic is.
+func acMmtileData(file []byte) ([]byte, error) {
+	le := binary.LittleEndian
+	if len(file) < mmapHeaderSize || le.Uint32(file) != mmapMagic {
+		return nil, errors.New("not a movement map tile")
+	}
+	size := int(le.Uint32(file[12:]))
+	for _, at := range []int{acMmapHeaderSize, mmapHeaderSize} {
+		if len(file) < at+4 || le.Uint32(file[at:]) != dtNavMeshMagic {
+			continue
+		}
+		if size > len(file)-at {
+			return nil, errors.New("cut short")
+		}
+		return detourTile32(file[at : at+size])
+	}
+	return nil, fmt.Errorf("built by generator version %d, whose tiles Meld doesn't know", le.Uint32(file[8:]))
+}
+
 func align4(n int) int { return (n + 3) &^ 3 }
 
 // detourTile32 rewrites a Detour tile built with 64-bit polygon refs into the layout of one built with
@@ -105,6 +138,9 @@ func detourTile32(d []byte) ([]byte, error) {
 	head := dtHeaderSize + align4(12*verts) + align4(32*polys)
 	links64 := align4(16 * links)
 	tail := align4(12*detailMeshes) + align4(12*detailVerts) + align4(4*detailTris) + align4(16*bvNodes) + align4(36*offMesh)
+	if links > 0 && head+12*links+tail == len(d) {
+		return slices.Clone(d), nil // built with 32-bit refs already
+	}
 	if head+links64+tail != len(d) {
 		return nil, fmt.Errorf("tile is %d bytes, its counts make %d", len(d), head+links64+tail)
 	}

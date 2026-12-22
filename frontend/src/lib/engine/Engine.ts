@@ -2370,7 +2370,7 @@ export class Engine {
 				: busy
 					? `Walkable ground: reading the server's movement maps, ${c.done} of ${c.total} tiles…`
 					: c.missing === c.total
-						? "Walkable ground: the server has no movement maps (mmaps) here. Build them with VMaNGOS's MoveMapGenerator."
+						? "Walkable ground: the server has no movement maps (mmaps) here. Publish… builds them with the server's map data (Edit › Preferences › Publish and export)."
 						: `Walkable ground: the server's own navmesh (its mmaps) within ${NAV_RANGE} yd${c.missing ? `, ${c.missing} of ${c.total} tiles have none` : ''}. A tile edited since they were built shows the old ground. ${colours}`
 			: !busy
 				? `Walkable ground: the navmesh within ${NAV_RANGE} yd.${c.failed ? ` ${c.failed} model${c.failed === 1 ? "'s" : "s'"} collision didn't load and is left out (Help > Log).` : ''} ${colours}`

@@ -14,12 +14,18 @@ import (
 )
 
 // serveNavTile serves /wow/navtile?map=&x=&y= (#240): a tile of the server's movement maps for the
-// walkable-ground view's server mode (vmangos.NavTile), 404 when the server has none there and 412
-// when no VMaNGOS folder is set. Unexported, so Wails doesn't bind it.
+// walkable-ground view's server mode (vmangos.NavTile, or ACNavTile while the spawns are an AzerothCore
+// server's), 404 when the server has none there and 412 when no server folder is set. Unexported, so Wails
+// doesn't bind it.
 func (a *App) serveNavTile(w http.ResponseWriter, r *http.Request) {
+	ac, _, inAC, err := a.acWorld()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusPreconditionFailed)
+		return
+	}
 	server := a.VmangosPath()
-	if server == "" {
-		http.Error(w, "no VMaNGOS folder is set", http.StatusPreconditionFailed)
+	if server == "" && !inAC {
+		http.Error(w, "no server folder is set", http.StatusPreconditionFailed)
 		return
 	}
 	q := r.URL.Query()
@@ -30,7 +36,12 @@ func (a *App) serveNavTile(w http.ResponseWriter, r *http.Request) {
 		}
 		return n
 	}
-	b, err := vmangos.NavTile(server, num("map"), num("x"), num("y"))
+	var b []byte
+	if inAC {
+		b, err = vmangos.ACNavTile(ac, num("map"), num("x"), num("y"))
+	} else {
+		b, err = vmangos.NavTile(server, num("map"), num("x"), num("y"))
+	}
 	switch {
 	case vmangos.IsNotExist(err):
 		http.Error(w, "the server has no movement map there", http.StatusNotFound)

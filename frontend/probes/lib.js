@@ -41,7 +41,7 @@ const P = {
 	 */
 	async noMmaps(map, x, y) {
 		const r = await fetch(`/wow/navtile?map=${map}&x=${x}&y=${y}`)
-		if (r.status === 412) return 'no VMaNGOS folder is set'
+		if (r.status === 412) return 'no server folder is set'
 		if (r.status !== 404) return ''
 		return `no mmaps at ${await window.go.main.App.VmangosPath()} (data/mmaps, map ${map} tile ${x}_${y})`
 	},

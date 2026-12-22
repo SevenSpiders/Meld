@@ -59,6 +59,9 @@ func TestDetourTile32ShrinksTheLinks(t *testing.T) {
 	if out[head+12*7] != 4 || out[len(out)-1] != 8 {
 		t.Fatal("the sections after the links moved")
 	}
+	if again, err := detourTile32(out); err != nil || string(again) != string(out) {
+		t.Fatalf("a tile in the 32-bit layout was changed (%v)", err)
+	}
 	if _, err := detourTile32(d[:len(d)-4]); err == nil {
 		t.Fatal("a tile cut short was taken")
 	}
@@ -123,4 +126,47 @@ func TestServerNavTiles(t *testing.T) {
 		}
 	}
 	t.Logf("%d tiles", len(names))
+}
+
+// AzerothCore's tiles hold the same Detour data after a header with the generator's settings.
+func TestACNavTileReadsTheFiles(t *testing.T) {
+	s := AzerothCoreServer{Data: t.TempDir()}
+	dir := filepath.Join(s.Data, "mmaps")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	params := make([]byte, navParamsSize)
+	params[0] = 7
+	tile := fakeTile64(5, 3, 7, 3, 4, 9, 5, 1)
+	want, err := detourTile32(tile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write := func(name string, b []byte) {
+		if err := os.WriteFile(filepath.Join(dir, name), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("571.mmap", params)
+	for _, size := range []int{mmapHeaderSize, acMmapHeaderSize} {
+		head := make([]byte, size)
+		binary.LittleEndian.PutUint32(head, mmapMagic)
+		binary.LittleEndian.PutUint32(head[8:], 20)
+		binary.LittleEndian.PutUint32(head[12:], uint32(len(tile)))
+		write("5712130.mmtile", append(head, tile...))
+		got, err := ACNavTile(s, 571, 30, 21)
+		if err != nil {
+			t.Fatalf("a %d byte header: %v", size, err)
+		}
+		if string(got) != string(params[:NavTileParams])+string(want) {
+			t.Fatalf("a %d byte header: not the params and the tile", size)
+		}
+	}
+	write("5712130.mmtile", append(make([]byte, 80), tile...))
+	if _, err := ACNavTile(s, 571, 30, 21); err == nil {
+		t.Fatal("a file that is no movement map was taken")
+	}
+	if _, err := ACNavTile(s, 571, 31, 21); !IsNotExist(err) {
+		t.Fatalf("a tile the server lacks: %v", err)
+	}
 }
