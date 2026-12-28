@@ -33,7 +33,7 @@ export class VertexColorTool implements Tool {
 			return
 		}
 		if (!hasVertexColors(wow.build)) {
-			setStatus('Only the 3.3.5a client has vertex colours on the ground.', 6000)
+			setStatus('Only the 3.3.5a and the 4.3.4 client have vertex colours on the ground.', 6000)
 			return
 		}
 		const state = ctx.terrain.colorState

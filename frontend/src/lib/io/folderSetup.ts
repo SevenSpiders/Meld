@@ -5,15 +5,16 @@ import { folderGaps, setupServer } from './folderGaps'
 
 /**
  * Opens the folder dialog at the start when the client or the server folder is unset and no other dialog
- * is up. The server is the one the client's build calls for (setupServer): AzerothCore for 3.3.5a.
+ * is up. The server is the one the client's build calls for (setupServer): AzerothCore for 3.3.5a, none for 4.3.4.
  */
 export async function offerFolderSetup() {
 	if (!hasBackend()) return
 	// The server asked for follows the client's build, which is known once the client the app opens at
 	// start has reported: a 3.3.5a client would otherwise be taken for 1.12 and get the VMaNGOS question.
 	await clientReported()
-	const path = setupServer(wow.build) === 'azerothcore' ? AzerothcorePath : VmangosPath
-	const server = await path().catch(() => 'set')
+	const core = setupServer(wow.build)
+	const path = core === 'azerothcore' ? AzerothcorePath : VmangosPath
+	const server = core ? await path().catch(() => 'set') : 'none'
 	if (ui.dialog !== null) return
 	if (folderGaps(wow.path, server, prefs.skipFolderSetup)) ui.dialog = 'folderSetup'
 }

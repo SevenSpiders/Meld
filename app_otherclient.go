@@ -18,7 +18,7 @@ const otherPrefix = "/wowx/"
 
 // BrowseOtherClient asks for another client's folder. Returns "" if cancelled.
 func (a *App) BrowseOtherClient() (string, error) {
-	return a.openDirectory(dialogOptions{Title: "Select another World of Warcraft 1.x client folder"})
+	return a.openDirectory(dialogOptions{Title: "Select another World of Warcraft client folder"})
 }
 
 // OpenOtherClient opens the client at path read-only as the one to import from, closing the one

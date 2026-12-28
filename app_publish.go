@@ -149,6 +149,15 @@ func (a *App) PublishPlaces(mapName, core string) PublishPlaces {
 		p.Patch = vmangos.PatchPath(dataDir)
 		_, err := os.Stat(p.Patch)
 		p.PatchExists = err == nil
+		if err := serverlessClient(dataDir); err != nil {
+			// A client Meld only reads: a publish has nowhere to go.
+			p.ClientError, p.DatabaseError, p.ServerError = err.Error(), err.Error(), err.Error()
+			p.Core, p.Server = string(vmangos.VMaNGOS), vmangos.VMaNGOS.Title()
+			if s, err := a.publishStore(); err == nil {
+				p.History = s.Dir()
+			}
+			return p
+		}
 	}
 	if s, err := a.publishStore(); err == nil {
 		p.History = s.Dir()
@@ -255,6 +264,11 @@ func (a *App) BeginPublish(title, core string) (string, error) {
 	defer a.publishMu.Unlock()
 	if a.serverBusy.Load() {
 		return "", errServerBusy
+	}
+	if dataDir, err := a.clientDataDir(); err == nil {
+		if err := serverlessClient(dataDir); err != nil {
+			return "", err
+		}
 	}
 	if a.publishing != nil {
 		// The page that ran it is gone (reloaded), since the window lets one publish run at a time.

@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"Meld/internal/clientbuild"
 	"Meld/internal/config"
 	"Meld/internal/game"
 	"Meld/internal/handoff"
@@ -357,7 +358,23 @@ func (a *App) serverAndData() (string, string, error) {
 		return "", "", errors.New("set the VMaNGOS server folder first (Edit › Preferences › Folders)")
 	}
 	dataDir, err := a.clientDataDir()
+	if err == nil {
+		err = serverlessClient(dataDir)
+	}
 	return server, dataDir, err
+}
+
+// errServerless is the error of a server binding while the client is one Meld only reads.
+var errServerless = errors.New("Meld reads a 4.3.4 client's maps only: it has no server or database for them, and writes nothing into the client")
+
+// serverlessClient refuses the client whose Data folder dataDir is when it is a 4.3.4 one: VMaNGOS's
+// world is the 1.12 client's and AzerothCore's the 3.3.5a one's, so spawns read from either would stand
+// in another world, and an edit of theirs saved from there would land in it.
+func serverlessClient(dataDir string) error {
+	if clientbuild.Detect(dataDir).Build == clientbuild.Cata {
+		return errServerless
+	}
+	return nil
 }
 
 // clientRoot is the WoW client's folder (the one holding Data), whichever of the two was configured.

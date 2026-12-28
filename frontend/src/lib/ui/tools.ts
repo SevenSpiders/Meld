@@ -58,5 +58,5 @@ export const TOOLS: Array<{ id: ToolId; name: string; desc: string; key: string;
 	},
 ]
 
-/** The tools the toolbar shows for the client of `build`: the vertex colours are the 3.3.5a client's alone. */
+/** The tools the toolbar shows for the client of `build`: only the 3.3.5a and the 4.3.4 client have vertex colours. */
 export const toolsFor = (build: number) => TOOLS.filter((t) => t.id !== 'vertex' || hasVertexColors(build))

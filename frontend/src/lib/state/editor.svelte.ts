@@ -454,9 +454,9 @@ export const wow = $state({
 	loading: false,
 	error: '',
 	files: 0,
-	/** The client's build (5875 for 1.12.1, 8606 for 2.4.3, 12340 for 3.3.5a), told by Go when it loads (#1063); 0 with none. */
+	/** The client's build (5875 for 1.12.1, 8606 for 2.4.3, 12340 for 3.3.5a, 15595 for 4.3.4), told by Go when it loads (#1063); 0 with none. */
 	build: 0,
-	/** The client's version, '1.12.1', '2.4.3' or '3.3.5a'; '' with none. */
+	/** The client's version, '1.12.1', '2.4.3', '3.3.5a' or '4.3.4'; '' with none. */
 	version: '',
 	/** Bumped whenever the client changes so lists refetch. */
 	revision: 0,

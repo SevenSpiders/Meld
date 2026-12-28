@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { folderGaps, setupServer } from '../src/lib/io/folderGaps'
+import { folderGaps, hasVertexColors, setupServer } from '../src/lib/io/folderGaps'
 
 test('asks only for the unset folders', () => {
 	expect(folderGaps('', '', false)).toEqual({ client: true, server: true })
@@ -18,4 +18,9 @@ test('asks a 3.3.5a client for the AzerothCore server, any other for VMaNGOS', (
 	expect(setupServer(5875)).toBe('vmangos')
 	expect(setupServer(8606)).toBe('vmangos')
 	expect(setupServer(0)).toBe('vmangos')
+})
+
+test('a 4.3.4 client has vertex colours and no server', () => {
+	expect(setupServer(15595)).toBeNull()
+	expect([0, 5875, 8606, 12340, 15595].map(hasVertexColors)).toEqual([true, false, false, true, true])
 })

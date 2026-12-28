@@ -312,6 +312,9 @@ func (a *App) UpdateRegionServer(mapID int, tiles []string) (err error) {
 	if server == "" {
 		return errors.New("set the VMaNGOS server folder first (Edit › Preferences › Folders)")
 	}
+	if err := serverlessClient(filepath.Join(clientDir, "Data")); err != nil {
+		return err
+	}
 	if mapID < 0 {
 		return errors.New("only a continent of the client updates this way")
 	}

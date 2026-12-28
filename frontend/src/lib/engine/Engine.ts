@@ -3754,7 +3754,7 @@ export class Engine {
 			holesAdd: !this.doc.holesKnown,
 			// A map that has none of its own keeps the client's.
 			shadows: t.shadow ?? undefined,
-			// Only a 3.3.5a client has them; the Go side leaves them out for any other.
+			// Only a 3.3.5a or a 4.3.4 client has them; the Go side leaves them out for any other.
 			colors: t.colors ?? undefined,
 			objects,
 			waterEnabled: editor.waterEnabled,

@@ -197,6 +197,10 @@ func (a *App) LaunchGameAt(spot vmangos.CharacterSpot) (string, error) {
 		a.flushPending()
 		return character, sess.StartGame()
 	}
+	// A 4.3.4 client's character is on no server Meld knows, so none is placed.
+	if dataDir, err := a.clientDataDir(); err == nil && serverlessClient(dataDir) != nil {
+		character = ""
+	}
 	if character == "" || sess.ServerRoot == "" {
 		a.flushPending()
 		return "", sess.StartGame()
@@ -231,6 +235,11 @@ func (a *App) PlayHere(spot vmangos.CharacterSpot) (string, error) {
 			return "", errors.New("Game Login has no character to move")
 		}
 		return character, vmangos.ACTeleportCharacter(ac, sess.Login.Account, sess.Login.Password, character, spot)
+	}
+	if dataDir, err := a.clientDataDir(); err == nil {
+		if err := serverlessClient(dataDir); err != nil {
+			return "", err
+		}
 	}
 	if externalOn() {
 		return "", errExternal
