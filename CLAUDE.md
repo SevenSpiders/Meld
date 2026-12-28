@@ -257,8 +257,11 @@ Breaking one of these breaks things far from where you work.
 
 ## Menus & preferences
 
-- `components/MenuBar.svelte` builds its dropdowns from a reactive item list (action, check,
-  radio, header, separator). Add entries there, not ad-hoc buttons.
+- `components/MenuBar.svelte` draws the menus `lib/ui/menus.ts` builds: a reactive item list (action, check,
+  radio, header, separator, and `sub`, a drawer that opens beside its menu, one level deep). Add entries there, not
+  ad-hoc buttons, and into the drawer they belong to before a new row in a menu. A label is a short name on one line;
+  what needs explaining goes in its `title`. A setting that is set once goes in Preferences, not in a menu.
+- A text that names a menu path writes it `View › Show › Water`; `tests/menuPaths.test.ts` fails on one the menus don't have.
 - `prefs` (in `editor.svelte.ts`) holds user preferences. `App.svelte` applies them via
   `Engine.applyPrefs` and persists them through the `LoadPrefs`/`SavePrefs` bindings into
   `config.json` (`internal/config`, opaque JSON). A save sends only the keys that changed since the
