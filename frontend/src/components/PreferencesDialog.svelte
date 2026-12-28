@@ -8,13 +8,14 @@
 	import { AzerothcorePath, ClearThumbnailCache, CmangosPath, GameClient, VmangosPath } from '../lib/wails/App'
 	import { rememberAntialias } from '../lib/engine/display'
 	import { TOOLBAR_ICON_MAX, TOOLBAR_ICON_MIN } from './Toolbar.svelte'
+	import { GRAPHICS_PRESETS, applyPreset, presetOf } from '../lib/state/graphicsPresets'
 	import { UI_SCALES } from '../lib/ui/uiScale'
 	import { flyOnQE, keysOf, setFlyOnQE } from '../lib/ui/commands'
 	import { onMount } from 'svelte'
 
 	// Edit › Preferences… (#752): the settings a user sets once and seldom touches again, out of the
-	// menus. The menus keep what is flipped while editing (the graphics quality, the view, the camera's
-	// views and Faster / Slower). Each setting writes the same pref or Go setting its menu item did, so
+	// menus. The menus keep what is flipped while editing (the graphics quality's presets, the view, the
+	// camera's views). Each setting writes the same pref or Go setting its menu item did, so
 	// config.json keeps its keys. The search runs over every page's labels and descriptions.
 
 	interface Props {
@@ -25,8 +26,8 @@
 	const PAGES: Array<[PrefsPage, string, string]> = [
 		['general', 'General', 'How the editor looks, and what it keeps.'],
 		['folders', 'Folders', 'Where Meld finds the client, the server, Benilla and Blender. A project (File › Project…) names its own client folder.'],
-		['camera', 'Camera and input', "The camera's feel, the keys and a tablet. Camera › Faster and Slower step the speed while flying."],
-		['graphics', 'Graphics', 'The quality, render scale, view distance and effects you change while editing stay in the Graphics and Lighting menus.'],
+		['camera', 'Camera and input', "The camera's feel, the keys and a tablet."],
+		['graphics', 'Graphics', 'What the view costs to draw. View › Graphics Quality has the presets at hand; its light, fog and weather are in the View menu too.'],
 		['compile', 'Publish and export', 'What File › Publish… and the minimap export do besides writing the tiles.'],
 		['game', 'Game', 'The game Launch and Play Here start (the Game menu), and its window.'],
 	]
@@ -250,7 +251,7 @@
 			page: 'folders',
 			id: 'otherClients',
 			label: 'Other clients',
-			desc: `Clients to import models and textures from, read only (Tools › Import from Another Client…): ${prefs.otherClients.length ? prefs.otherClients.map((c) => c.name).join(', ') : 'none yet'}.`,
+			desc: `Clients to import models and textures from, read only (File › Import › From Another Client…): ${prefs.otherClients.length ? prefs.otherClients.map((c) => c.name).join(', ') : 'none yet'}.`,
 			kind: 'button',
 			button: 'Edit…',
 			disabled: !hasBackend(),
@@ -262,7 +263,7 @@
 			'camera',
 			'cameraSpeed',
 			'Camera speed',
-			'How fast the camera flies. Camera › Faster and Slower step it.',
+			`How fast the camera flies. ${keysOf('cameraFaster')} and ${keysOf('cameraSlower')} step it.`,
 			[
 				['Slow', 0.5],
 				['Normal', 1],
@@ -287,12 +288,81 @@
 			percent(prefs.mouseSensitivity),
 		),
 		check('camera', 'invertY', 'Invert camera Y', 'Moving the mouse up looks down.', prefs.invertY, (v) => (prefs.invertY = v)),
+		check('camera', 'cameraCollision', 'Camera collision', 'The camera stays 3 yards above the ground and off walls. Off, it can fly into caves.', prefs.cameraCollision, (v) => (prefs.cameraCollision = v)),
 		check('camera', 'flyOnQE', 'Q / E fly up and down', 'Instead of turning: Q joins Fly up, E joins Fly down.', flyOnQE(prefs.keymap), (v) => (prefs.keymap = setFlyOnQE(prefs.keymap, v))),
 		{ page: 'camera', id: 'hotkeys', label: 'Keyboard shortcuts', desc: 'Rebind any command or camera key.', kind: 'button', button: 'Hotkey Manager…', run: () => (ui.dialog = 'hotkeys') },
 		check('camera', 'tabletSupport', 'Tablet support', 'A pen’s pressure scales sculpt speed and paint strength; a mouse is unchanged.', prefs.tabletSupport, (v) => (prefs.tabletSupport = v)),
 		check('camera', 'tabletRadius', 'Pen pressure sizes the brush', 'With Tablet support on, a light touch also paints a smaller brush.', prefs.tabletRadius, (v) => (prefs.tabletRadius = v), !prefs.tabletSupport),
 
 		// Graphics.
+		choice<string | null>(
+			'graphics',
+			'quality',
+			'Quality',
+			'A preset for the settings below but Anti-aliasing and FPS limit; it also shows or hides the ground effects and the far horizon. Custom once one of them differs.',
+			GRAPHICS_PRESETS.map((g) => [g.name, g.name] as const),
+			presetOf(prefs),
+			(v) => v && applyPreset(prefs, v),
+		),
+		choice(
+			'graphics',
+			'renderScale',
+			'Render scale',
+			'The 3D view’s resolution against the window’s. Lower is faster, higher is sharper.',
+			[
+				['50 % (fastest)', 0.5],
+				['75 %', 0.75],
+				['100 %', 1],
+				['150 % (sharper)', 1.5],
+			],
+			prefs.renderScale,
+			(v) => (prefs.renderScale = v),
+			percent(prefs.renderScale),
+		),
+		choice(
+			'graphics',
+			'viewDistance',
+			'View distance',
+			'How far models and ground are drawn.',
+			[
+				['Near', 0.6],
+				['Normal', 1],
+				['Far', 1.8],
+			],
+			prefs.viewDistance,
+			(v) => (prefs.viewDistance = v),
+			percent(prefs.viewDistance),
+		),
+		choice<typeof prefs.shadows>(
+			'graphics',
+			'shadows',
+			'Shadows',
+			'The shadows the sun casts in the view. The client’s own are View › Light and Fog › Baked Shadows.',
+			[
+				['Off', 'off'],
+				['Medium', 'medium'],
+				['High', 'high'],
+			],
+			prefs.shadows,
+			(v) => (prefs.shadows = v),
+		),
+		choice<typeof prefs.groundEffectDensity>(
+			'graphics',
+			'groundEffectDensity',
+			'Ground effects',
+			'How dense the grass tufts stand. View › Show › Ground Effects hides them.',
+			[
+				["Sparse (the game's Low)", 'sparse'],
+				['Normal (Medium)', 'normal'],
+				['Full (High)', 'full'],
+			],
+			prefs.groundEffectDensity,
+			(v) => (prefs.groundEffectDensity = v),
+		),
+		check('graphics', 'particles', 'Particles', 'The models’ flames, smoke, sparks and spray.', prefs.particles, (v) => (prefs.particles = v)),
+		check('graphics', 'animations', 'Prop animations', 'Windmills turn, flags wave.', prefs.animations, (v) => (prefs.animations = v)),
+		check('graphics', 'clouds', 'Clouds', 'In the sky over the map.', prefs.clouds, (v) => (prefs.clouds = v)),
+		check('graphics', 'cullSmallModels', 'Skip models too small to see', 'Leaves out models a pixel or two in size, of which dense zones have thousands.', prefs.cullSmallModels, (v) => (prefs.cullSmallModels = v)),
 		check('graphics', 'antialias', 'Anti-aliasing', 'Smooths the edges of the 3D view. Takes effect the next time Meld starts.', prefs.antialias, (v) => {
 			prefs.antialias = v
 			rememberAntialias(v)
@@ -328,7 +398,7 @@
 			'compile',
 			'exportCore',
 			'Spawn SQL for',
-			'The server core File › Export Spawn SQL… writes its SQL for. What the core’s tables can’t hold (a formation member’s own place in CMaNGOS, a spawn’s display or waypoint scripts in AzerothCore) is listed in the file. CMaNGOS classic also has File › Publish… rebuild that server’s map data from a 1.12 client. CMaNGOS TBC (2.4.3) gets Meld’s spawns under guids of their own, 10000000 plus the editor’s, and pools of their own made after the highest entry; AzerothCore (3.3.5a) under guids of their own, 10000000 plus the editor’s (under the 16777215 the world server stops at), and pools 100000000 plus the editor’s. File › Publish… writes spawns into the VMaNGOS database for a 1.12 client and the AzerothCore one for a 3.3.5a client.',
+			'The server core File › Export › Spawn SQL… writes its SQL for. What the core’s tables can’t hold (a formation member’s own place in CMaNGOS, a spawn’s display or waypoint scripts in AzerothCore) is listed in the file. CMaNGOS classic also has File › Publish… rebuild that server’s map data from a 1.12 client. CMaNGOS TBC (2.4.3) gets Meld’s spawns under guids of their own, 10000000 plus the editor’s, and pools of their own made after the highest entry; AzerothCore (3.3.5a) under guids of their own, 10000000 plus the editor’s (under the 16777215 the world server stops at), and pools 100000000 plus the editor’s. File › Publish… writes spawns into the VMaNGOS database for a 1.12 client and the AzerothCore one for a 3.3.5a client.',
 			[
 				['VMaNGOS', 'vmangos'],
 				['CMaNGOS classic', 'cmangos-classic'],
@@ -342,7 +412,7 @@
 			'compile',
 			'minimapAllModels',
 			'Minimap tiles with all models',
-			'Import/Export › Write Minimap Tiles draws the trees and small models too, not only the buildings the client’s own tiles show.',
+			'File › Export › Minimap Tiles to the Client draws the trees and small models too, not only the buildings the client’s own tiles show.',
 			prefs.minimapAllModels,
 			(v) => (prefs.minimapAllModels = v),
 		),
