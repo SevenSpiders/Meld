@@ -185,6 +185,22 @@ func TestJoin(t *testing.T) {
 	} else if placed, err := adt.ParsePlacements(got); err != nil || len(placed) != 0 {
 		t.Errorf("%d models without the file of them, %v", len(placed), err)
 	}
+	// Nor paint without its _tex0 file, and one without either is still no whole tile.
+	bare.Textures = nil
+	got, err := cata.Join(bare)
+	if err != nil {
+		t.Fatal(err)
+	}
+	terrain, err := adt.ParseTerrain(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if paint, err := adt.ParseTextures(got, false, terrain); err != nil || len(paint.Chunks[17].Layers) != 0 {
+		t.Errorf("paint without the file of it: %v", err)
+	}
+	if want, _ := adt.ParseTerrain(whole); !reflect.DeepEqual(want.Chunks[17].Heights, terrain.Chunks[17].Heights) {
+		t.Error("the ground without its models and paint is another")
+	}
 	// A cut file is an error, not a tile with parts missing.
 	cut := split(whole)
 	cut.Textures = cut.Textures[:len(cut.Textures)/2]

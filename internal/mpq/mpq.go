@@ -130,6 +130,9 @@ type Archive struct {
 	// prefix is the folder of the archive this is a view of (view), ending in a backslash; "" for the
 	// whole archive.
 	prefix string
+	// files counts the archive's files and missing those of them that were never downloaded, for an
+	// archive that says so (holes.go); both are 0 for any other.
+	files, missing int
 }
 
 // view is the archive as if it held only what is in its folder, under the names without it, which is
@@ -157,6 +160,7 @@ func Open(path string) (*Archive, error) {
 		_ = f.Close()
 		return nil, fmt.Errorf("%s: %w", filepath.Base(path), err)
 	}
+	a.dropHoles()
 	return a, nil
 }
 

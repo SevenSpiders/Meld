@@ -143,10 +143,11 @@ func eachSub(data []byte, fn func(id string, payload []byte)) error {
 // chunkParts are the sub-chunks of a chunk of the three files that the joined one has.
 type chunkParts map[string][]byte
 
-// Join puts a split tile together as one file in the 3.3.5a client's form. A tile that isn't split (no
-// _obj0 or _tex0 file, as a 4.x client still reads) is given back as it is.
+// Join puts a split tile together as one file in the 3.3.5a client's form. A tile that isn't split, as a
+// 4.x client still reads, is given back as it is. A split one without its _obj0 file has no models, and
+// one without its _tex0 file no paint.
 func Join(t SplitTile) ([]byte, error) {
-	if t.Objects == nil && t.Textures == nil {
+	if t.Objects == nil && t.Textures == nil && isWhole(t.Root) {
 		return t.Root, nil
 	}
 	top := map[string][]byte{}
@@ -229,6 +230,17 @@ func Join(t SplitTile) ([]byte, error) {
 		point(0x2c, add("MTXF", b))
 	}
 	return out, nil
+}
+
+// isWhole says whether a tile's root file is the whole tile: it then has the table of its chunks (MCIN),
+// which a split one's hasn't.
+func isWhole(root []byte) bool {
+	whole := false
+	_ = eachChunk(root, func(id string, _ []byte) error {
+		whole = whole || id == "MCIN"
+		return nil
+	})
+	return whole
 }
 
 // joinChunk is the payload of chunk i's MCNK, from its header in the ground's file and the sub-chunks

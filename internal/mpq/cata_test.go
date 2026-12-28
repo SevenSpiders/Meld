@@ -377,3 +377,82 @@ func TestExpandZeros(t *testing.T) {
 		}
 	}
 }
+
+// A file in a part of an archive that was never downloaded is one the client doesn't have, and the
+// client says so. An update's delta without the file it changes is none either.
+func TestHoles(t *testing.T) {
+	const part = 512
+	files := []File{{Name: "first.txt", Data: bytes.Repeat([]byte("1"), 700)}, {Name: "second.txt", Data: bytes.Repeat([]byte("2"), 700)}, {Name: "third.txt", Data: []byte("3")}}
+	data := archive34(t, map[string][]File{
+		"art.MPQ":                   {{Name: "second.txt", Data: []byte("older")}},
+		"world.MPQ":                 files,
+		"wow-update-base-15005.MPQ": {{Name: "third.txt", Data: deltaBlock(deltaOf([]byte("3"), []byte("4"), "COPY", []byte("4")), false)}},
+	})
+	flagBlocks(t, filepath.Join(data, "wow-update-base-15005.MPQ"), map[string]int{"third.txt": 1}, false)
+	// holed writes world.MPQ again with its bitmap, the parts under the named files' first byte missing.
+	path := filepath.Join(data, "world.MPQ")
+	whole, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	holed := func(names ...string) {
+		t.Helper()
+		a, err := Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer a.Close()
+		bits := bytes.Repeat([]byte{0xff}, (len(whole)/part+8)/8)
+		for _, n := range names {
+			b, ok := a.find(n)
+			if !ok {
+				t.Fatalf("%s is not in the archive", n)
+			}
+			p := int(b.pos) / part
+			bits[p/8] &^= 1 << (p % 8)
+		}
+		out := slices.Concat(whole, bits, []byte("ptv3"))
+		for _, v := range []uint32{3, 15050, uint32(len(whole)), 0, part} {
+			out = binary.LittleEndian.AppendUint32(out, v)
+		}
+		if err := os.WriteFile(path, out, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	read := func() *Set {
+		t.Helper()
+		s, err := OpenDataDir(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+
+	holed()
+	s := read()
+	if w := s.BuildInfo().Warning; w != "" {
+		t.Errorf("a whole client warns: %s", w)
+	}
+	if got, err := s.ReadFile("third.txt"); err != nil || string(got) != "4" {
+		t.Errorf("the updated file reads %q, %v", got, err)
+	}
+	s.Close()
+	if err := os.WriteFile(path, whole, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	holed("second.txt", "third.txt")
+	s = read()
+	defer s.Close()
+	if w := s.BuildInfo().Warning; !strings.Contains(w, "of world.MPQ's") {
+		t.Errorf("the warning of a client with holes: %q", w)
+	}
+	if got, err := s.ReadFile("second.txt"); err != nil || string(got) != "older" {
+		t.Errorf("a file with a hole reads %q, %v; want the archive's below", got, err)
+	}
+	if s.Has("third.txt") {
+		t.Error("an update of a file that was never downloaded counts as one")
+	}
+	if _, err := s.ReadFile("third.txt"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("reading it: %v", err)
+	}
+}

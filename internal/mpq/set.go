@@ -232,6 +232,12 @@ func OpenDataDir(dir string) (*Set, error) {
 	if len(s.archives) == 0 {
 		return nil, os.ErrNotExist
 	}
+	if w := holesWarning(s.opened); w != "" {
+		if s.build.Warning != "" {
+			w = s.build.Warning + ". " + w
+		}
+		s.build.Warning = w
+	}
 	return s, nil
 }
 
@@ -247,7 +253,8 @@ func (s *Set) Build() clientbuild.Build {
 // archive a caller skips to read the client's files without Meld's edits (ReadFileExcept).
 func (s *Set) PatchName() string { return s.Build().PatchName() }
 
-// BuildInfo is how the client's build was told, with the warning for a build Meld doesn't know.
+// BuildInfo is how the client's build was told, with the warning for a build Meld doesn't know, or
+// for a client that was never downloaded whole (holes.go).
 func (s *Set) BuildInfo() clientbuild.Info { return s.build }
 
 // Archives returns the opened archives, lowest priority first.
@@ -308,6 +315,9 @@ func (s *Set) readBelow(name string, n, top int, skip string) ([]byte, error) {
 		for k := i; k > 0; k-- {
 			old, err := s.readBelow(name, -1, k, skip)
 			if errors.Is(err, ErrNotFound) {
+				if k == i {
+					return nil, ErrNotFound // nothing it could change: the client doesn't have the file (Has)
+				}
 				break
 			}
 			if err != nil {
@@ -322,10 +332,11 @@ func (s *Set) readBelow(name string, n, top int, skip string) ([]byte, error) {
 	return nil, ErrNotFound
 }
 
-// Has reports whether any archive contains name.
+// Has reports whether any archive contains name. A delta (delta.go) alone is no file: an archive below
+// has to have what it changes.
 func (s *Set) Has(name string) bool {
 	for i := len(s.archives) - 1; i >= 0; i-- {
-		if b, ok := s.archives[i].find(name); ok {
+		if b, ok := s.archives[i].find(name); ok && b.flags&(flagPatch|flagDeleted) != flagPatch {
 			return b.flags&flagDeleted == 0
 		}
 	}
