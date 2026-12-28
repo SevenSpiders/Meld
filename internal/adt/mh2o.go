@@ -37,19 +37,23 @@ const (
 	mh2oFull        = 3
 )
 
-// liquidKind3 is the kind (water, ocean, magma or slime) of each row the 3.3.5a client's
-// LiquidType.dbc holds, by ID: its type column, which is 0 water, 1 ocean, 2 magma, 3 slime there.
+// liquidKind3 is the kind (water, ocean, magma or slime) of each row the 3.3.5a and the 4.3.4
+// client's LiquidType.dbc hold, by ID: its type column, which is 0 water, 1 ocean, 2 magma, 3 slime there.
 // A row a patch added is not here; kindOfLiquid then goes by the layer's vertex format.
 var liquidKind3 = map[int]int{
 	1: LiquidWater, 5: LiquidWater, 9: LiquidWater, 13: LiquidWater, 17: LiquidWater, 41: LiquidWater, 61: LiquidWater, 81: LiquidWater, 181: LiquidWater,
 	2: LiquidOcean, 6: LiquidOcean, 10: LiquidOcean, 14: LiquidOcean, 100: LiquidOcean,
 	3: LiquidMagma, 7: LiquidMagma, 11: LiquidMagma, 15: LiquidMagma, 19: LiquidMagma, 121: LiquidMagma, 141: LiquidMagma,
 	4: LiquidSlime, 8: LiquidSlime, 12: LiquidSlime, 20: LiquidSlime, 21: LiquidSlime,
+	// The rows only the 4.3.4 client has.
+	221: LiquidWater, 241: LiquidWater, 301: LiquidWater, 406: LiquidWater, 407: LiquidWater, 411: LiquidWater, 689: LiquidWater,
+	101: LiquidOcean, 321: LiquidOcean, 324: LiquidOcean, 350: LiquidOcean, 412: LiquidOcean,
+	302: LiquidMagma, 303: LiquidMagma, 397: LiquidMagma, 404: LiquidMagma, 671: LiquidMagma, 739: LiquidMagma,
 }
 
 // LiquidKind is the kind (LiquidWater, LiquidOcean, LiquidMagma or LiquidSlime) of a row of the
-// 3.3.5a client's LiquidType.dbc, for a liquid named by its ID outside a tile (a building's, whose
-// root says so); false for a row that client does not have.
+// 3.3.5a and the 4.3.4 client's LiquidType.dbc, for a liquid named by its ID outside a tile (a building's, whose
+// root says so); false for a row neither has.
 func LiquidKind(id int) (int, bool) {
 	k, ok := liquidKind3[id]
 	return k, ok

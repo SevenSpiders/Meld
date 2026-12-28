@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"Meld/internal/adt"
 	"Meld/internal/clientbuild"
 	"Meld/internal/mpq"
 	"Meld/internal/testclient"
@@ -116,7 +117,7 @@ func TestDBCLayoutsMatchCataClient(t *testing.T) {
 		return tb
 	}
 	maps := table(dbcMap)
-	for id, dir := range map[uint32]string{0: "Azeroth", 1: "Kalimdor", 646: "Deephome", 654: "Gilneas"} {
+	for id, dir := range map[uint32]string{0: "Azeroth", 1: "Kalimdor", 646: "Deephome", 654: "Gilneas2"} {
 		if r, ok := maps.row(id); !ok || !strings.EqualFold(maps.str(r, maps.col("Directory")), dir) {
 			t.Errorf("map %d is not in the folder %s", id, dir)
 		}
@@ -142,5 +143,99 @@ func TestCataClientIsReadOnly(t *testing.T) {
 	dir := laterClient(t, "expansion3.MPQ")
 	for _, name := range []string{`World\Maps\Azeroth\Azeroth_32_48.adt`, `World\Maps\Azeroth\Azeroth.wdt`, `DBFilesClient\Map.dbc`, `World\Meld\crate.m2`} {
 		refused(t, dir, "4.3.4", "", []byte(name))
+	}
+}
+
+// TestCataRegions opens regions of the 4.3.4 client as the editor does, with what it draws beside them:
+// the vertex colours, the shadows, the horizon, the zones and the light. On a client that was never
+// downloaded whole (mpq's holes.go) it takes the maps that are there.
+func TestCataRegions(t *testing.T) {
+	dataDir, err := wow.ResolveDataDir(testclient.CataDir(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	set, err := mpq.OpenDataDir(dataDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer set.Close()
+	entries, err := LoadMapEntries(dataDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	folders := map[string]uint32{}
+	for _, e := range entries {
+		folders[strings.ToLower(e.Dir)] = e.ID
+		if e.Name == "" {
+			t.Errorf("map %d (%s) has no name", e.ID, e.Dir)
+		}
+	}
+	opened := 0
+	for _, m := range []string{"Azeroth", "Kalimdor", "Expansion01", "Northrend", "Deephome", "LostIsles", "Gilneas2", "TolBarad", "Firelands1", "COTDragonblight", "COTWarOfTheAncients"} {
+		id, ok := folders[strings.ToLower(m)]
+		if !ok {
+			t.Errorf("%s is not in Map.dbc", m)
+			continue
+		}
+		if !set.Has(wdtPath(m)) {
+			t.Logf("%s: no map file", m)
+			continue
+		}
+		// The block of two tiles a side nearest the map's middle.
+		x, y, best := -1, -1, 1<<30
+		has := func(x, y int) bool { return set.Has(adt.TilePath(m, x, y, "")) }
+		for i := range MapTiles - 1 {
+			for j := range MapTiles - 1 {
+				if d := (i-32)*(i-32) + (j-32)*(j-32); d < best && has(i, j) && has(i+1, j) && has(i, j+1) && has(i+1, j+1) {
+					x, y, best = i, j, d
+				}
+			}
+		}
+		if x < 0 {
+			t.Logf("%s: no four tiles together", m)
+			continue
+		}
+		view, err := ReadRegion(dataDir, m, x, y, 2)
+		if err != nil {
+			t.Errorf("%s: %v", m, err)
+			continue
+		}
+		layers, areas := 0, map[uint32]bool{}
+		for _, c := range view.Chunks {
+			layers += len(c.Layers)
+			areas[c.AreaID] = true
+		}
+		colors, err := ReadRegionColors(dataDir, m, x, y, 2)
+		if err != nil || !colors.Supported {
+			t.Errorf("%s: vertex colours %+v, %v", m, colors, err)
+		}
+		if _, err := ReadRegionShadows(dataDir, m, x, y, 2); err != nil {
+			t.Errorf("%s: shadows: %v", m, err)
+		}
+		horizon, err := ReadRegionHorizon(dataDir, m, x, y, 2, 5)
+		if err != nil {
+			t.Errorf("%s: the horizon: %v", m, err)
+		}
+		if _, err := LoadMapLights(dataDir, id); err != nil {
+			t.Errorf("%s: the light: %v", m, err)
+		}
+		if len(view.Chunks) != 4*256 || layers < 4*256/2 {
+			t.Errorf("%s: %d chunks with %d layers", m, len(view.Chunks), layers)
+		}
+		opened++
+		t.Logf("%s (%d) at %d,%d: %d layers, %d models, %d liquids, %d areas, vertex colours shown %v (%d bytes), %d horizon tiles", m, id, x, y, layers, len(view.Objects), len(view.Liquids), len(areas), colors.Shown, len(colors.Colors), len(horizon))
+	}
+	if opened == 0 {
+		t.Error("no map opened")
+	}
+	zones, err := LoadZones(dataDir)
+	if err != nil || len(zones) < 80 {
+		t.Errorf("%d zones, %v", len(zones), err)
+	}
+	if areas, err := LoadAreas(dataDir); err != nil || len(areas) < 2000 {
+		t.Errorf("%d areas, %v", len(areas), err)
+	}
+	if screens, err := LoadLoadingScreens(dataDir); err != nil || len(screens) < 100 {
+		t.Errorf("%d loading screens, %v", len(screens), err)
 	}
 }

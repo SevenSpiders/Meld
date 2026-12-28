@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -348,12 +349,16 @@ func (s *Set) Has(name string) bool {
 func (s *Set) List() []string {
 	seen := map[string]struct{}{}
 	var out []string
+	holes := slices.ContainsFunc(s.archives, func(a *Archive) bool { return a.missing > 0 })
 	for i := len(s.archives) - 1; i >= 0; i-- {
 		names, err := s.archives[i].ListFile()
 		if err != nil {
 			continue
 		}
 		for _, n := range names {
+			if holes && !s.Has(n) {
+				continue // never downloaded
+			}
 			k := strings.ToLower(strings.ReplaceAll(n, "/", `\`))
 			if _, ok := seen[k]; ok {
 				continue

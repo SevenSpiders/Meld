@@ -241,7 +241,7 @@ func ReadRegion(dataDir, mapName string, x, y, size int) (*RegionView, error) {
 			tx, ty := x+i, y+j
 			root, err := set.ReadFile(adt.TilePath(mapName, tx, ty, ""))
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("tile %d_%d: %w", tx, ty, err)
 			}
 			tile, err := viewOf(root, bigAlpha)
 			if err != nil {

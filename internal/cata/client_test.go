@@ -1,6 +1,7 @@
 package cata_test
 
 import (
+	"errors"
 	"math"
 	"sort"
 	"strings"
@@ -58,6 +59,9 @@ func TestCataClientTiles(t *testing.T) {
 		for i := 0; i < len(tiles); i += max(1, len(tiles)/12) {
 			name := tiles[i]
 			root, err := set.ReadFile(name)
+			if errors.Is(err, mpq.ErrNotFound) {
+				continue // never downloaded (mpq's holes.go)
+			}
 			if err != nil {
 				t.Errorf("%s: %v", name, err)
 				continue
@@ -158,8 +162,9 @@ func TestCataClientTiles(t *testing.T) {
 			missing[name] = true
 		}
 	}
-	t.Logf("%d tiles read, of %d textures and models %d are not in the client", tilesRead, len(names), len(missing))
-	if len(missing)*50 > len(names) {
+	holes := set.BuildInfo().Warning
+	t.Logf("%d tiles read, of %d textures and models %d are not in the client. %s", tilesRead, len(names), len(missing), holes)
+	if len(missing)*50 > len(names) && holes == "" {
 		some := make([]string, 0, 5)
 		for name := range missing {
 			if len(some) < 5 {

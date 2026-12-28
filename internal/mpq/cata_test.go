@@ -449,6 +449,9 @@ func TestHoles(t *testing.T) {
 	if got, err := s.ReadFile("second.txt"); err != nil || string(got) != "older" {
 		t.Errorf("a file with a hole reads %q, %v; want the archive's below", got, err)
 	}
+	if l := s.List(); slices.Contains(l, "third.txt") || !slices.Contains(l, "second.txt") {
+		t.Errorf("the client lists %v", l)
+	}
 	if s.Has("third.txt") {
 		t.Error("an update of a file that was never downloaded counts as one")
 	}
