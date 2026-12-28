@@ -38,6 +38,7 @@ import { HoleSync, KIND_HOLES } from './holes'
 import { KIND_LIQUIDS, LiquidSync } from './liquids'
 import { ChunkDataSync, KIND_CHUNK_DATA, remapCells } from './chunkData'
 import { KIND_SHADOWS, ShadowSync } from './shadows'
+import { ColorSync, KIND_COLORS } from './colors'
 import { KIND_SETTINGS, SettingsSync, mergeBiomes, readSettings, usedBiomes, writeSettings } from './settings'
 import { KIND_PATH_APPLY, PathApplySync, adoptNotes, notesOf, type ApplyNote, type PathApplyMap } from './pathApplies'
 import { appliesOf, othersApplies } from '../tools/pathRecord'
@@ -203,6 +204,12 @@ const shadows = new ShadowSync({
 	applied: markUnsaved,
 	failed: (err) => setStatus(`A baked shadow edit did not reach the session: ${err}`, 8000),
 })
+/** The session map's vertex colours: the changed rect's, sent and applied as the heights are. */
+const colors = new ColorSync({
+	send: (data) => sessionSend(0, KIND_COLORS, tagged(data)),
+	applied: markUnsaved,
+	failed: (err) => setStatus(`A vertex colour edit did not reach the session: ${err}`, 8000),
+})
 /** The session map's settings (#1019): the sea, roles, ground effects, looks, paths, Map Properties' facts and tiles and the biomes (#1036), each changed field whole. */
 const settings = new SettingsSync({
 	send: (data) => sessionSend(0, KIND_SETTINGS, tagged(data)),
@@ -355,7 +362,7 @@ export function presenceMarker(id: number) {
 	return presenceView?.markerAt(id) ?? null
 }
 
-/** Sends the session map's changed heights, paint, holes, liquids, chunk data, shadows, objects and settings; stops syncing once that map is closed. */
+/** Sends the session map's changed heights, paint, holes, liquids, chunk data, shadows, vertex colours, objects and settings; stops syncing once that map is closed. */
 function flushEdits() {
 	const doc = sessionDoc()
 	const t = doc?.terrain
@@ -382,6 +389,10 @@ function flushEdits() {
 	if (shadows.bound) {
 		if (t !== shadows.bound) shadows.unbind()
 		else shadows.flush()
+	}
+	if (colors.bound) {
+		if (t !== colors.bound) colors.unbind()
+		else colors.flush()
 	}
 	if (objects.bound) {
 		if (doc?.objects !== objects.bound) objects.unbind()
@@ -412,6 +423,7 @@ function bindEdits(afterSeq: number, ids: IdLane, ordered?: number, floors?: Spa
 	liquids.bind(d.liquids, afterSeq)
 	chunkData.bind(d.terrain, afterSeq)
 	shadows.bind(d.terrain, afterSeq)
+	colors.bind(d.terrain, afterSeq)
 	objects.bind(d.objects, afterSeq, ids)
 	spawns.bind(d.spawnLayer, afterSeq)
 	engineRef.current?.setSpawnLane(ids.lane, LANES, floors)
@@ -464,6 +476,7 @@ function subscribe() {
 	liquids.wait()
 	chunkData.wait()
 	shadows.wait()
+	colors.wait()
 	objects.wait()
 	spawns.wait()
 	settings.wait()
@@ -489,6 +502,7 @@ function unsubscribe() {
 	liquids.unbind()
 	chunkData.unbind()
 	shadows.unbind()
+	colors.unbind()
 	objects.unbind()
 	spawns.unbind()
 	engineRef.current?.setSpawnLane(0, 1)
@@ -620,6 +634,7 @@ function onMessage(m: Message) {
 		case KIND_LIQUIDS:
 		case KIND_CHUNK_DATA:
 		case KIND_SHADOWS:
+		case KIND_COLORS:
 		case KIND_OBJECTS:
 		case KIND_SPAWNS:
 		case KIND_SETTINGS:
@@ -649,6 +664,7 @@ const syncs: Record<string, { receive(seq: number, from: number, data: unknown, 
 	[KIND_LIQUIDS]: liquids,
 	[KIND_CHUNK_DATA]: chunkData,
 	[KIND_SHADOWS]: shadows,
+	[KIND_COLORS]: colors,
 	[KIND_OBJECTS]: objects,
 	[KIND_SPAWNS]: spawns,
 	[KIND_SETTINGS]: settings,
