@@ -502,6 +502,7 @@ export type DialogId =
 	| 'heightmap'
 	| 'watermap'
 	| 'gameLogin'
+	| 'avatar'
 	| 'mapProps'
 	| 'weapon'
 	| 'recovery'
@@ -636,6 +637,8 @@ export const ui = $state({
 	signSwap: false,
 	/** Camera › Walking View (#21, #750): the FPS camera, 3 yd above the ground; off returns to the camera it started from. */
 	walkCamera: false,
+	/** Camera › Character View: a character walked about the map, the camera behind it (avatar/Avatar.ts); off returns to the camera it started from. */
+	characterView: false,
 	/**
 	 * Lighting › Weather Preview (#185): the client's rain, snow or sandstorm around the camera at a
 	 * grade, with the storm light under Client Lighting (world/weather.ts). Not saved: the app starts clear.

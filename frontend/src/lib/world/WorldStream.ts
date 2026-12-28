@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { fetchImage, textureAnisotropy } from '../wow/api'
 import { tileKey } from '../io/mapTiles'
 import { TILE_YARDS } from '../terrain/Terrain'
+import { TILE_CHUNKS } from '../wow/format'
 import { groundHeight, groundMesh, groundStride, keepReach, parseGround, tileDistance, wantedTiles, GROUND_CELLS, TileModelShare, type GroundStride, type TileGround, type TileModel } from './worldGround'
 import type { ObjectLayer } from './ObjectLayer'
 import { WorldHorizon } from '../wails/App'
@@ -9,7 +10,7 @@ import { horizonMesh, packHorizon, type HorizonTile } from './horizonMesh'
 import { parsePaint, PAINT_DROP, PAINT_REACH, type TilePaintIn } from './worldPaint'
 import { WorldPainter, type PaintedTile } from './WorldPainter'
 import { liquidMesh, parseLiquids, type TileLiquid } from './worldLiquid'
-import { liquidType } from '../water/liquids'
+import { LIQUID_CELLS, layerSurface, liquidType } from '../water/liquids'
 import { KIND_INDEX, liquidLayerMaterial, wantLiquid } from '../water/liquidMaterial'
 import type { WorldTileData } from './worldDetail'
 
@@ -388,6 +389,34 @@ export class WorldStream {
 		const g = this.tiles?.get(tileKey(tx, ty))?.ground
 		if (!g) return NaN
 		return groundHeight(g, (x / TILE_YARDS - tx) * GROUND_CELLS, (z / TILE_YARDS - ty) * GROUND_CELLS)
+	}
+
+	/** The ground a body stands on at (x, z) of the stream's frame: its height, null in a hole, NaN where no tile is loaded. */
+	standAt(x: number, z: number): number | null {
+		const u = (x + this.originX) / TILE_YARDS
+		const v = (z + this.originZ) / TILE_YARDS
+		const g = this.tileAt(x + this.originX, z + this.originZ)?.ground
+		if (!g) return NaN
+		const gx = (u - Math.floor(u)) * GROUND_CELLS
+		const gz = (v - Math.floor(v)) * GROUND_CELLS
+		if (g.holes[Math.floor(gz) * GROUND_CELLS + Math.floor(gx)]) return null
+		return groundHeight(g, gx, gz)
+	}
+
+	/** The highest liquid surface over (x, z) of the stream's frame above `y`, or null. */
+	liquidOver(x: number, y: number, z: number): number | null {
+		const t = this.tileAt(x + this.originX, z + this.originZ)
+		if (!t?.liquids) return null
+		const side = TILE_YARDS / TILE_CHUNKS
+		const gx = (x + this.originX - t.x * TILE_YARDS) / side
+		const gz = (z + this.originZ - t.y * TILE_YARDS) / side
+		let best: number | null = null
+		for (const l of t.liquids) {
+			if (l.indexX !== Math.floor(gx) || l.indexY !== Math.floor(gz)) continue
+			const h = layerSurface(l, (gx - l.indexX) * LIQUID_CELLS, (gz - l.indexY) * LIQUID_CELLS)
+			if (h !== null && h > y && (best === null || h > best)) best = h
+		}
+		return best
 	}
 
 	/** The loaded tile under the point (x, z) of the map's frame, with what has been read of it, or null for none. */

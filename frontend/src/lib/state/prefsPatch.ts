@@ -140,6 +140,7 @@ const shapes: Record<string, Check> = {
 	collapsedPanels: arr(str),
 	recentAssets: arr(str),
 	favoriteAssets: arr(str),
+	avatar: obj({ race: num, gender: num, class: num, skin: num, face: num, hairStyle: num, hairColor: num, facialHair: num }),
 	keymap: (v) => isObj(v) && Object.values(v).every(arr(str)),
 	scriptBrushTags: (v) => isObj(v) && Object.values(v).every((t) => isObj(t) && Object.values(t).every((x) => num(x) || str(x) || bool(x))),
 }

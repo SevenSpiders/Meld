@@ -133,6 +133,8 @@ export function defaultPrefs() {
 		 * it; false is Flying View, where the camera flies anywhere (caves included). `lib/ui/cameraView.ts`.
 		 */
 		cameraFollowGround: true,
+		/** Camera › Choose Character…: who the Character View walks the map as (avatar/Avatar.ts), by the client's race, gender and class numbers and looks. */
+		avatar: { race: 1, gender: 0, class: 1, skin: 0, face: 0, hairStyle: 1, hairColor: 0, facialHair: 0 },
 		/** The flying camera stays at least 3 yards above the ground (camera collision); off, it enters caves. */
 		cameraCollision: false,
 		/** A pen's pressure scales sculpt speed and paint strength (a mouse is unchanged). */

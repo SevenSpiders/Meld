@@ -7,7 +7,7 @@ import type { ViewSettings } from '../src/lib/ui/cameraView'
 const { prefs, ui } = await import('../src/lib/state/editor.svelte.ts')
 const { cameraView, setCameraView, switchOrbitFlying, toggleCameraView, viewOf, withView } = await import('../src/lib/ui/cameraView.ts')
 
-const S = (followGround: boolean, walk: boolean, topDown: boolean): ViewSettings => ({ followGround, walk, topDown })
+const S = (followGround: boolean, walk: boolean, topDown: boolean, character = false): ViewSettings => ({ followGround, walk, character, topDown })
 
 describe('viewOf', () => {
 	test('Follow the Ground is Orbit, off is Flying', () => {
@@ -18,15 +18,20 @@ describe('viewOf', () => {
 		expect(viewOf(S(true, true, false))).toBe('walking')
 		expect(viewOf(S(false, true, false))).toBe('walking')
 	})
+	test('the character wins over Follow the Ground', () => {
+		expect(viewOf(S(true, false, false, true))).toBe('character')
+	})
 	test('the top-down view wins over a walk it pauses', () => {
 		expect(viewOf(S(false, true, true))).toBe('topDown')
 		expect(viewOf(S(true, false, true))).toBe('topDown')
+		expect(viewOf(S(true, false, true, true))).toBe('topDown')
 	})
 })
 
 describe('withView', () => {
 	test('each view reads back as itself from every start', () => {
-		for (const f of [false, true]) for (const w of [false, true]) for (const t of [false, true]) for (const v of ['orbit', 'flying', 'walking', 'topDown'] as const) expect(viewOf(withView(S(f, w, t), v))).toBe(v)
+		for (const f of [false, true])
+			for (const w of [false, true]) for (const t of [false, true]) for (const c of [false, true]) for (const v of ['orbit', 'flying', 'walking', 'character', 'topDown'] as const) expect(viewOf(withView(S(f, w, t, c), v))).toBe(v)
 	})
 	test('Orbit and Flying end a walk and the top-down view', () => {
 		expect(withView(S(false, true, true), 'orbit')).toEqual(S(true, false, false))
@@ -35,6 +40,10 @@ describe('withView', () => {
 	test('Walking keeps the camera it returns to, and leaves the top-down view', () => {
 		expect(withView(S(true, false, true), 'walking')).toEqual(S(true, true, false))
 		expect(withView(S(false, false, false), 'walking')).toEqual(S(false, true, false))
+	})
+	test('a character ends a walk, a walk a character, and both keep the camera they return to', () => {
+		expect(withView(S(true, true, false), 'character')).toEqual(S(true, false, false, true))
+		expect(withView(S(false, false, false, true), 'walking')).toEqual(S(false, true, false))
 	})
 	test('Top-down keeps the view under it', () => {
 		expect(withView(S(false, true, false), 'topDown')).toEqual(S(false, true, true))

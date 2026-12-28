@@ -101,6 +101,7 @@ const GENERAL = [
 	{ id: 'orbitView', group: 'Camera', desc: 'Orbit View: the camera rides the ground and orbits a point on it (the default)', chords: [key('f2')] },
 	{ id: 'flyingView', group: 'Camera', desc: 'Flying View: first person, flying freely, into caves too', chords: [key('f3')] },
 	{ id: 'walkingView', group: 'Camera', desc: 'Walking View on/off: first person 3 yards above the ground, at a run; off returns to your camera', chords: [key('f4')] },
+	{ id: 'characterView', group: 'Camera', desc: 'Character View on/off: a character of your own on the map, run, turned and jumped with the movement keys as in the game; off returns to your camera', chords: [key('f6')] },
 	{ id: 'topDown', group: 'Camera', desc: 'Top-down View on/off: straight down with no perspective; the wheel zooms, the turn keys (Q/E unless moved) or a right drag turn the map', chords: [key('u')] },
 	{ id: 'followGround', group: 'Camera', desc: 'Orbit View / Flying View: switch between the two (the camera rides the ground, or flies freely)', chords: [key('t')] },
 	{ id: 'minimap', group: 'Camera', desc: "Minimap window: the map from above with the camera's spot; a click moves the camera there", chords: [key('m')] },

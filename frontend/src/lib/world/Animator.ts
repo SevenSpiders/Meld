@@ -39,9 +39,9 @@ function constant(tr: AnimTrack | undefined): boolean {
 export class ModelAnimation {
 	/** The bones' current matrices in model space, for any mesh drawing the geometry. */
 	readonly skeleton: PosedSkeleton
-	private bones: AnimBone[]
+	protected bones: AnimBone[]
 	/** The matrix of each bone: its Bone's world matrix, which the skeleton reads. */
-	private mats: THREE.Matrix4[]
+	protected mats: THREE.Matrix4[]
 	/**
 	 * Each bone's own transform about its pivot when none of its tracks moves (one key, or no loop),
 	 * worked out once; null for a bone that moves.

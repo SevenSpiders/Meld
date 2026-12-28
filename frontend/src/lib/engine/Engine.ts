@@ -57,6 +57,7 @@ import { worldCellDetail } from '../world/worldDetail'
 import { precompileFresh } from '../world/instanceBatch'
 import type { Tool, ToolContext } from '../tools/Tool'
 import { brushImage } from '../tools/brushImage'
+import { Avatar } from '../avatar/Avatar'
 import { BrushTool } from '../tools/BrushTool'
 import { SculptTool } from '../tools/SculptTool'
 import { PaintTool } from '../tools/PaintTool'
@@ -449,6 +450,8 @@ export class Engine {
 		return this.topDown ? this.ortho : this.persp
 	}
 	readonly controller: CameraController
+	/** The Character View's character (Camera › Character View). */
+	readonly avatar: Avatar
 	readonly raycaster = new THREE.Raycaster()
 	/** All open maps (document tabs); `doc` is the one being edited. */
 	readonly documents: MapDocument[] = []
@@ -478,6 +481,22 @@ export class Engine {
 		if (this.terrain.contains(x, z)) return this.terrain.isHole(x, z) ? null : this.terrain.heightAt(x, z)
 		const h = this.doc?.surround?.heightAt(x, z) ?? NaN
 		return Number.isNaN(h) ? null : h
+	}
+	/** The ground a character stands on (`AvatarHost.ground`): null in a hole, NaN where none is loaded. */
+	private standingGround(x: number, z: number): number | null {
+		const d = this.doc
+		if (d.world) return d.world.standAt(x, z)
+		if (d.terrain.contains(x, z)) return d.terrain.isHole(x, z) ? null : d.terrain.heightAt(x, z)
+		return d.surround ? d.surround.standAt(x, z) : NaN
+	}
+	/** The surface of the map's liquid or sea over a character's feet, or null. */
+	private standingLiquid(x: number, y: number, z: number): number | null {
+		const d = this.doc
+		if (d.world) return d.world.liquidOver(x, y, z)
+		const own = d.terrain.contains(x, z)
+		const h = own ? d.liquids.surfaceOver(x, z, d.terrain.cellSize, y) : (d.surround?.liquidOver(x, y, z) ?? null)
+		const sea = own && editor.waterEnabled && editor.waterLevel > y ? editor.waterLevel : null
+		return h === null ? sea : sea === null ? h : Math.max(h, sea)
 	}
 	/** The portal flood and room fog of the WMO the camera is in (`world/roomGate.ts`). */
 	private roomFlood = new RoomFlood()
@@ -807,6 +826,22 @@ export class Engine {
 			const h = this.terrain.heightAt(x, z)
 			return editor.waterEnabled ? Math.max(h, editor.waterLevel) : h
 		})
+		// The Character View's character walks the open map, and the world streamed around a region or in a world view.
+		this.avatar = new Avatar({
+			scene: this.scene,
+			get objects() {
+				return self.objects
+			},
+			get around() {
+				return self.doc.surroundObjects
+			},
+			ground: (x, z) => this.standingGround(x, z),
+			liquid: (x, y, z) => this.standingLiquid(x, y, z),
+			faces: this.nav.collisions,
+			rooms: this.rooms.navs,
+			onFail: (why) => setStatus(`The character’s model didn’t load, so a plain figure stands in for it: ${why}`, 8000),
+		})
+		this.controller.avatar = this.avatar
 		// Camera collision keeps the eye off the WMOs' faces by the near plane's reach to a corner, so no
 		// wall is ever clipped away (#305).
 		this.controller.collideWalls = (from, to) => this.rooms.collide(this.objects, from, to, NEAR * this.cornerFactor())
@@ -1184,6 +1219,7 @@ export class Engine {
 		this.abort.abort()
 		this.resizeObs.disconnect()
 		this.controller.dispose()
+		this.avatar.dispose()
 		this.symmetryGuide.dispose()
 		this.outline.dispose()
 		this.doomOutline.dispose()
@@ -1700,6 +1736,8 @@ export class Engine {
 		const m = this.meter
 		this.syncTool()
 		this.controller.setWalk(ui.walkCamera && !this.topDown)
+		this.controller.setCharacter(ui.characterView)
+		if (this.avatar.active) this.avatar.setLook(this.prefs.avatar, wow.revision)
 		this.controller.update(dt)
 		this.updateWorld()
 		this.updateSurround()
@@ -2021,6 +2059,7 @@ export class Engine {
 		// A pose, or a moving material whose shadow changed, of a model in the near cascade's box redraws
 		// the moving models into that map (#326, #346).
 		if (updateMaterialAnimations(ms) && materialsNear()) this.nearPosed = true
+		if (this.avatar.castsNear) this.nearPosed = true
 		for (const [type, a] of animatedAssets) {
 			if (still && a.anim!.posedAt === 0) continue
 			if (ui.pasting || type === prefab || (doodads && this.doodadTool.previewing(type)) || this.objects.hasVisible(type) || around?.hasVisible(type) || spawns.drawsType(type)) {
@@ -3604,6 +3643,12 @@ export class Engine {
 		const id = await this.maps.resolve(this.doc)
 		if (id === null) return null
 		const c = this.controller
+		// The Character View's character is where it stands.
+		if (c.character) {
+			const b = this.avatar.body
+			const t = this.serverTiles(this.doc)
+			return serverSpot(new THREE.Vector3(b.x, b.y + PLAYER_LIFT, b.z), id, t.x, t.y, c.yaw)
+		}
 		// From a little above an orbit target, so a floor just over the terrain is found, not a roof.
 		const from = c.followGround ? c.target.clone().setY(c.target.y + PLAYER_PROBE) : this.camera.position.clone()
 		let at: THREE.Vector3

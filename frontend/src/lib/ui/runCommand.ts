@@ -82,6 +82,7 @@ const RUN: Record<Exclude<CommandId, `tool:${string}`>, Run> = {
 	orbitView: () => setCameraView('orbit'),
 	flyingView: () => setCameraView('flying'),
 	walkingView: () => toggleCameraView('walking'),
+	characterView: () => toggleCameraView('character'),
 	topDown: () => toggleCameraView('topDown'),
 	minimap: () => toggleMinimap(),
 	focus: (e) => e.focusSelected(),

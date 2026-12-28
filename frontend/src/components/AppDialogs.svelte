@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Modal from './Modal.svelte'
+	import AvatarDialog from './AvatarDialog.svelte'
 	import GameLoginDialog from './GameLoginDialog.svelte'
 	import ProjectDialog from './ProjectDialog.svelte'
 	import FolderSetupDialog from './FolderSetupDialog.svelte'
@@ -390,6 +391,8 @@
 	</Modal>
 {:else if ui.dialog === 'gameLogin'}
 	<GameLoginDialog />
+{:else if ui.dialog === 'avatar'}
+	<AvatarDialog />
 {:else if ui.dialog === 'recovery'}
 	<RecoveryDialog onclose={close} />
 {:else if ui.dialog === 'fitGround'}

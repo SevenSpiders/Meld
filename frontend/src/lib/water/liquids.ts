@@ -315,10 +315,39 @@ export class LiquidMap {
 		return false
 	}
 
+	/** The highest surface at world (x, z) above `y`, or null where no layer covers it: what a body with its feet at `y` stands or swims in. */
+	surfaceOver(x: number, z: number, cellSize: number, y: number): number | null {
+		const gx = x / cellSize
+		const gz = z / cellSize
+		const n = this.side * LIQUID_CELLS
+		if (!(gx >= 0 && gz >= 0 && gx < n && gz < n)) return null
+		const cx = Math.floor(gx / LIQUID_CELLS)
+		const cz = Math.floor(gz / LIQUID_CELLS)
+		let best: number | null = null
+		for (const l of this.layers(cz * this.side + cx)) {
+			const h = layerSurface(l, gx - cx * LIQUID_CELLS, gz - cz * LIQUID_CELLS)
+			if (h !== null && h > y && (best === null || h > best)) best = h
+		}
+		return best
+	}
+
 	/** Lowest and highest surface of chunk c (Infinity, -Infinity when it has none). */
 	heightRange(c: number): [number, number] {
 		return [this.bounds[c * 2], this.bounds[c * 2 + 1]]
 	}
+}
+
+/** A layer's surface at (gx, gz), in cells from its chunk's corner, or null where the cell there is dry. */
+export function layerSurface(l: { heights: ArrayLike<number>; cells: ArrayLike<number | boolean> }, gx: number, gz: number): number | null {
+	const cx = Math.floor(gx)
+	const cz = Math.floor(gz)
+	if (cx < 0 || cz < 0 || cx >= LIQUID_CELLS || cz >= LIQUID_CELLS || !l.cells[cz * LIQUID_CELLS + cx]) return null
+	const row = LIQUID_CELLS + 1
+	const v = cz * row + cx
+	const tx = gx - cx
+	const tz = gz - cz
+	const h = l.heights
+	return (h[v] * (1 - tx) + h[v + 1] * tx) * (1 - tz) + (h[v + row] * (1 - tx) + h[v + row + 1] * tx) * tz
 }
 
 /** The distance from (x, z) to the square at (sx, sz) of side `size`; 0 inside it. */

@@ -147,13 +147,15 @@ export class WmoRooms {
 
 	/**
 	 * `assetOf` gives a placed WMO's model (or the placeholder while it loads), `loadNav` reads its room
-	 * data from the client; the tests hand in their own.
+	 * data from the client; the tests hand in their own. `navs` shares another tracker's room data (the
+	 * Character View's avatar has a room of its own beside the camera's).
 	 */
 	constructor(
 		private assetOf: (type: string) => ModelAsset = getAsset,
 		loadNav: (path: string) => Promise<WmoNav> = async (path) => decodeWmoNav(await fetchWmoNav(path)),
+		navs?: LoadCache<WmoNav>,
 	) {
-		this.navs = new LoadCache<WmoNav>('WMO room data', loadNav)
+		this.navs = navs ?? new LoadCache<WmoNav>('WMO room data', loadNav)
 	}
 
 	/**

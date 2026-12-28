@@ -130,7 +130,7 @@ const SIDES: Array<[Side, string]> = [
 const CLIMB_ANGLES = [40, 45, 49, 55, 60]
 
 /** The command of each camera view, for its shortcut text. */
-const VIEW_COMMAND: Record<CameraView, CommandId> = { orbit: 'orbitView', flying: 'flyingView', walking: 'walkingView', topDown: 'topDown' }
+const VIEW_COMMAND: Record<CameraView, CommandId> = { orbit: 'orbitView', flying: 'flyingView', walking: 'walkingView', character: 'characterView', topDown: 'topDown' }
 
 const radios = <T>(options: ReadonlyArray<readonly [string, T]>, get: () => T, set: (v: T) => void): MenuItem[] => options.map(([label, v]) => ({ kind: 'radio', label, checked: get() === v, select: () => set(v) }))
 
@@ -687,6 +687,7 @@ export function buildMenus(ctx: MenuContext): Menu[] {
 				{ kind: 'sep' },
 				// The four views (#750), each a command of its own; T still switches Orbit and Flying.
 				...ctx.cameraViews.map((v): MenuItem => ({ kind: 'radio', label: v.label, shortcut: keysOf(VIEW_COMMAND[v.id]), checked: ctx.cameraView === v.id, select: () => act.setCameraView(v.id) })),
+				{ kind: 'action', label: 'Choose Character…', run: () => (ui.dialog = 'avatar') },
 				{ kind: 'sep' },
 				{ kind: 'check', label: 'Camera Collision (stay 3 yards above the ground and off walls)', checked: prefs.cameraCollision, toggle: () => (prefs.cameraCollision = !prefs.cameraCollision) },
 				{ kind: 'check', label: 'Minimap', checked: ui.minimap, ...toggle('minimap') },

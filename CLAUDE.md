@@ -196,6 +196,11 @@ cd frontend && bun run build   # frontend only
 
 - **Engine** (`frontend/src/lib/engine/Engine.ts`) owns the renderer, scene, camera and rAF loop.
   Svelte talks to it through `engineRef.current` methods.
+- **Character View** (`lib/avatar`): Camera › Character View walks a character about the map.
+  `avatarMove.ts` is its body (speeds, steps, slopes, jumps, swimming; pure, unit-tested), `nearFaces.ts`
+  gathers the placed models' `/wow/collision` faces around it, `clips.ts` picks its animation, `pose.ts` blends
+  two of them, `figure.ts` is the stand-in without a client, and `Avatar.ts` ties them to the open map.
+  `CameraController.driveCharacter` gives it the keys and sets the camera behind it.
 - **Documents** (`lib/engine/MapDocument.ts`):
   - Each open map (tab) owns its terrain, water, objects, `History`, per-map settings (`meta`)
     and camera.

@@ -1,8 +1,9 @@
 import * as THREE from 'three'
 import { MouseLookBegin, MouseLookEnd, MouseLookRecenter } from '../wails/App'
 import { LookWarp } from './lookWarp'
-import { moveStep, walkFloor, WALK_HEIGHT, type CameraMoveScratch } from './cameraMove'
+import { moveStep, walkFloor, WALK_HEIGHT, WALK_STEP, type CameraMoveScratch } from './cameraMove'
 import { CAMERA_KEYS } from '../ui/commands'
+import { TURN_RATE, type AvatarInput } from '../avatar/avatarMove'
 
 /** Whether any of `codes` is held. */
 function held(keys: Set<string>, codes: readonly string[]): boolean {
@@ -16,8 +17,27 @@ const nativeLook = navigator.userAgent.includes('Windows')
 /** A walking character's run speed, in yards a second (the game's 7). */
 const WALK_SPEED = 7
 
+/** The Character View's boom: how far behind the character the camera starts and at most goes, and from where on it looks through its eyes, in yards. */
+const BOOM_START = 9
+const BOOM_MAX = 50
+export const BOOM_EYES = 1
+/** How far the Character View's camera looks up from under and down from over the character (radians). */
+const BOOM_LOW = -1.2
+
+/** The character the Character View drives (`avatar/Avatar.ts`), as the camera needs it. */
+export interface DrivenCharacter {
+	readonly body: { readonly x: number; readonly y: number; readonly z: number; readonly mode: string; readonly speed: number }
+	readonly eyeHeight: number
+	place(x: number, y: number, z: number): void
+	leave(): void
+	update(dt: number, input: AvatarInput, turning: number): void
+	setVisible(on: boolean): void
+	/** Where a boom from the one point toward the other must end (0 to 1) to stay before the walls and the ground. */
+	boom(from: THREE.Vector3, to: THREE.Vector3): number
+}
+
 /**
- * The camera, in one of two modes (with `walk` and `topDown` below, the Camera menu's four views,
+ * The camera, in one of two modes (with `walk`, `character` and `topDown` below, the Camera menu's five views,
  * `lib/ui/cameraView.ts`, #750).
  *
  * Flying View is first person: `target` is the camera's own position, RMB drag looks
@@ -84,6 +104,24 @@ export class CameraController {
 	 */
 	walk = false
 	private beforeWalk: { target: THREE.Vector3; yaw: number; pitch: number; distance: number; followGround: boolean } | null = null
+	/**
+	 * Camera › Character View: a character of its own on the map (`avatar`), walked with the keys as in
+	 * the game, the camera behind it. The movement keys run and turn it (or strafe while the right button
+	 * is held), the turn keys strafe, up jumps (and rises in water) and down dives. A right drag turns
+	 * it with the camera, a middle drag looks around it, the wheel moves the camera in and out, through its eyes
+	 * at the closest. The target is the point the camera looks at, so a jump of the target from outside
+	 * (Focus, the minimap, a bookmark, a tab switch) puts the character there. As a walk does, it keeps the camera it left.
+	 */
+	character = false
+	avatar: DrivenCharacter | null = null
+	/** The way the character faces, as a yaw, how far back the camera is asked to be, and how far it is. */
+	private heading = 0
+	private boomWant = BOOM_START
+	private boomNow = BOOM_START
+	private jumpPressed = false
+	private paused = false
+	private boomEnd = new THREE.Vector3()
+	private input: AvatarInput = { forward: 0, right: 0, jump: false, up: false, down: false, yaw: 0, dive: 0, fast: 1 }
 	/** Flight speed multiplier set by the wheel. */
 	private flyBoost = 1
 	/** When this returns true the arrow keys are left to the editor (object nudging). */
@@ -138,7 +176,7 @@ export class CameraController {
 		this.target.set(x, this.ground(x, z), z)
 		this.smoothTargetY = this.target.y
 		this.jumped = true
-		if (!this.followGround) {
+		if (!this.followGround && !this.character) {
 			this.pitch = Math.max(this.pitch, 0.3)
 			this.target.add(this.viewOffset(this.distance))
 		}
@@ -171,7 +209,7 @@ export class CameraController {
 	/** Switches ground following on or off without the view jumping. */
 	setFollowGround(on: boolean) {
 		// While walking the setting is for the camera the walk returns to.
-		if (this.walk) {
+		if (this.walk || this.character) {
 			if (this.beforeWalk) this.beforeWalk.followGround = on
 			return
 		}
@@ -224,7 +262,13 @@ export class CameraController {
 			const k = 0.005 * this.sensitivity
 			this.yaw -= dx * k
 			// Looking up is only useful when flying; on the ground the camera stays above the target.
-			this.pitch = THREE.MathUtils.clamp(this.pitch + dy * k * (this.invertY ? -1 : 1), this.followGround ? 0.08 : -1.45, 1.52)
+			this.pitch = THREE.MathUtils.clamp(this.pitch + dy * k * (this.invertY ? -1 : 1), this.character ? BOOM_LOW : this.followGround ? 0.08 : -1.45, 1.52)
+			// The right button steers the character with the camera, as in the game.
+			if (this.character) this.heading = this.yaw
+		} else if (this.character && !this.topDown) {
+			const k = 0.005 * this.sensitivity
+			this.yaw -= dx * k
+			this.pitch = THREE.MathUtils.clamp(this.pitch + dy * k * (this.invertY ? -1 : 1), BOOM_LOW, 1.52)
 		} else if (this.followGround || this.topDown) {
 			const s = this.distance * 0.0016
 			// Grab-the-ground: forward = camera→target, right = forward × up.
@@ -276,7 +320,11 @@ export class CameraController {
 		e.preventDefault() // also stops Ctrl+wheel from zooming the webview
 		if (this.wheelBlocked(e)) return
 		const f = Math.exp(Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 200) * 0.0012)
-		if (this.followGround || this.topDown) this.distance = THREE.MathUtils.clamp(this.distance * f, this.minDistance, this.maxDistance)
+		if (this.character && !this.topDown) {
+			// Out of the character's eyes in one notch, and into them past the closest view of it.
+			const next = this.boomWant < BOOM_EYES ? (f > 1 ? 2.5 : 0) : this.boomWant * f
+			this.boomWant = next < 1.5 && f < 1 ? 0 : THREE.MathUtils.clamp(next, 0, BOOM_MAX)
+		} else if (this.followGround || this.topDown) this.distance = THREE.MathUtils.clamp(this.distance * f, this.minDistance, this.maxDistance)
 		else this.flyBoost = THREE.MathUtils.clamp(this.flyBoost / f, 0.1, 8)
 	}
 
@@ -292,6 +340,7 @@ export class CameraController {
 		if (e.altKey) return
 		if (e.ctrlKey && !e.code.startsWith('Control') && !e.code.startsWith('Shift')) return
 		if (e.code.startsWith('Arrow') && this.arrowsBlocked()) return
+		if (this.character && CAMERA_KEYS.camUp.includes(e.code) && !e.repeat) this.jumpPressed = true
 		this.keys.add(e.code)
 	}
 
@@ -311,6 +360,11 @@ export class CameraController {
 			return
 		}
 		this.walk = false
+		this.restoreView()
+	}
+
+	/** Puts back the camera a walk or the Character View started from. */
+	private restoreView() {
 		const b = this.beforeWalk
 		this.beforeWalk = null
 		if (!b) return
@@ -320,6 +374,83 @@ export class CameraController {
 		this.distance = b.distance
 		this.followGround = b.followGround
 		this.smoothTargetY = b.target.y
+	}
+
+	/** Puts the character on the map under the camera (or takes it off, back to the camera it started from). */
+	setCharacter(on: boolean) {
+		if (on === this.character || (on && !this.avatar)) return
+		if (on) this.setWalk(false)
+		this.jumped = true
+		if (on) {
+			this.beforeWalk = { target: this.target.clone(), yaw: this.yaw, pitch: this.pitch, distance: this.distance, followGround: this.followGround }
+			// An orbit's target is on the ground; a flying camera's own spot is dropped from.
+			this.followGround = false
+			this.character = true
+			this.heading = this.yaw
+			this.pitch = 0.3
+			this.boomNow = this.boomWant = Math.max(this.boomWant, 4)
+			this.jumpPressed = false
+			return
+		}
+		this.character = false
+		this.avatar?.leave()
+		this.restoreView()
+	}
+
+	/** Stands the character on the first floor under the target, however far down: a street or a roof under a camera flying over a city. */
+	private placeCharacter(avatar: DrivenCharacter) {
+		const t = this.target
+		avatar.place(t.x, walkFloor(t, t.y + WALK_STEP, true, this, this.moveScratch.floor), t.z)
+	}
+
+	/** Drives the character and sets the camera behind it. */
+	private driveCharacter(dt: number, avatar: DrivenCharacter, fwd: number, right: number, turn: number, fast: number) {
+		if (this.jumped) {
+			this.placeCharacter(avatar)
+			this.heading = this.yaw
+			this.jumped = false
+		}
+		const steering = this.drag === 'orbit'
+		// The keys that move sideways turn it, unless the right button already does; the turn keys strafe.
+		const turning = steering ? 0 : right
+		if (turning) {
+			const by = -turning * TURN_RATE * dt
+			this.heading += by
+			// The camera comes along, unless it is looking around.
+			if (this.drag !== 'pan') this.yaw += by
+		}
+		const i = this.input
+		i.forward = fwd
+		i.right = Math.max(-1, Math.min(1, (steering ? right : 0) + turn))
+		i.jump = this.jumpPressed
+		i.up = held(this.keys, CAMERA_KEYS.camUp)
+		i.down = held(this.keys, CAMERA_KEYS.camDown)
+		i.yaw = this.heading
+		i.dive = steering || this.boomWant < BOOM_EYES ? this.pitch : 0
+		i.fast = fast
+		this.jumpPressed = false
+		avatar.update(dt, i, turning)
+		// After a look around the camera swings back behind a character that moves on.
+		if (!this.drag && avatar.body.speed > 0.3 && (fwd || right || turn)) {
+			const off = Math.atan2(Math.sin(this.heading - this.yaw), Math.cos(this.heading - this.yaw))
+			this.yaw += off * Math.min(1, dt * 3)
+		}
+
+		const b = avatar.body
+		this.target.set(b.x, b.y + avatar.eyeHeight, b.z)
+		this.settled.copy(this.target)
+		const eyes = this.boomWant < BOOM_EYES
+		if (!eyes) {
+			this.boomEnd.copy(this.target).add(this.viewOffset(this.boomWant))
+			const room = this.boomWant * avatar.boom(this.target, this.boomEnd)
+			// In at once before a wall comes between, out again gently.
+			this.boomNow = room < this.boomNow ? room : this.boomNow + (room - this.boomNow) * Math.min(1, dt * 8)
+		} else this.boomNow = 0
+		avatar.setVisible(this.boomNow > 0.8)
+		const pos = this.camera.position
+		pos.copy(this.target).add(this.viewOffset(this.boomNow))
+		const cp = Math.cos(this.pitch)
+		this.camera.lookAt(pos.x - Math.sin(this.yaw) * cp, pos.y - Math.sin(this.pitch), pos.z - Math.cos(this.yaw) * cp)
 	}
 
 	private clampTarget() {
@@ -342,6 +473,22 @@ export class CameraController {
 		if (held(k, c.camBack) || (arrows && k.has('ArrowDown'))) fwd -= 1
 		if (held(k, c.camRight) || (arrows && k.has('ArrowRight'))) right += 1
 		if (held(k, c.camLeft) || (arrows && k.has('ArrowLeft'))) right -= 1
+		if (this.character && this.avatar) {
+			// The top-down view pans over the map meanwhile; the character waits where it is.
+			if (!this.topDown) {
+				if (this.paused) {
+					this.paused = false
+					const b = this.avatar.body
+					this.target.set(b.x, b.y + this.avatar.eyeHeight, b.z)
+					this.jumped = false
+				}
+				const turn = (held(k, c.camTurnRight) ? 1 : 0) - (held(k, c.camTurnLeft) ? 1 : 0)
+				this.driveCharacter(dt, this.avatar, fwd, right, turn, fast)
+				return
+			}
+			if (this.jumped && !this.paused) this.placeCharacter(this.avatar)
+			this.paused = true
+		}
 		if (held(k, c.camTurnLeft)) this.yaw += dt * 1.6 * this.sensitivity
 		if (held(k, c.camTurnRight)) this.yaw -= dt * 1.6 * this.sensitivity
 

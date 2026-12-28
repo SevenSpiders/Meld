@@ -76,6 +76,11 @@ export function setFarCascade(frustum: THREE.Frustum | null) {
 	farCascade = frustum
 }
 
+/** Whether `frustum` is the sun's far cascade's, whose map is redrawn seldom: what walks about keeps out of it, or its shadow stays behind. */
+export function isFarCascade(frustum: THREE.Frustum): boolean {
+	return frustum === farCascade
+}
+
 /**
  * Notes what `mesh` holds after a pack: `all` instances, the first `view` of them in the camera's view.
  * Its `count` (what the scene pass draws) becomes `view`; a shadow pass draws `all`.
