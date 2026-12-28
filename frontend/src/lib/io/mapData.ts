@@ -58,6 +58,7 @@ export function toMapData(s: MapSnapshot): mapfile.MapData {
 		// The Biome Brush's biomes and biome map (#958, format 9).
 		biomes: s.biomes?.length ? s.biomes : undefined,
 		biomeMap: s.biomeMap ? bytesToBase64(s.biomeMap) : undefined,
+		colors: s.colors ? bytesToBase64(s.colors) : undefined,
 		// A region's spawn edits not in the world database yet, which only the map file can bring back.
 		spawnEdits: s.spawnEdits?.length ? s.spawnEdits : undefined,
 	}
@@ -174,6 +175,8 @@ export function fromMapData(m: mapfile.MapData): MapSnapshot {
 		// Format 9 keeps the Biome Brush's biomes and biome map (#958); a list that isn't biomes reads as none.
 		biomes: readBiomes(m.biomes),
 		biomeMap: m.biomeMap ? base64ToBytes(m.biomeMap) : null,
+		// Format 10 keeps the ground's vertex colours; empty means the map holds none of its own.
+		colors: m.colors ? base64ToBytes(m.colors) : null,
 		spawnEdits: readSpawnEdits(m.spawnEdits),
 	}
 }

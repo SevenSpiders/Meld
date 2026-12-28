@@ -1,6 +1,7 @@
 import type { MapSnapshot } from '../engine/Engine'
 import { CHUNK_CELLS, NO_TEXTURE, SLOTS, SPLAT_PER_CELL } from '../terrain/chunkPaint'
 import { SHADOW_PER_CELL, packShadowBits, unpackShadowBits } from '../terrain/bakedShadows'
+import { colorFileBytes, colorRows, colorWidth, NEUTRAL } from '../terrain/vertexColors'
 import { tileKey } from '../world/groundEffects'
 import { LIQUID_CELLS, LIQUID_RECORD_BYTES, TILE_CELLS, TILE_YARDS } from '../wow/format'
 import { shiftApplies } from '../tools/pathRecord'
@@ -9,7 +10,8 @@ import { shiftApplies } from '../tools/pathRecord'
 // adds a tile outside the square, so the terrain is made again that much bigger with the old square
 // inside it, `dx` and `dy` tiles in from the new one's north-west corner. Everything kept in the map's
 // own coordinates moves with it; the new ground is flat at `fill` yards, unpainted but for the
-// palette's first texture, with no holes, zones or shadows of its own.
+// palette's first texture, with no holes, zones, shadows or vertex
+// colours of its own.
 
 /** Copies `rows` rows of `w` items each (`per` values an item) from `src` into `dst` at item (`ox`, `oz`) of its rows of `stride` items. */
 function blit<T extends Uint8Array | Uint32Array | Float32Array>(src: T, dst: T, w: number, rows: number, per: number, ox: number, oz: number, stride: number) {
@@ -71,6 +73,17 @@ export function growSnapshot(s: MapSnapshot, dx: number, dy: number, size: numbe
 		blit(unpackShadowBits(s.shadows, S0), out, S0, S0, 1, ox * SHADOW_PER_CELL, oz * SHADOW_PER_CELL, S)
 		shadows = packShadowBits(out)
 	}
+	let colors: Uint8Array | null = null
+	if (s.colors) {
+		const w0 = colorWidth(s.size)
+		const w = colorWidth(cells)
+		colors = new Uint8Array(colorFileBytes(cells)).fill(NEUTRAL)
+		for (let r = 0; r < colorRows(s.size); r++) {
+			// A row of middles has one colour fewer: its last is unused, and would land on another cell's middle.
+			const n = w0 - (r & 1)
+			colors.set(s.colors.subarray(r * w0 * 3, (r * w0 + n) * 3), ((2 * oz + r) * w + ox) * 3)
+		}
+	}
 	// A liquid layer is placed by its chunk's index alone.
 	let liquids: Uint8Array | null = null
 	if (s.liquids) {
@@ -111,6 +124,7 @@ export function growSnapshot(s: MapSnapshot, dx: number, dy: number, size: numbe
 		liquids,
 		chunkData,
 		shadows,
+		colors,
 		legacy: undefined,
 	}
 }

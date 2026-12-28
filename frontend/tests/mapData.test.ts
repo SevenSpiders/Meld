@@ -220,6 +220,7 @@ function fullSnapshot(): MapSnapshot {
 		shadows: ramp(SIZE * SIZE * 8),
 		biomes: [newBiome('Forest', ['Tileset\\Elwynn\\ElwynnGrassBase.blp'])],
 		biomeMap: ramp(SIZE * SIZE).map((v) => v & 1),
+		colors: ramp((SIZE + 1) * (2 * SIZE + 1) * 3),
 		spawnEdits: [],
 	}
 }

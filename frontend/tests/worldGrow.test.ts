@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import type { MapSnapshot } from '../src/lib/engine/Engine'
 import { growSnapshot } from '../src/lib/io/worldGrow'
 import { mapToTiles } from '../src/lib/io/vmangosExport'
+import { NEUTRAL, colorFileBytes, colorWidth } from '../src/lib/terrain/vertexColors'
 import { NO_TEXTURE, SLOTS, SPLAT_PER_CELL } from '../src/lib/terrain/chunkPaint'
 import { LIQUID_RECORD_BYTES, TILE_CELLS, TILE_YARDS } from '../src/lib/wow/format'
 import { base64ToFloats } from '../src/lib/io/base64'
@@ -29,6 +30,11 @@ function oneTile(): MapSnapshot {
 	const shadowSide = C * 8
 	const shadows = new Uint8Array((shadowSide * shadowSide) / 8)
 	shadows[0] = 1
+	const colors = new Uint8Array(colorFileBytes(C)).fill(NEUTRAL)
+	// Corner (2, 1) red, the middle of cell (2, 1) green, and the unused end of a row of middles set.
+	colors[(2 * V + 2) * 3] = 200
+	colors[(3 * V + 2) * 3 + 1] = 210
+	colors[(V + C) * 3] = 5
 	return {
 		name: 'Isle',
 		size: C,
@@ -59,6 +65,7 @@ function oneTile(): MapSnapshot {
 		chunkData: { areaIds, chunkFlags: new Uint8Array(chunks), noEffect: new Uint8Array(C * C) },
 		chunkDataKnown: true,
 		shadows,
+		colors,
 	}
 }
 
@@ -94,6 +101,12 @@ describe("growing a map made for the client to a bigger square (#46, Map Propert
 		const bit = C * 8
 		expect((g.shadows![bit >> 3] >> (bit & 7)) & 1).toBe(1)
 		expect(g.shadows!.length).toBe((S * S) / 8)
+		const W = colorWidth(g.size)
+		expect(g.colors!.length).toBe(colorFileBytes(g.size))
+		const at = (cx: number, row: number) => (row * W + C + cx) * 3
+		expect(g.colors![at(2, 2)]).toBe(200)
+		expect(g.colors![at(2, 3) + 1]).toBe(210)
+		expect(g.colors!.filter((v) => v !== NEUTRAL).length).toBe(2)
 		// The root model and the path move a tile east; the attached model stays on its parent.
 		expect(g.objects.map((o) => [o.x, o.z])).toEqual([
 			[10 + TILE_YARDS, 20],

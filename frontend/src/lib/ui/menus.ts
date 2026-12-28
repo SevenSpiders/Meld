@@ -651,6 +651,7 @@ export function buildMenus(ctx: MenuContext): Menu[] {
 				{ kind: 'sep' },
 				{ kind: 'check', label: "Client Lighting (the zone's light, fog and water colours)", checked: prefs.clientLighting, toggle: () => (prefs.clientLighting = !prefs.clientLighting) },
 				{ kind: 'check', label: "Baked Shadows (the client's, on a region)", checked: prefs.bakedShadows, toggle: () => (prefs.bakedShadows = !prefs.bakedShadows) },
+				{ kind: 'check', label: "Vertex Colors (the ground's tints and shades, 3.3.5a)", checked: prefs.vertexColors, toggle: () => (prefs.vertexColors = !prefs.vertexColors) },
 				{ kind: 'check', label: 'Prop lights & flames', checked: prefs.propEffects, toggle: () => (prefs.propEffects = !prefs.propEffects) },
 				{ kind: 'check', label: 'Clouds', checked: prefs.clouds, toggle: () => (prefs.clouds = !prefs.clouds) },
 				{ kind: 'check', label: 'Fog', checked: prefs.fog, toggle: () => (prefs.fog = !prefs.fog) },

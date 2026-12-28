@@ -1,6 +1,7 @@
 package wow
 
 import (
+	"bytes"
 	"encoding/binary"
 	"math"
 	"testing"
@@ -169,7 +170,7 @@ func TestTilePaintReadsABuiltTile(t *testing.T) {
 			}
 		}
 	}
-	b := EncodePaint(names, slots, weights)
+	b := EncodePaint(names, slots, weights, nil)
 	head := 6
 	for _, s := range names {
 		head += 2 + len(s)
@@ -221,5 +222,38 @@ func TestEncodeLiquidsOfABuiltTile(t *testing.T) {
 	cells := depth[liquidVerts:]
 	if depth[10] != 10 || cells[0] != 1 || cells[9] != 1 || cells[1] != 0 {
 		t.Fatalf("depth %d, cells %v", depth[10], cells[:10])
+	}
+}
+
+// A tile's vertex colours come as the lattice of its cells, after its paint, and not at all from a tile
+// that has none or only neutral ones.
+func TestTileColorsReadsABuiltTile(t *testing.T) {
+	const side = adt.ChunksPerTile * adt.CellsPerChunk
+	outer := make([]float32, (side+1)*(side+1))
+	painted := adt.NeutralColors()
+	// The first middle of chunk (2, 1): the vertex after its row of nine corners.
+	copy(painted[9*3:], []byte{10, 20, 30})
+	root, err := adt.BuildTile(outer, adt.Ring{}, adt.Changes{TileX: 30, TileY: 40, Format: adt.Format{VertexColors: true}, Headers: map[int]adt.ChunkHeader{1*16 + 2: {Colors: painted}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	colors, err := TileColors(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := adt.NeutralLattice(side)
+	copy(want[(17*(side+1)+16)*3:], []byte{10, 20, 30})
+	if !bytes.Equal(colors, want) {
+		t.Fatal("the lattice is not the tile's colours")
+	}
+	if b := EncodePaint([]string{"a"}, []byte{1}, []byte{2, 3}, colors); !bytes.Equal(b[len(b)-len(colors)-3:], append([]byte{1, 2, 3}, colors...)) {
+		t.Error("the colours do not follow the weights")
+	}
+	plain, err := adt.BuildTile(outer, adt.Ring{}, adt.Changes{TileX: 30, TileY: 40})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if colors, err := TileColors(plain); err != nil || colors != nil {
+		t.Errorf("a tile without colours gave %d bytes, %v", len(colors), err)
 	}
 }

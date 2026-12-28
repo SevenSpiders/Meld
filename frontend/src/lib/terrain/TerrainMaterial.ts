@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { CASCADE_SHADOW_GLSL } from '../engine/shadowCascades'
 import { BAKED_SHADOW_LIGHT } from './bakedShadows'
+import { VERTEX_COLOR_GLSL } from './vertexColors'
 import { LIGHT_POOL } from '../world/PropEffects'
 import { LEVEL_RAMP } from '../world/spawnColors'
 import { COUNT_MAX, DENSITY_RAMP, GROUND_CROWD, LEVEL_SCALE, STRAY_BIT } from '../world/spawnGround'
@@ -101,7 +102,8 @@ ${CASCADE_SHADOW_GLSL}
 float keyShadow() {
   return cascadeShadow(0);
 }
-// The palette: one texture per layer. Each chunk names its four textures in slotTex, and each
+// The palette: one texture per layer. Each chunk names its four textures in slotTex (its first chunksSide
+// rows; the rest are the Map data overlay's, so the two take one sampler), and each
 // texel's weights for those four are in weightTex. Both are sampled nearest, so chunks keep hard edges.
 uniform sampler2DArray palette;
 uniform sampler2D slotTex;
@@ -156,11 +158,15 @@ uniform sampler2D maskTex;
 // The client's baked shadows (MCSH) of a region, 255 in shadow; bakedShadowOn 0 when there are none or they are hidden.
 uniform sampler2D bakedShadowTex;
 uniform float bakedShadowOn;
+// The ground's vertex colours (MCCV, terrain/vertexColors.ts); colorOn 0 when this ground has none,
+// colorShown 0 when the view hides them.
+uniform sampler2D colorTex;
+uniform float colorOn;
+uniform float colorShown;
 uniform float maskVisible;
 // The Map data overlay: 0 off, 1 zones, 2 impassable, 3 no tufts (see Terrain.setMapDataOverlay).
 uniform float mapDataMode;
 uniform vec3 mapDataZone;
-uniform sampler2D chunkDataTex;
 // A texel per cell of the map (Terrain.cellTex), two overlays in one sampler (#394): red the cells
 // that grow no tufts (Map data's mode 3), green a free-form area (selMode 3), set inside (#183).
 uniform sampler2D cellTex;
@@ -171,7 +177,8 @@ uniform float selTime;
 // refOpacity (0 off) over the rectangle centred on refCentre, refHalf its half width and height,
 // turned by refRot (cos, sin); refEdit is the corner handles' half size while it is being placed (0
 // for no outline). With the shadow maps the shader samples 15 textures, and WebGL2 guarantees only
-// 16 (ANGLE on Windows gives no more): an overlay past the next must share a texture, as cellTex does.
+// 16 (ANGLE on Windows gives no more): an overlay past the next must share a texture, as cellTex and
+// slotTex do.
 uniform sampler2D refTex;
 uniform float refOpacity;
 uniform vec2 refCentre;
@@ -206,6 +213,7 @@ vec3 linearOf(vec3 c) {
   return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
 }
 
+${VERTEX_COLOR_GLSL}
 // Noggit Red's scroll directions (animUVOffset): the 45-degree step's offset per texture repeat.
 const vec2 SCROLL[8] = vec2[8](vec2(0.0, 1.0), vec2(-1.0, 1.0), vec2(-1.0, 0.0), vec2(-1.0, -1.0), vec2(0.0, -1.0), vec2(1.0, -1.0), vec2(1.0, 0.0), vec2(1.0, 1.0));
 
@@ -247,7 +255,7 @@ void main() {
   vec3 pdy = dFdy(vWorldPos) / cellSize;
   // Clamped, so the far edge (and a world tile's skirt, hung from it) reads the last chunk.
   vec2 cell = clamp(floor(pp / chunkWorld), 0.0, chunksSide - 1.0);
-  vec4 ids = floor(texture2D(slotTex, (cell + 0.5) / chunksSide) * 255.0 + 0.5);
+  vec4 ids = floor(texelFetch(slotTex, ivec2(cell), 0) * 255.0 + 0.5);
   // Bilinear within the chunk, as the game filters its alpha maps. The four weights name this chunk's
   // own slots, so texels of a neighbouring chunk (other slots) are never mixed in: every tap is clamped
   // to this chunk's texels.
@@ -281,6 +289,9 @@ void main() {
     vec3 rz = textureGrad(palette, vec3(vWorldPos.xy / cellSize, rockLayer), pdx.xy, pdy.xy).rgb;
     col = mix(col, rx * w3.x + ry * w3.y + rz * w3.z, rockW);
   }
+
+  // The vertex colour, multiplied in the client's gamma space as its terrain shader does.
+  if (colorOn * colorShown > 0.5) col = linearOf(srgbOf(col) * vertexColor(pp / cellSize));
 
   // Hemisphere ambient plus the key light (sun or moon) as plain Lambert, the same as the props, so a
   // prop and the ground it stands on agree. Where the key light is shadowed only the sky light is left.
@@ -402,7 +413,7 @@ void main() {
 
   if (mapDataMode > 0.5) {
     vec2 cc = clamp(floor(vWorldPos.xz / chunkWorld), 0.0, chunksSide - 1.0);
-    vec4 cd = texture2D(chunkDataTex, (cc + 0.5) / chunksSide);
+    vec4 cd = texelFetch(slotTex, ivec2(cc.x, cc.y + chunksSide), 0);
     float stripes = step(0.5, fract((vWorldPos.x + vWorldPos.z) / (cellSize * 2.0)));
     if (mapDataMode < 1.5) {
       // Each zone in its own colour; a chunk with none is left as it is. The chunks of the zone being
@@ -567,10 +578,12 @@ export function createTerrainMaterial(palette: THREE.Texture, slots: THREE.Textu
 		maskTex: { value: null },
 		bakedShadowTex: { value: null },
 		bakedShadowOn: { value: 0 },
+		colorTex: { value: null },
+		colorOn: { value: 0 },
+		colorShown: { value: 1 },
 		maskVisible: { value: 0 },
 		mapDataMode: { value: 0 },
 		mapDataZone: { value: new THREE.Vector3() },
-		chunkDataTex: { value: null },
 		selRect: { value: new THREE.Vector4() },
 		cellTex: { value: null },
 		selMode: { value: 0 },

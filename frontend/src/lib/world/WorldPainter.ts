@@ -3,7 +3,8 @@ import { PaletteArray } from '../terrain/paletteArray'
 import { createTerrainMaterial } from '../terrain/TerrainMaterial'
 import { CELL_SIZE } from '../terrain/Terrain'
 import { CHUNK_CELLS, NO_TEXTURE } from '../terrain/chunkPaint'
-import { TILE_CHUNKS, TILE_YARDS } from '../wow/format'
+import { colorRows, colorWidth, unpackColors } from '../terrain/vertexColors'
+import { TILE_CELLS, TILE_CHUNKS, TILE_YARDS } from '../wow/format'
 import { PaletteSlots, PAINT_SIDE, sharedSlots, type TilePaintIn } from './worldPaint'
 
 /** The colour a chunk with no texture layer is drawn in, as a tile with no minimap image is (WorldStream's BARE). */
@@ -33,6 +34,7 @@ const SHARED = [
 	'climbCos',
 	'contourStep',
 	'chunkLineWorld',
+	'colorShown',
 ] as const
 
 /** A tile's paint as it is drawn: its material and the palette entries it holds. */
@@ -96,6 +98,10 @@ export class WorldPainter {
 		// The client's own paint, as it has it: no rock on the slopes, and no sea of the editor's.
 		u.cliffAuto.value = 0
 		u.waterEnabled.value = 0
+		if (p.colors) {
+			u.colorTex.value = dataTexture(unpackColors(p.colors), colorWidth(TILE_CELLS), colorRows(TILE_CELLS))
+			u.colorOn.value = 1
+		}
 		const paths = entries.map((i) => this.slots.paths[i])
 		return { material: m, entries, ready: () => paths.every((path) => this.palette.settled(path)) }
 	}
@@ -105,6 +111,7 @@ export class WorldPainter {
 		const u = t.material.uniforms
 		;(u.slotTex.value as THREE.Texture).dispose()
 		;(u.weightTex.value as THREE.Texture).dispose()
+		;(u.colorTex.value as THREE.Texture | null)?.dispose()
 		t.material.dispose()
 		for (const i of t.entries) this.slots.release(i)
 	}
@@ -119,9 +126,9 @@ export class WorldPainter {
 	}
 }
 
-/** A nearest-sampled RGBA texture of `side` squared texels, as the terrain's slot and weight textures are. */
-function dataTexture(data: Uint8Array, side: number): THREE.DataTexture {
-	const t = new THREE.DataTexture(data, side, side, THREE.RGBAFormat)
+/** A nearest-sampled RGBA texture of `width` by `height` texels (square without), as the terrain's slot and weight textures are. */
+function dataTexture(data: Uint8Array, width: number, height = width): THREE.DataTexture {
+	const t = new THREE.DataTexture(data, width, height, THREE.RGBAFormat)
 	t.magFilter = THREE.NearestFilter
 	t.minFilter = THREE.NearestFilter
 	t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping

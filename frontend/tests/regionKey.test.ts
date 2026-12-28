@@ -83,6 +83,7 @@ function region(): RegionKeyInput {
 			areaIds: pattern(new Uint32Array(chunks)),
 			chunkFlags: pattern(new Uint8Array(chunks)),
 			shadow: pattern(new Uint8Array(32)),
+			colors: pattern(new Uint8Array((size + 1) * (2 * size + 1) * 4)),
 		},
 		settings: {
 			palette: ['tileset\\a.blp', 'tileset\\b.blp'],
@@ -180,6 +181,7 @@ const exportSources: { [K in keyof ExportInput]-?: ((i: RegionKeyInput) => void)
 	holes: [(i) => (i.terrain.holes[17] ^= 1)],
 	holesAdd: [(i) => (i.settings.holesKnown = false)],
 	shadows: [(i) => (i.terrain.shadow![4] ^= 1), (i) => (i.terrain.shadow = null)],
+	colors: [(i) => (i.terrain.colors![4] ^= 1), (i) => (i.terrain.colors = null)],
 	objects: [(i) => (i.objects = [...i.objects, { ...i.objects[0], uid: 0 }]), (i) => (i.objects = [])],
 	waterEnabled: { notSent: 'only a whole map made for the client publishes it (publishVmangosMap); a region keeps its water in liquids' },
 	waterLevel: { notSent: 'only a whole map made for the client publishes it (publishVmangosMap); a region keeps its water in liquids' },

@@ -64,6 +64,7 @@ import { PaintTool } from '../tools/PaintTool'
 import { RoadTool } from '../tools/RoadTool'
 import { WaterTool, waterOpacityFactor } from '../tools/WaterTool'
 import { StampTool } from '../tools/StampTool'
+import { hasVertexColors } from '../io/folderGaps'
 import { pickLayer, pickModel, pickSpawn } from '../tools/PipetteTool'
 import { TerrainStroke, brushCenter, type Rect } from '../tools/brush'
 import { editWholeMask, modifyMask } from '../tools/maskWand'
@@ -85,6 +86,7 @@ import { areaVertexWeights, erodePatch, type ErodeSettings } from '../terrain/er
 import { fadeFromEdge, shapePatch, smoothPatch, type SmoothAreaSettings } from '../terrain/smoothArea'
 import { modelCasters } from '../world/shadowCasters'
 import { SHADOW_PER_CELL, packShadowBits, shadowBaker } from '../terrain/bakedShadows'
+import { colorFileBytes, packColors, unpackColors } from '../terrain/vertexColors'
 import { PlaceTool, tiltDeg } from '../tools/PlaceTool'
 import { SelectTool } from '../tools/SelectTool'
 import { addedCommand, groupTransformCommand, transformCommand } from '../world/objectCommands'
@@ -189,7 +191,7 @@ import { SpawnLinks } from '../world/SpawnLinks'
 import type { SpawnChange } from '../world/formations'
 import { poolMates } from '../world/pools'
 import { selectSpawn, spawnsAdd, type SpawnFields } from '../world/spawnEdits'
-import { AreaTriggers, CheckSpawnIDs, CheckWorldData, Factions, MapEntries, RegionEdges, RegionHorizon, RegionInner, RegionShadows } from '../wails/App'
+import { AreaTriggers, CheckSpawnIDs, CheckWorldData, Factions, MapEntries, RegionColors, RegionEdges, RegionHorizon, RegionInner, RegionShadows } from '../wails/App'
 import { base64ToBytes } from '../io/base64'
 import { regionKey as regionKeyOf } from '../io/regionKey'
 import { clampUiScale } from '../ui/uiScale'
@@ -384,6 +386,8 @@ export interface MapSnapshot {
 	chunkDataKnown: boolean
 	/** The baked shadows' bits (format 6, terrain/bakedShadows.ts); null when the map has none of its own. */
 	shadows: Uint8Array | null
+	/** The ground's vertex colours, three bytes each (format 10, terrain/vertexColors.ts); absent or null when the map has none of its own. */
+	colors?: Uint8Array | null
 	/** The map's own biomes (format 9, the Biome Brush, #958); absent or empty for none. */
 	biomes?: Biome[]
 	/** A region's spawn edits that were not in the world database when it was saved; absent for none. */
@@ -1877,6 +1881,7 @@ export class Engine {
 		this.water.gate(gate)
 		m.mark(SECTION['Ground effects'])
 		this.updateBakedShadows()
+		this.updateColors()
 		const sel = editor.selectedSpawn
 		this.paths.update(this.doc.spawnLayer, sel ? this.spawnKeyOf(sel) : null, editor.selectedWaypoint, this.prefs.showAllPaths)
 		this.links.update(this.doc.spawnLayer, sel, this.prefs.showPools)
@@ -3740,6 +3745,8 @@ export class Engine {
 			holesAdd: !this.doc.holesKnown,
 			// A map that has none of its own keeps the client's.
 			shadows: t.shadow ?? undefined,
+			// Only a 3.3.5a client has them; the Go side leaves them out for any other.
+			colors: t.colors ?? undefined,
 			objects,
 			waterEnabled: editor.waterEnabled,
 			waterLevel: editor.waterLevel,
@@ -3860,7 +3867,7 @@ export class Engine {
 		const d = this.doc
 		const t = d.terrain
 		return regionKeyOf({
-			terrain: { heights: t.heights, weights: t.weights, chunkSlots: t.chunkSlots, holes: t.holes, noEffect: t.noEffect, areaIds: t.areaIds, chunkFlags: t.chunkFlags, shadow: t.shadow },
+			terrain: { heights: t.heights, weights: t.weights, chunkSlots: t.chunkSlots, holes: t.holes, noEffect: t.noEffect, areaIds: t.areaIds, chunkFlags: t.chunkFlags, shadow: t.shadow, colors: t.colors },
 			settings: {
 				palette: editor.palette,
 				textureEffects: editor.textureEffects,
@@ -4123,6 +4130,7 @@ export class Engine {
 			chunkData: { areaIds: t.areaIds, chunkFlags: t.chunkFlags, noEffect: t.noEffect },
 			chunkDataKnown: d.chunkDataKnown,
 			shadows: t.shadow ? packShadowBits(t.shadow) : null,
+			colors: t.colors ? packColors(t.colors) : null,
 			biomes: (d === this.doc ? editor.mapBiomes : d.meta.biomes).map(copyBiome),
 			biomeMap: t.biomeMap.some((v) => v !== NO_BIOME) ? t.biomeMap : null,
 			// Those of its file not merged yet (the server's spawns were never read) stay in it.
@@ -4205,6 +4213,11 @@ export class Engine {
 			t.setBakedShadows(m.shadows, t.shadowSide)
 			// The map's own: the client's are not read over them.
 			t.bakedRequested = true
+		}
+		if (m.colors) {
+			if (m.colors.length !== colorFileBytes(m.size)) throw new Error('vertex colour data size mismatch')
+			t.setColors(unpackColors(m.colors))
+			t.colorState = 'ready'
 		}
 		t.markAllDirty()
 		const region: RegionRef | null = m.region ? { ...m.region, uids: new Map() } : null
@@ -5516,6 +5529,37 @@ export class Engine {
 				if (s?.bits && !t.shadow) t.setBakedShadows(base64ToBytes(s.bits), s.side)
 			})
 			.catch((err) => console.warn('baked shadows not read', err))
+	}
+
+	/**
+	 * Lighting › Vertex Colors shows or hides the ground's vertex colours (MCCV); a 1.12
+	 * client has none. A region whose map holds none of its own reads the client's once
+	 * per terrain, before any can be painted (`colorState`), and they become the map's.
+	 */
+	private updateColors() {
+		const t = this.terrain
+		t.showColors(hasVertexColors(wow.build) && this.prefs.vertexColors)
+		if (t.colorState !== 'none') return
+		const doc = this.doc
+		const region = doc.meta.region
+		if (!region || region.wmoOnly) {
+			t.colorState = 'ready'
+			return
+		}
+		if (!wow.loaded) return
+		t.colorState = 'reading'
+		RegionColors(region.mapName, region.x, region.y, region.size)
+			.then((r) => {
+				if (!this.documents.includes(doc) || t.colorState !== 'reading') return
+				if (r.colors) t.setColors(unpackColors(base64ToBytes(r.colors)))
+				t.colorState = 'ready'
+				// They are what the client holds: a region just opened from it stays as unedited as it was.
+				if (r.colors && doc === this.doc && doc.compiled.key !== null && doc.compiled.changes === doc.history.changes) doc.compiled.key = this.regionKey()
+			})
+			.catch((err) => {
+				if (t.colorState === 'reading') t.colorState = 'failed'
+				console.warn('vertex colours not read', err)
+			})
 	}
 
 	/** The selected area as shadow texels (inclusive), or the whole map. */

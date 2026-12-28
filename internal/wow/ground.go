@@ -197,13 +197,14 @@ func TilePaint(root []byte, bigAlpha bool) (names []string, slots, weights []byt
 }
 
 // EncodePaint is the /wow/groundpaint reply: "PANT", a uint16 count of names, each name as a uint16
-// length and its bytes, then the chunks' slots, then the weights (little-endian).
-func EncodePaint(names []string, slots, weights []byte) []byte {
+// length and its bytes, then the chunks' slots, then the weights (little-endian), then the tile's
+// vertex colours when it has any (TileColors).
+func EncodePaint(names []string, slots, weights, colors []byte) []byte {
 	n := 6
 	for _, s := range names {
 		n += 2 + len(s)
 	}
-	out := make([]byte, n, n+len(slots)+len(weights))
+	out := make([]byte, n, n+len(slots)+len(weights)+len(colors))
 	copy(out, "PANT")
 	binary.LittleEndian.PutUint16(out[4:], uint16(len(names)))
 	at := 6
@@ -212,7 +213,24 @@ func EncodePaint(names []string, slots, weights []byte) []byte {
 		at += 2 + copy(out[at+2:], s)
 	}
 	out = append(out, slots...)
-	return append(out, weights...)
+	out = append(out, weights...)
+	return append(out, colors...)
+}
+
+// TileColors is a tile's vertex colours as the editor's lattice of its cells (adt.ColorLattice, red,
+// green and blue a vertex), or nil for a tile that shows none.
+func TileColors(root []byte) ([]byte, error) {
+	chunks, err := adt.ParseColors(root)
+	if err != nil {
+		return nil, err
+	}
+	const cells = adt.ChunksPerTile * adt.CellsPerChunk
+	lattice := adt.NeutralLattice(cells)
+	adt.LayColors(lattice, cells, chunks, 0, 0)
+	if adt.IsNeutral(lattice) {
+		return nil, nil
+	}
+	return lattice, nil
 }
 
 // GroundPaint is tile (x, y)'s texture layers as EncodePaint writes them, read through Meld's patch as
@@ -227,16 +245,23 @@ func (c *Client) GroundPaint(mapName string, x, y int) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		// The WDT says whether the alpha maps are 8-bit; a map with tiles has one.
-		bigAlpha := false
+		// The WDT says whether the alpha maps are 8-bit, and whether the client draws the tiles' vertex
+		// colours; a map with tiles has one.
+		bigAlpha, colored := false, false
 		if wdt, err := c.read(fmt.Sprintf(`World\Maps\%s\%s.wdt`, mapName, mapName)); err == nil {
-			bigAlpha = adt.ReadBigAlpha(wdt)
+			bigAlpha, colored = adt.ReadBigAlpha(wdt), adt.ReadVertexColors(wdt)
 		}
 		names, slots, weights, err := TilePaint(raw, bigAlpha)
 		if err != nil {
 			return nil, fmt.Errorf("tile %d_%d: %w", x, y, err)
 		}
-		return EncodePaint(names, slots, weights), nil
+		var colors []byte
+		if colored {
+			if colors, err = TileColors(raw); err != nil {
+				return nil, fmt.Errorf("tile %d_%d: %w", x, y, err)
+			}
+		}
+		return EncodePaint(names, slots, weights, colors), nil
 	})
 }
 

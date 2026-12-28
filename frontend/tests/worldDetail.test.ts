@@ -55,7 +55,7 @@ test("worldCellDetail shares the cell's texels among its chunk's slots", () => {
 			const i = ((19 * 4 + v) * PAINT_SIDE + 27 * 4 + u) * 4
 			weights[i + (v < 2 ? 0 : 1)] = 255
 		}
-	t.paint = { names: ['dirt.blp', 'grass.blp'], slots, weights }
+	t.paint = { names: ['dirt.blp', 'grass.blp'], slots, weights, colors: null }
 	assert.deepEqual(worldCellDetail(t, ...at(27, 19)).textures, [
 		{ path: 'grass.blp', weight: 0.5 },
 		{ path: 'dirt.blp', weight: 0.5 },

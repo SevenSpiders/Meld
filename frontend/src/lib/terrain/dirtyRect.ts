@@ -44,16 +44,16 @@ export class DirtyRegion {
 }
 
 /**
- * The part of a `res` texels square texture that an inclusive `rect` asks to upload: the rect clipped
+ * The part of a texture `res` texels wide and `rows` high (square without) that an inclusive `rect` asks to upload: the rect clipped
  * to the texture, null when nothing of it is inside, or 'whole' when it covers more than half of the
  * texture, since a sub-rect that large costs about as much as all of it.
  */
-export function uploadRect(rect: DirtyRect, res: number): DirtyRect | null | 'whole' {
+export function uploadRect(rect: DirtyRect, res: number, rows = res): DirtyRect | null | 'whole' {
 	const x0 = Math.max(0, rect.x0)
 	const z0 = Math.max(0, rect.z0)
 	const x1 = Math.min(res - 1, rect.x1)
-	const z1 = Math.min(res - 1, rect.z1)
+	const z1 = Math.min(rows - 1, rect.z1)
 	if (x1 < x0 || z1 < z0) return null
-	if ((x1 - x0 + 1) * (z1 - z0 + 1) * 2 > res * res) return 'whole'
+	if ((x1 - x0 + 1) * (z1 - z0 + 1) * 2 > res * rows) return 'whole'
 	return { x0, z0, x1, z1 }
 }

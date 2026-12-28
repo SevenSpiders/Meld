@@ -15,6 +15,12 @@ export function folderGaps(clientPath: string, serverPath: string, dontAsk: bool
 export const WOTLK_BUILD = 12340
 
 /**
+ * Whether the client of `build` draws vertex colours on the ground (terrain/vertexColors.ts): only 3.3.5a
+ * does. With no client open (0) they are offered too, for a map that has them.
+ */
+export const hasVertexColors = (build: number) => build === 0 || build === WOTLK_BUILD
+
+/**
  * The server the start dialog asks for with the client of `build`: AzerothCore for a 3.3.5a client, whose
  * maps Meld compiles for that core (#1094), VMaNGOS for any other.
  */

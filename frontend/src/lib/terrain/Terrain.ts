@@ -13,6 +13,7 @@ import { holeTriangle, triangleIsHole, writeCellIndex } from './holes'
 import { DirtyRegion, uploadRect, type DirtyRect } from './dirtyRect'
 import { CHUNK_IMPASSABLE, areaColor } from './chunkFlags'
 import { SHADOW_PER_CELL, unpackShadowBits } from './bakedShadows'
+import { colorRows, colorWidth, neutralColors } from './vertexColors'
 import { TILE_YARDS, TILE_CELLS } from '../wow/format'
 
 export type { DirtyRect } from './dirtyRect'
@@ -74,13 +75,14 @@ export class Terrain {
 	/** Counts the edits of `noEffect`, `areaIds` and `chunkFlags`, so their overlay knows when to redraw. */
 	chunkDataVersion = 0
 	/**
-	 * The Map data tool's overlay, made on first use: a texel per chunk (its zone's colour, and the
-	 * impassable flag in alpha) and a texel per cell (the no-effect cells, in `cellTex`'s red). `update`
-	 * rewrites and uploads only the chunks and cells `touchChunkData` marked (#530). `chunkDataSrc` and
-	 * `cellSrc` are never-bound views of the same arrays, for the sub-rect uploads (see uploadRect).
+	 * Whether the Map data tool's overlay was ever shown, which from then on is kept up to date: a texel per
+	 * chunk (its zone's colour, and the impassable flag in alpha), in the rows of `slotTex` below the slots,
+	 * and a texel per cell (the no-effect cells, in `cellTex`'s red). `update` rewrites and uploads only the
+	 * chunks and cells `touchChunkData` marked (#530). `slotSrc` and `cellSrc` are never-bound views of the
+	 * same arrays, for the sub-rect uploads (see uploadRect).
 	 */
-	private chunkDataTex: THREE.DataTexture | null = null
-	private chunkDataSrc: THREE.DataTexture | null = null
+	private chunkDataShown = false
+	private slotSrc: THREE.DataTexture
 	/**
 	 * A texel per cell, made on first use, shared so the shader spends one sampler on all (#394): red
 	 * is `noEffect` for the Map data overlay, green the selected area's shape (`setAreaShape`), blue and
@@ -100,6 +102,7 @@ export class Terrain {
 	/** SLOTS palette indices per paint chunk (NO_TEXTURE for an empty slot). */
 	readonly chunkSlots: Uint8Array
 	readonly weightTex: THREE.DataTexture
+	/** `chunkSlots`, a texel a chunk, and in as many rows below it the Map data overlay's (`chunkDataShown`): one texture, so the shader spends one sampler on both. */
 	readonly slotTex: THREE.DataTexture
 	/** The map's texture palette, bound to the shader. */
 	readonly palette: PaletteArray
@@ -118,6 +121,26 @@ export class Terrain {
 	readonly shadowSide: number
 	/** Whether the Engine has asked the client for this terrain's baked shadows (once per terrain). */
 	bakedRequested = false
+	/**
+	 * The ground's vertex colours (MCCV) as terrain/vertexColors.ts lays them, four bytes a colour; null
+	 * while the map has none of its own, which draws as all neutral (a region then keeps the client's).
+	 * Read from a region of a 3.3.5a client or the map file, painted with the Vertex Colors tool, saved in
+	 * the map file and sent on export. Write it through `ensureColors` and report what changed with
+	 * `touchColors`.
+	 */
+	colors: Uint8Array | null = null
+	/**
+	 * Where the client's vertex colours of a region stand: not asked for, on their way, here (or not
+	 * wanted: a map of its own, or one whose file holds them), or not read. Painting waits for them, since
+	 * the export would otherwise write neutral ones over the client's.
+	 */
+	colorState: 'none' | 'reading' | 'ready' | 'failed' = 'none'
+	/** Bumped by every change of the vertex colours. */
+	colorVersion = 0
+	/** The colours' texture, a texel a colour, and its CPU-side view for the sub-rect uploads (see uploadRect); null without. */
+	private colorTex: THREE.DataTexture | null = null
+	private colorSrc: THREE.DataTexture | null = null
+	private colorDirty = new DirtyRegion()
 	/**
 	 * How far each cell's middle (its MCVT inner height) lies above its four corners' mean in the
 	 * client's tile, a float a cell, `size` a row; null for a map of its own or until read. The grid
@@ -180,13 +203,15 @@ export class Terrain {
 		this.areaIds = new Uint32Array(this.paintChunksPerSide * this.paintChunksPerSide)
 		this.chunkFlags = new Uint8Array(this.paintChunksPerSide * this.paintChunksPerSide)
 		this.weights = new Uint8Array(this.splatRes * this.splatRes * SLOTS)
-		this.chunkSlots = new Uint8Array(this.paintChunksPerSide * this.paintChunksPerSide * SLOTS).fill(NO_TEXTURE)
+		const chunkTexels = new Uint8Array(this.paintChunksPerSide * this.paintChunksPerSide * SLOTS * 2)
+		this.chunkSlots = chunkTexels.subarray(0, chunkTexels.length / 2).fill(NO_TEXTURE)
 		// Every texel starts as palette entry 0, the first ground texture.
 		for (let i = 0; i < this.weights.length; i += SLOTS) this.weights[i] = 255
 		for (let c = 0; c < this.paintChunksPerSide * this.paintChunksPerSide; c++) this.chunkSlots[c * SLOTS] = 0
 
 		this.weightTex = this.makeDataTexture(this.weights, this.splatRes, this.splatRes)
-		this.slotTex = this.makeDataTexture(this.chunkSlots, this.paintChunksPerSide, this.paintChunksPerSide)
+		this.slotTex = this.makeDataTexture(chunkTexels, this.paintChunksPerSide, this.paintChunksPerSide * 2)
+		this.slotSrc = new THREE.DataTexture(chunkTexels, this.paintChunksPerSide, this.paintChunksPerSide * 2, THREE.RGBAFormat)
 		this.palette = new PaletteArray((t) => (this.material.uniforms.palette.value = t))
 		this.mask = new Uint8Array(this.splatRes * this.splatRes)
 		this.maskTex = new THREE.DataTexture(this.mask, this.splatRes, this.splatRes, THREE.RedFormat, THREE.UnsignedByteType)
@@ -460,10 +485,10 @@ export class Terrain {
 	/**
 	 * Uploads what `region` says changed in `dst`: its rect from `src`, a never-bound view of the same
 	 * array, when the renderer is there and the rect is small enough, else the whole texture. `res` is
-	 * the texture's side.
+	 * the texture's width and `rows` its height, the same without.
 	 */
-	private uploadRegion(renderer: THREE.WebGLRenderer | undefined, region: DirtyRegion, src: THREE.DataTexture, dst: THREE.DataTexture, res = this.splatRes) {
-		const r = renderer && region.rect ? uploadRect(region.rect, res) : 'whole'
+	private uploadRegion(renderer: THREE.WebGLRenderer | undefined, region: DirtyRegion, src: THREE.DataTexture, dst: THREE.DataTexture, res = this.splatRes, rows = res) {
+		const r = renderer && region.rect ? uploadRect(region.rect, res, rows) : 'whole'
 		if (r === null) return
 		if (r === 'whole') {
 			dst.needsUpdate = true
@@ -506,14 +531,20 @@ export class Terrain {
 			this.uploadRegion(renderer, this.heightTexDirty, this.heightSrc!, this.heightTex!, this.verts)
 			this.heightTexDirty.clear()
 		}
+		if (this.colorTex && this.colorDirty.dirty) {
+			this.uploadRegion(renderer, this.colorDirty, this.colorSrc!, this.colorTex, colorWidth(this.size), colorRows(this.size))
+			this.colorDirty.clear()
+		}
 		if (this.maskDirty.dirty) {
 			this.uploadRegion(renderer, this.maskDirty, this.maskSrc, this.maskTex)
 			this.maskDirty.clear()
 		}
-		if (this.chunkDataTex && this.chunkDataDirty.dirty) {
+		if (this.chunkDataShown && this.chunkDataDirty.dirty) {
 			const side = this.paintChunksPerSide
 			const r = this.chunkDataDirty.rect
-			const px = this.chunkDataTex.image.data as Uint8Array
+			// The rows below the slots, a texel (four bytes) a chunk as they are.
+			const px = this.slotTex.image.data as Uint8Array
+			const below = side * side
 			const x0 = r ? Math.max(0, r.x0) : 0
 			const z0 = r ? Math.max(0, r.z0) : 0
 			const x1 = r ? Math.min(side - 1, r.x1) : side - 1
@@ -521,14 +552,16 @@ export class Terrain {
 			for (let cz = z0; cz <= z1; cz++) {
 				for (let cx = x0; cx <= x1; cx++) {
 					const c = cz * side + cx
-					areaColor(this.areaIds[c], px, c * 4)
-					px[c * 4 + 3] = this.chunkFlags[c] & CHUNK_IMPASSABLE ? 255 : 0
+					areaColor(this.areaIds[c], px, (below + c) * 4)
+					px[(below + c) * 4 + 3] = this.chunkFlags[c] & CHUNK_IMPASSABLE ? 255 : 0
 				}
 			}
-			this.uploadRegion(renderer, this.chunkDataDirty, this.chunkDataSrc!, this.chunkDataTex, side)
+			this.chunkDataDirty.clear()
+			this.chunkDataDirty.mark({ x0, z0: z0 + side, x1, z1: z1 + side })
+			this.uploadRegion(renderer, this.chunkDataDirty, this.slotSrc, this.slotTex, side, side * 2)
 			this.chunkDataDirty.clear()
 		}
-		if (this.chunkDataTex && this.cellDataDirty.dirty) {
+		if (this.chunkDataShown && this.cellDataDirty.dirty) {
 			const n = this.size
 			const r = this.cellDataDirty.rect
 			const tex = this.cellTexture()
@@ -566,7 +599,7 @@ export class Terrain {
 			growRect(this.sessionCells, 0, 0, this.size - 1, this.size - 1)
 		} else growRect(cells ? this.sessionCells : this.sessionChunks, rect.x0, rect.z0, rect.x1, rect.z1)
 		// Before the overlay is first shown there is nothing to redraw: making it draws all of it.
-		if (!this.chunkDataTex) return
+		if (!this.chunkDataShown) return
 		if (!rect) {
 			this.chunkDataDirty.mark()
 			this.cellDataDirty.mark()
@@ -592,19 +625,14 @@ export class Terrain {
 
 	/**
 	 * Shows the Map data overlay: 0 off, 1 the chunks' zones, 2 the impassable chunks, 3 the cells that
-	 * grow no tufts. Its textures are made the first time it is shown. Cheap to call every frame.
+	 * grow no tufts. The chunks' colours are filled in the first time it is shown. Cheap to call every frame.
 	 */
 	setMapDataOverlay(mode: number) {
 		const u = this.material.uniforms
 		if (u.mapDataMode.value === mode) return
 		u.mapDataMode.value = mode
-		if (!mode || this.chunkDataTex) return
-		const side = this.paintChunksPerSide
-		this.chunkDataTex = new THREE.DataTexture(new Uint8Array(side * side * 4), side, side, THREE.RGBAFormat)
-		this.chunkDataTex.magFilter = this.chunkDataTex.minFilter = THREE.NearestFilter
-		this.chunkDataTex.generateMipmaps = false
-		u.chunkDataTex.value = this.chunkDataTex
-		this.chunkDataSrc = new THREE.DataTexture(this.chunkDataTex.image.data, side, side, THREE.RGBAFormat)
+		if (!mode || this.chunkDataShown) return
+		this.chunkDataShown = true
 		this.chunkDataDirty.mark()
 		this.cellDataDirty.mark()
 	}
@@ -889,6 +917,66 @@ export class Terrain {
 		return takeRect(this.sessionShadow, out)
 	}
 
+	/** Sets the vertex colours to `colors` (the terrain's lattice, kept), or none. */
+	setColors(colors: Uint8Array | null) {
+		if (this.disposed) return
+		const w = colorWidth(this.size)
+		const h = colorRows(this.size)
+		if (colors && colors.length !== w * h * 4) throw new Error(`vertex colours are ${colors.length} bytes, want ${w * h * 4}`)
+		this.colorTex?.dispose()
+		this.colorSrc?.dispose()
+		this.colorTex = this.colorSrc = null
+		this.colorDirty.clear()
+		this.colors = colors
+		if (colors) {
+			const make = () => {
+				const t = new THREE.DataTexture(colors, w, h, THREE.RGBAFormat, THREE.UnsignedByteType)
+				t.magFilter = t.minFilter = THREE.NearestFilter
+				t.generateMipmaps = false
+				return t
+			}
+			this.colorTex = make()
+			this.colorTex.needsUpdate = true
+			this.colorSrc = make()
+			// The first upload is of all of it, so nothing marked before it narrows that.
+			this.colorDirty.mark()
+		}
+		this.material.uniforms.colorTex.value = this.colorTex
+		this.material.uniforms.colorOn.value = colors ? 1 : 0
+		this.colorVersion++
+	}
+
+	/** The vertex colours to write into, made all neutral first when the map has none. */
+	ensureColors(): Uint8Array {
+		if (!this.colors) this.setColors(neutralColors(this.size))
+		return this.colors!
+	}
+
+	/** Uploads the vertex colours of a rect of the lattice (inclusive columns and rows) at the next `update`, after they were written, and keeps it for a shared session (`takeSessionColors`). */
+	touchColors(r: DirtyRect) {
+		growRect(this.sessionColors, r.x0, r.z0, r.x1, r.z1)
+		this.colorDirty.mark(r)
+		this.colorVersion++
+	}
+
+	/** The rect of the vertex colours touched (`touchColors`) since a shared session last took it (lib/session/colors.ts). Empty when x0 > x1. */
+	private sessionColors = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity }
+
+	/** Copies into `out` the rect of vertex colours touched since the last call and starts a new one; false when none was. */
+	takeSessionColors(out: DirtyRect): boolean {
+		return takeRect(this.sessionColors, out)
+	}
+
+	/** Draws the ground in its vertex colours or not, and the streamed tiles around it in theirs (WorldPainter). Cheap to call every frame. */
+	showColors(on: boolean) {
+		this.material.uniforms.colorShown.value = on ? 1 : 0
+	}
+
+	/** Whether the vertex at column `x` and row `row` of the vertex colours touches no present tile (`vertexOff`, `tileOff`), so it is never painted. */
+	colorOff(x: number, row: number): boolean {
+		return row & 1 ? this.tileOff(x, row >> 1) : this.vertexOff(x, row >> 1)
+	}
+
 	/**
 	 * Drapes the reference image (terrain/referenceImage.ts) over the ground: `tex` at `opacity` (0 or
 	 * no texture hides it) over `place`, with corner handles `edit` world units across while it is
@@ -917,6 +1005,8 @@ export class Terrain {
 		this.disposed = true
 		for (const c of this.chunks) c.geometry.dispose()
 		this.bakedTex?.dispose()
+		this.colorTex?.dispose()
+		this.colorSrc?.dispose()
 		this.material.dispose()
 		this.weightTex.dispose()
 		this.slotTex.dispose()
@@ -926,8 +1016,7 @@ export class Terrain {
 		this.maskSrc.dispose()
 		this.heightTex?.dispose()
 		this.heightSrc?.dispose()
-		this.chunkDataTex?.dispose()
-		this.chunkDataSrc?.dispose()
+		this.slotSrc.dispose()
 		this.cellTex?.dispose()
 		this.cellSrc?.dispose()
 	}

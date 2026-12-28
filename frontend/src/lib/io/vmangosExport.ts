@@ -3,6 +3,7 @@ import { liquidsToAdt, type AdtLiquid, type LiquidMap } from '../water/liquids'
 import { chunkNoEffect } from '../world/groundEffects'
 import { CHUNK_IMPASSABLE } from '../terrain/chunkFlags'
 import { SHADOW_PER_CELL, chunkShadowBits } from '../terrain/bakedShadows'
+import { chunkColors } from '../terrain/vertexColors'
 import { bytesToBase64, floatsToBase64 } from './base64'
 import { TILE_CELLS, TILE_CHUNKS, TILE_VERTS } from '../wow/format'
 
@@ -82,6 +83,11 @@ export interface ExportInput {
 	 * sent in the chunk headers, with or without `headers`. Without, the tiles keep their own.
 	 */
 	shadows?: Uint8Array
+	/**
+	 * The ground's vertex colours (terrain/vertexColors.ts, the terrain's lattice); sent in the chunk headers
+	 * as the shadows are. Without, the tiles keep their own.
+	 */
+	colors?: Uint8Array
 	objects: readonly ExportObject[]
 	/** Whether the map has water, and the level it's at in yards. */
 	waterEnabled: boolean
@@ -120,6 +126,8 @@ export interface HeaderOut {
 	holesAdd?: boolean
 	/** The chunk's baked shadow map in the client's form (512 bytes, base64); replaces the tile's own. */
 	shadow?: string
+	/** The chunk's vertex colours in the client's vertex order (435 bytes, base64); replaces the tile's own. */
+	colors?: string
 }
 
 export interface ObjectOut {
@@ -258,9 +266,9 @@ export function mapToTiles(input: ExportInput, layout?: TileLayout): ExportOut {
 			const liquids = input.liquids ? liquidsToAdt(input.liquids, tx * CHUNKS_PER_TILE, ty * CHUNKS_PER_TILE, CHUNKS_PER_TILE) : []
 			const tile: TileOut = { X: gx0 + tx, Y: gy0 + ty, Outer: floatsToBase64(outer), Paint: paint, Objects: objectsOf(tx, ty), Liquids: liquids }
 			const h = input.headers
-			// Holes and baked shadows travel in the headers too, so a map without chunk data of its own
-			// still sends them, with area ID 0 and no impassable flag or no-tuft rows, which keep the tile's (#644).
-			if (h || input.holes || input.shadows) {
+			// Holes, baked shadows and vertex colours travel in the headers too, so a map without chunk data of its
+			// own still sends them, with area ID 0 and no impassable flag or no-tuft rows, which keep the tile's (#644).
+			if (h || input.holes || input.shadows || input.colors) {
 				tile.Headers = []
 				for (let cy = 0; cy < CHUNKS_PER_TILE; cy++) {
 					for (let cx = 0; cx < CHUNKS_PER_TILE; cx++) {
@@ -286,6 +294,7 @@ export function mapToTiles(input: ExportInput, layout?: TileLayout): ExportOut {
 							} else header.holes = holes ?? new Array<number>(CHUNK_CELLS).fill(0)
 						}
 						if (input.shadows) header.shadow = bytesToBase64(chunkShadowBits(input.shadows, input.size * SHADOW_PER_CELL, gx, gz))
+						if (input.colors) header.colors = bytesToBase64(chunkColors(input.colors, input.size, gx, gz))
 						tile.Headers.push(header)
 					}
 				}

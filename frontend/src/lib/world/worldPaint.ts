@@ -1,5 +1,6 @@
 import { MAX_PALETTE, NO_TEXTURE, SLOTS } from '../terrain/chunkPaint'
-import { TILE_CHUNKS, TILE_YARDS } from '../wow/format'
+import { TILE_CELLS, TILE_CHUNKS, TILE_YARDS } from '../wow/format'
+import { colorFileBytes } from '../terrain/vertexColors'
 
 // The world view's near ground in the client's own texture layers (#15): what /wow/groundpaint sends
 // for a tile, and the palette the painted tiles share. No rendering here (world/WorldPainter.ts draws).
@@ -24,9 +25,11 @@ export interface TilePaintIn {
 	slots: Uint8Array
 	/** SLOTS weights a texel, PAINT_SIDE squared, each texel summing to 255. */
 	weights: Uint8Array
+	/** The tile's vertex colours, three bytes each as terrain/vertexColors.ts lays them; null when it shows none. */
+	colors: Uint8Array | null
 }
 
-/** Reads a /wow/groundpaint reply: "PANT", the names (a uint16 count, each a uint16 length and its bytes), the slots, the weights. */
+/** Reads a /wow/groundpaint reply: "PANT", the names (a uint16 count, each a uint16 length and its bytes), the slots, the weights, and the vertex colours of a tile that shows any. */
 export function parsePaint(buf: ArrayBuffer): TilePaintIn {
 	const bytes = new Uint8Array(buf)
 	const dv = new DataView(buf)
@@ -45,8 +48,10 @@ export function parsePaint(buf: ArrayBuffer): TilePaintIn {
 		at += n
 	}
 	const slotBytes = TILE_CHUNKS * TILE_CHUNKS * SLOTS
-	if (buf.byteLength !== at + slotBytes + PAINT_SIDE * PAINT_SIDE * SLOTS) throw bad()
-	return { names, slots: bytes.subarray(at, at + slotBytes), weights: bytes.subarray(at + slotBytes) }
+	const colorsAt = at + slotBytes + PAINT_SIDE * PAINT_SIDE * SLOTS
+	const colorBytes = buf.byteLength - colorsAt
+	if (colorBytes !== 0 && colorBytes !== colorFileBytes(TILE_CELLS)) throw bad()
+	return { names, slots: bytes.subarray(at, at + slotBytes), weights: bytes.subarray(at + slotBytes, colorsAt), colors: colorBytes ? bytes.subarray(colorsAt) : null }
 }
 
 /**

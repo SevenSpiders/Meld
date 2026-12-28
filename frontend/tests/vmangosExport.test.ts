@@ -3,7 +3,8 @@ import { test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { NO_TEXTURE, SLOTS, SPLAT_PER_CELL } from '../src/lib/terrain/chunkPaint.ts'
 import { mapToTiles, TILE_CELLS, type ExportInput } from '../src/lib/io/vmangosExport.ts'
-import { base64ToFloats } from '../src/lib/io/base64.ts'
+import { base64ToBytes, base64ToFloats } from '../src/lib/io/base64.ts'
+import { colorWidth, neutralColors } from '../src/lib/terrain/vertexColors.ts'
 
 const CELL = 1600 / 3 / 128
 
@@ -116,4 +117,17 @@ test("a texture with no effect chosen by the map is marked to keep each client c
 	// Chosen for the chunk: nothing to keep, so no flags at all.
 	assert.equal(paint[1].OwnEffects, undefined)
 	assert.equal(mapToTiles(input(128)).tiles[0].Paint[0].OwnEffects, undefined)
+})
+
+test("the ground's vertex colours go out in every chunk header, in the client's order", () => {
+	const size = 128
+	const colors = neutralColors(size)
+	// The middle of cell (8, 0), which is chunk 1's first, after its row of nine corners.
+	colors.set([10, 20, 30], (1 * colorWidth(size) + 8) * 4)
+	const { tiles } = mapToTiles(input(size, { colors }))
+	assert.equal(tiles[0].Headers!.length, 256)
+	const of = (chunk: number) => base64ToBytes(tiles[0].Headers!.find((h) => h.chunk === chunk)!.colors!)
+	assert.equal(of(0).length, 145 * 3)
+	assert.ok(of(0).every((v) => v === 127))
+	assert.deepEqual([...of(1).subarray(27, 30)], [10, 20, 30])
 })

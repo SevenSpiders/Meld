@@ -3,15 +3,18 @@ import { test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { NO_TEXTURE, SLOTS } from '../src/lib/terrain/chunkPaint.ts'
 import { PAINT_SIDE, PaletteSlots, parsePaint, sharedSlots } from '../src/lib/world/worldPaint.ts'
+import { NEUTRAL, colorFileBytes } from '../src/lib/terrain/vertexColors.ts'
+import { TILE_CELLS } from '../src/lib/wow/format.ts'
 
 const CHUNKS = 16 * 16
 
 /** A /wow/groundpaint reply (wow.EncodePaint) naming `names`, with chunk slots `slots` and weights `w(i)` a byte. */
-function reply(names: string[], slots: Uint8Array, w: (i: number) => number): ArrayBuffer {
+function reply(names: string[], slots: Uint8Array, w: (i: number) => number, colors = new Uint8Array(0)): ArrayBuffer {
 	const enc = new TextEncoder()
 	const bytes = names.map((n) => enc.encode(n))
 	const head = 6 + bytes.reduce((a, b) => a + 2 + b.length, 0)
-	const buf = new ArrayBuffer(head + slots.length + PAINT_SIDE * PAINT_SIDE * SLOTS)
+	const colorsAt = head + slots.length + PAINT_SIDE * PAINT_SIDE * SLOTS
+	const buf = new ArrayBuffer(colorsAt + colors.length)
 	const u = new Uint8Array(buf)
 	const v = new DataView(buf)
 	u.set([...'PANT'].map((c) => c.charCodeAt(0)))
@@ -23,7 +26,8 @@ function reply(names: string[], slots: Uint8Array, w: (i: number) => number): Ar
 		at += 2 + b.length
 	}
 	u.set(slots, at)
-	for (let i = head + slots.length; i < buf.byteLength; i++) u[i] = w(i - head - slots.length)
+	for (let i = head + slots.length; i < colorsAt; i++) u[i] = w(i - head - slots.length)
+	u.set(colors, colorsAt)
 	return buf
 }
 
@@ -37,6 +41,17 @@ test('a paint reply reads back as its names, slots and weights, and a bad one is
 	assert.equal(p.weights[100], 100 % 7)
 	assert.throws(() => parsePaint(new ArrayBuffer(12)))
 	assert.throws(() => parsePaint(reply(['x'], slots, () => 0).slice(0, 4000)))
+})
+
+test("a tile's vertex colours follow its weights, whole or not at all", () => {
+	const slots = new Uint8Array(CHUNKS * SLOTS)
+	assert.equal(parsePaint(reply(['x'], slots, () => 1)).colors, null)
+	const colors = new Uint8Array(colorFileBytes(TILE_CELLS)).fill(NEUTRAL)
+	colors[7] = 9
+	const p = parsePaint(reply(['x'], slots, () => 1, colors))
+	assert.deepEqual(p.colors, colors)
+	assert.equal(p.weights.length, PAINT_SIDE * PAINT_SIDE * SLOTS)
+	assert.throws(() => parsePaint(reply(['x'], slots, () => 1, colors.subarray(3))))
 })
 
 test('the painted tiles share a palette entry a texture, counted per use, and a full array reuses an unused entry before it grows', () => {
@@ -65,7 +80,7 @@ test('the painted tiles share a palette entry a texture, counted per use, and a 
 test("a tile's slots name the shared entries, and a chunk with no layer shows the bare entry", () => {
 	const slots = new Uint8Array(CHUNKS * SLOTS).fill(NO_TEXTURE)
 	slots.set([1, 0, 2], 5 * SLOTS)
-	const p = { names: ['a', 'b', 'c'], slots, weights: new Uint8Array(0) }
+	const p = { names: ['a', 'b', 'c'], slots, weights: new Uint8Array(0), colors: null }
 	const out = sharedSlots(p, [10, 20, 30], 7)
 	assert.deepEqual([...out.subarray(5 * SLOTS, 6 * SLOTS)], [20, 10, 30, NO_TEXTURE])
 	assert.deepEqual([...out.subarray(0, SLOTS)], [7, NO_TEXTURE, NO_TEXTURE, NO_TEXTURE])

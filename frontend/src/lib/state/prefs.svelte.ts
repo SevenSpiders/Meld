@@ -28,6 +28,8 @@ export function defaultPrefs() {
 		clientLighting: false,
 		/** Lighting › Baked Shadows: a region's ground darkened where the client's tiles bake shadow (MCSH), as the game draws it. */
 		bakedShadows: true,
+		/** Lighting › Vertex Colors: the ground tinted and shaded by its vertex colours, as the 3.3.5a client draws it. */
+		vertexColors: true,
 		/** Preferences › Publish and export › Minimap tiles with all models: the trees too, not only the buildings the client's own tiles show. */
 		minimapAllModels: false,
 		/** View › Far Horizon: past an open region, the map's coarse WDL ground in the fog colour, as the client draws it. */
