@@ -108,6 +108,13 @@ type Format struct {
 	// BigAlpha says the map's WDT asks for 8-bit alpha maps (ReadBigAlpha, #1069): a painted
 	// chunk's are written a byte a texel, each layer's share of the texel.
 	BigAlpha bool
+	// VertexColors says the client's chunks have vertex colours (MCCV), as the 3.3.5a client's do, so
+	// ChunkHeader.Colors are written. The client's tiles have them in every chunk or in none, so a tile
+	// given any that show gets them in all, neutral where none are given.
+	VertexColors bool
+	// EveryColor, with VertexColors, writes them into every chunk whatever is given: a new map's tiles,
+	// when the map has vertex colours anywhere.
+	EveryColor bool
 }
 
 // Water is a map's sea: ocean at Level yards, over the ground below it.
@@ -385,6 +392,7 @@ func Rewrite(root []byte, ch Changes) ([]byte, error) {
 	// holds its own in MCLQ and has no MH2O (Format).
 	inMH2O := ch.Format.MH2O && (top.mh2o != nil || !holdsMCLQ(top.mcnks))
 	var water map[int]*chunkWater
+	everyColor := ch.Format.VertexColors && (ch.Format.EveryColor || givesColors(ch.Headers))
 	for _, m := range top.mcnks {
 		cx := int(binary.LittleEndian.Uint32(m[0x04:]))
 		cy := int(binary.LittleEndian.Uint32(m[0x08:]))
@@ -392,7 +400,7 @@ func Rewrite(root []byte, ch Changes) ([]byte, error) {
 			return nil, fmt.Errorf("adt: chunk index %d,%d outside the tile", cx, cy)
 		}
 		idx := cy*ChunksPerTile + cx
-		data, liquids, err := rebuildChunk(m, idx, ch, inMH2O, texNames, effects, looks, m2Map, wmoMap, &added[idx])
+		data, liquids, err := rebuildChunk(m, idx, ch, inMH2O, everyColor, texNames, effects, looks, m2Map, wmoMap, &added[idx])
 		if err != nil {
 			return nil, fmt.Errorf("chunk %d,%d: %w", cx, cy, err)
 		}
@@ -587,8 +595,9 @@ type chunkWater struct {
 // rebuildChunk writes one MCNK: its header with new offsets and counts, and its sub-chunks, kept
 // or rebuilt. water is the chunk's new liquids when the save replaces them, else nil. With inMH2O
 // they go into the tile's MH2O, which Rewrite writes, and the chunk is left without liquid of its
-// own; otherwise they are written here, as its MCLQ.
-func rebuildChunk(m []byte, idx int, ch Changes, inMH2O bool, texNames *nameList, effects, looks map[string]uint32,
+// own; otherwise they are written here, as its MCLQ. With everyColor the chunk gets vertex colours even
+// when it has none and is given none that show (Format.VertexColors).
+func rebuildChunk(m []byte, idx int, ch Changes, inMH2O, everyColor bool, texNames *nameList, effects, looks map[string]uint32,
 	m2Map, wmoMap map[int]int, added *struct{ m2, wmo []int }) (out []byte, water *chunkWater, err error) {
 	if len(m) < mcnkHeaderLen {
 		return nil, nil, errTruncated
@@ -609,13 +618,10 @@ func rebuildChunk(m []byte, idx int, ch Changes, inMH2O bool, texNames *nameList
 		}
 		regions = append(regions, region{id: f.id, start: ofs - 8})
 	}
-	// The vertex colours of the later clients' tiles (MCCV, #1070). The 1.12 client's header has
-	// nothing at their offset, so the sub-chunk must be there by its name.
-	hasColors := false
-	if ofs := int(binary.LittleEndian.Uint32(m[mcnkVertexColor:])); ofs >= mcnkHeaderLen+8 && ofs <= len(m) &&
-		string(m[ofs-8:ofs-4]) == "VCCM" {
-		regions = append(regions, region{id: "MCCV", start: ofs - 8})
-		hasColors = true
+	// The vertex colours of the later clients' tiles (MCCV, #1070).
+	ownColors := mccvOf(m)
+	if ownColors != nil {
+		regions = append(regions, region{id: "MCCV", start: int(binary.LittleEndian.Uint32(m[mcnkVertexColor:])) - 8})
 	}
 	// Two fields that point at one place: the 3.3.5a client's chunks without baked shadows point
 	// the shadow's field at their alpha maps. The sub-chunk is the one its name says, and the
@@ -792,13 +798,22 @@ func rebuildChunk(m []byte, idx int, ch Changes, inMH2O bool, texNames *nameList
 			writeNoEffect(header, paint.NoEffect)
 		}
 	}
-	var shadow []byte
+	var shadow, colors []byte
 	if h, ok := ch.Headers[idx]; ok {
 		flags = h.apply(header, flags)
+		if ch.Format.VertexColors && len(h.Colors) == ColorBytes {
+			colors = colorPiece(h.Colors, ownColors)
+		}
 		if h.Shadow != nil {
 			shadow, flags = shadowPiece(h.Shadow, flags)
 			binary.LittleEndian.PutUint32(header[mcnkShadowSize:], ShadowBytes)
 		}
+	}
+	if colors == nil && ownColors == nil && everyColor {
+		colors = mccvPiece(NeutralColors(), nil)
+	}
+	if colors != nil {
+		flags |= mcnkFlagColors
 	}
 	binary.LittleEndian.PutUint32(header[0:], flags)
 	binary.LittleEndian.PutUint32(header[mcnkLayers:], nLayers)
@@ -826,7 +841,9 @@ func rebuildChunk(m []byte, idx int, ch Changes, inMH2O bool, texNames *nameList
 		pieces = append(pieces, piece{id: id, data: append(head[:], data...), fresh: true})
 	}
 	add("MCVT", raw["MCVT"], true)
-	if hasColors {
+	if colors != nil {
+		add("MCCV", colors, false)
+	} else if ownColors != nil {
 		add("MCCV", raw["MCCV"], true)
 	}
 	add("MCNR", raw["MCNR"], true)

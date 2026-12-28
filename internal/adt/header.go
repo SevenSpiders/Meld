@@ -25,6 +25,10 @@ type ChunkHeader struct {
 	// Shadow, when set, replaces the chunk's baked shadow map (MCSH): ShadowBytes bytes, laid out as
 	// Chunk.Shadow. See shadowPiece.
 	Shadow []byte
+	// Colors, when set, is the chunk's vertex colours (ColorBytes: red, green and blue a vertex, in
+	// MCVT's order), written into a tile whose client has them (Format.VertexColors) and passed over for
+	// any other. A chunk whose own say the same keeps them as they are. See colorPiece.
+	Colors []byte
 }
 
 // ShadowBytes is the size of a chunk's baked shadow map: 64x64 bits.
