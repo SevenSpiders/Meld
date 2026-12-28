@@ -319,10 +319,13 @@ export async function extendRegion(engine: Engine, side: Side) {
 	target.x += (block.x - grown.x) * shift
 	target.z += (block.y - grown.y) * shift
 	const view = { yaw: c.yaw, pitch: c.pitch, distance: c.distance }
+	// The bigger block opens as a new map, with the Select tool; growing goes on with the tool in use.
+	const tool = editor.tool
 	const open = () =>
 		openWowRegion(engine, mapName, grown.x, grown.y, grown.size).then(() => {
 			if (engine.activeDocumentId() === oldId) return
 			engine.closeDocument(oldId)
+			editor.tool = tool
 			c.target.copy(target)
 			c.yaw = view.yaw
 			c.pitch = view.pitch

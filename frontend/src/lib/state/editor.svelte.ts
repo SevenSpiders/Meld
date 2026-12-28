@@ -62,7 +62,8 @@ export interface SelectedInfo {
 export const MAX_BRUSH_RADIUS = 200
 
 export const editor = $state({
-	tool: 'sculpt' as ToolId,
+	/** The tool in use; a map opened or made starts with Select (Engine.addDocument, newDocument). */
+	tool: 'select' as ToolId,
 	brush: {
 		radius: 10,
 		strength: 0.5,

@@ -3022,12 +3022,16 @@ export class Engine {
 		this.syncTabs()
 	}
 
-	/** Adds `d` as the active tab. It takes the place of `replace`, or of an untouched empty tab. */
+	/**
+	 * Adds `d` as the active tab, with the Select tool out. It takes the place of `replace` (the same map read
+	 * again, which keeps the tool in use), or of an untouched empty tab.
+	 */
 	private addDocument(d: MapDocument, replace?: MapDocument) {
 		// Opening a file into an untouched empty tab replaces it, like most editors.
 		const old = replace ?? (this.doc?.pristine ? this.doc : null)
 		this.documents.splice(replace ? this.documents.indexOf(replace) + 1 : this.documents.length, 0, d)
 		this.activate(d)
+		if (!replace) editor.tool = 'select'
 		if (old) this.closeDocument(old.id)
 	}
 
@@ -3068,6 +3072,7 @@ export class Engine {
 		d.meta.roles = guessRoles(d.meta.palette)
 		this.documents.push(d)
 		this.activate(d)
+		editor.tool = 'select'
 		return d
 	}
 
@@ -4014,6 +4019,7 @@ export class Engine {
 				fresh.terrain.autoPaint(0, true)
 				this.documents.push(fresh)
 				this.activate(fresh, false)
+				editor.tool = 'select'
 			}
 		}
 		this.releaseModels(d.modelTypes(new Set()))
