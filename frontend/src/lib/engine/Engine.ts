@@ -48,6 +48,7 @@ import { isSignModel } from '../wow/signs'
 import { MAP_TILES, TILE_CELLS, TILE_CHUNKS, TILE_YARDS } from '../wow/format'
 import { LiquidStroke } from '../water/liquidStroke'
 import { CameraController } from './CameraController'
+import { letGo } from './mouseButtons'
 import { cornerFactor, nearPlane, roomFloor } from './cameraMove'
 import { Environment, SHADOW_FAR, SHADOW_NEAR } from './Environment'
 import { HorizonLayer } from '../world/HorizonLayer'
@@ -1557,6 +1558,8 @@ export class Engine {
 				this.pointerInside = true
 				this.updatePointer(e)
 				this.altHeld = e.altKey
+				// With another button still down, the release of a drag's own button is a move (mouseButtons.ts).
+				if (this.endPress(e)) return
 				if (this.sizeDrag) {
 					const d = this.sizeDrag
 					editor.brush.radius = dragRadius(d.radius, e.clientX - d.x, 1, MAX_BRUSH_RADIUS)
@@ -1590,35 +1593,34 @@ export class Engine {
 			},
 			sig,
 		)
-		c.addEventListener(
-			'pointerup',
-			(e) => {
-				if (e.button === 2 && this.sizeDrag) {
-					this.sizeDrag = null
-					return
-				}
-				if (e.button === 0 && this.gizmoDrag.active) {
-					this.endGizmoDrag()
-					return
-				}
-				if (e.button === 0 && this.taxi.dragging) {
-					this.taxi.endDrag()
-					return
-				}
-				if (e.button === 0 && this.reference.dragging) {
-					this.reference.endDrag()
-					return
-				}
-				if (e.button !== 0 || !this.leftDown) return
-				this.leftDown = false
-				this.updatePointer(e)
-				this.pick()
-				this.activeTool?.onUp?.(this.ctx, this.hit, e)
-				if (editor.tool === 'paint') this.refreshMaskState()
-				this.finishTriggerClick(e)
-			},
-			sig,
-		)
+		c.addEventListener('pointerup', (e) => this.endPress(e), sig)
+		c.addEventListener('pointercancel', (e) => this.endPress(e), sig)
+	}
+
+	/**
+	 * Ends the drag or the tool's press whose button is no longer held at `e`, as one undo step where it
+	 * edits. Returns whether it ended one.
+	 */
+	private endPress(e: PointerEvent): boolean {
+		if (this.sizeDrag) {
+			if (!letGo(e, 2)) return false
+			this.sizeDrag = null
+			return true
+		}
+		const pressed = this.gizmoDrag.active || this.taxi.dragging || this.reference.dragging || this.leftDown
+		if (!pressed || !letGo(e, 0)) return false
+		if (this.gizmoDrag.active) this.endGizmoDrag()
+		else if (this.taxi.dragging) this.taxi.endDrag()
+		else if (this.reference.dragging) this.reference.endDrag()
+		else {
+			this.leftDown = false
+			this.updatePointer(e)
+			this.pick()
+			this.activeTool?.onUp?.(this.ctx, this.hit, e)
+			if (editor.tool === 'paint') this.refreshMaskState()
+			this.finishTriggerClick(e)
+		}
+		return true
 	}
 
 	/** The Select tool's press: the trigger under it (null when none) and where, to tell a click from a drag (#307). */

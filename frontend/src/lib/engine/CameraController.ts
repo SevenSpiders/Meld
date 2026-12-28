@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { MouseLookBegin, MouseLookEnd, MouseLookRecenter } from '../wails/App'
 import { LookWarp } from './lookWarp'
+import { letGo } from './mouseButtons'
 import { moveStep, walkFloor, WALK_HEIGHT, WALK_STEP, type CameraMoveScratch } from './cameraMove'
 import { CAMERA_KEYS } from '../ui/commands'
 import { TURN_RATE, type AvatarInput } from '../avatar/avatarMove'
@@ -152,6 +153,7 @@ export class CameraController {
 		dom.addEventListener('pointerdown', this.onDown, sig)
 		window.addEventListener('pointermove', this.onMove, sig)
 		window.addEventListener('pointerup', this.onUp, sig)
+		window.addEventListener('pointercancel', this.onUp, sig)
 		dom.addEventListener('wheel', this.onWheel, { passive: false, signal: this.abort.signal })
 		dom.addEventListener('contextmenu', (e) => e.preventDefault(), sig)
 		window.addEventListener('keydown', this.onKeyDown, sig)
@@ -247,6 +249,11 @@ export class CameraController {
 
 	private onMove = (e: PointerEvent) => {
 		if (!this.drag) return
+		// With another button still down, the drag's own release is a move (mouseButtons.ts).
+		if (letGo(e, this.drag === 'orbit' ? 2 : 1)) {
+			this.onUp(e)
+			return
+		}
 		const locked = document.pointerLockElement === this.dom
 		if (this.drag === 'orbit') this.rightMoved += Math.abs(e.movementX) + Math.abs(e.movementY)
 		let dx = locked ? e.movementX : e.clientX - this.last.x
@@ -290,11 +297,14 @@ export class CameraController {
 	}
 
 	private onUp = (e: PointerEvent) => {
-		const click = e.button === 2 && this.drag === 'orbit' && this.rightMoved < 4
-		if ((e.button === 2 && this.drag === 'orbit') || (e.button === 1 && this.drag === 'pan')) this.drag = null
-		if (e.button === 2 && document.pointerLockElement === this.dom) document.exitPointerLock()
-		if (e.button === 2) this.endLook()
-		if (click) this.onContextClick(e)
+		if (!this.drag || !letGo(e, this.drag === 'orbit' ? 2 : 1)) return
+		const orbit = this.drag === 'orbit'
+		this.drag = null
+		if (!orbit) return
+		if (document.pointerLockElement === this.dom) document.exitPointerLock()
+		this.endLook()
+		// Only the right button on its own opens the context menu, not one let go with another still down.
+		if (e.type === 'pointerup' && this.rightMoved < 4) this.onContextClick(e)
 	}
 
 	private beginLook(e: PointerEvent) {
