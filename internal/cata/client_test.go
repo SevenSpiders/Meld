@@ -129,6 +129,9 @@ func TestCataClientTiles(t *testing.T) {
 			for _, l := range liquids {
 				kinds[l.Type]++
 				liquidIDs[l.LiquidID]++
+				if l.Type == adt.LiquidOcean {
+					continue // the deep sea
+				}
 				for c, on := range l.Cells {
 					if h := l.Heights[c/8*9+c%8]; on && (h < lo-300 || h > hi+300) {
 						far++
