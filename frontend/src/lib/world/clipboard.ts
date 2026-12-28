@@ -9,6 +9,8 @@ import { ChunkDataStroke } from '../tools/chunkDataStroke'
 import { copyChunkData, pasteChunkData } from './clipChunkData'
 import { copyShadows, pasteShadows } from './clipShadows'
 import { ShadowStroke } from '../tools/shadowStroke'
+import { copyColors, pasteColors } from './clipColors'
+import { ColorStroke } from '../tools/colorStroke'
 import { pastedHeight, type PasteHeightMode } from './pasteHeight'
 import { copyLiquidCells, pasteLiquidCells, type LiquidClip, type LiquidMap } from '../water/liquids'
 import { insideDistance } from '../terrain/areaShape'
@@ -49,6 +51,11 @@ export interface MapClip {
 	 * had none of its own, or in a clip made before they were copied.
 	 */
 	shadows?: Uint8Array
+	/**
+	 * The ground's vertex colours over the area (world/clipColors.ts); absent when the map had none of its
+	 * own, or in a clip made before they were copied.
+	 */
+	colors?: Uint8Array
 	/**
 	 * A free-form area's shape (#183): w*h cells, 1 where the area is. A paste lays only these cells (and
 	 * the corners of their ground) and fades from the shape's edge; absent, the whole rect.
@@ -270,6 +277,8 @@ export function copyRegion(terrain: Terrain, objects: ObjectLayer, r: Rect, pale
 	}
 	const shadows = copyShadows(terrain, r)
 	if (shadows) clip.shadows = shadows
+	const colors = copyColors(terrain, r)
+	if (colors) clip.colors = colors
 	return clip
 }
 
@@ -343,6 +352,18 @@ export function pasteRegion(
 		return d
 	}
 
+	// The vertex colours come along with the ground and fade as its heights do. While the client's are
+	// still being read (or could not be), the map's would stand in for them on publish, so they are left.
+	let colorCmd: Command | null = null
+	if (opts.terrain && clip.colors && terrain.colorState === 'ready') {
+		const cs = new ColorStroke(terrain, 'Paste')
+		pasteColors(size, clip.colors, clip.w, clip.h, px, pz, cs, (x, z) => {
+			if (!shape) return fade(Math.min(x, z, clip.w - x, clip.h - z), opts.blend)
+			const d = Number.isInteger(x) ? cornerDist(x, z) : shape[Math.floor(z) * clip.w + Math.floor(x)] ? dist![Math.floor(z) * clip.w + Math.floor(x)] : -1
+			return d < 0 ? 0 : fade(d, opts.blend)
+		})
+		colorCmd = cs.finish()
+	}
 	if (opts.terrain) {
 		const x0 = Math.max(0, px)
 		const z0 = Math.max(0, pz)
@@ -493,16 +514,17 @@ export function pasteRegion(
 	const spawnsCmd = opts.spawns !== false && addSpawns && clip.spawns?.length ? addSpawns(px * cs, pz * cs) : null
 
 	const terrainCmd = stroke.finish()
-	if (!terrainCmd && !liquidCmd && !chunkCmd && !shadowCmd && !added.length && !paletteChanged && !spawnsCmd) return null
+	if (!terrainCmd && !liquidCmd && !chunkCmd && !shadowCmd && !colorCmd && !added.length && !paletteChanged && !spawnsCmd) return null
 	const objectsCmd = added.length ? addedCommand(objects, added, 'Paste') : null
 	return {
 		label: 'Paste',
-		bytes: (terrainCmd?.bytes ?? 0) + (liquidCmd?.bytes ?? 0) + (chunkCmd?.bytes ?? 0) + (shadowCmd?.bytes ?? 0),
+		bytes: (terrainCmd?.bytes ?? 0) + (liquidCmd?.bytes ?? 0) + (chunkCmd?.bytes ?? 0) + (shadowCmd?.bytes ?? 0) + (colorCmd?.bytes ?? 0),
 		undo: () => {
 			terrainCmd?.undo()
 			liquidCmd?.undo()
 			chunkCmd?.undo()
 			shadowCmd?.undo()
+			colorCmd?.undo()
 			objectsCmd?.undo()
 			spawnsCmd?.undo()
 			if (paletteChanged) setPalette(paletteBefore)
@@ -512,6 +534,7 @@ export function pasteRegion(
 			liquidCmd?.redo()
 			chunkCmd?.redo()
 			shadowCmd?.redo()
+			colorCmd?.redo()
 			objectsCmd?.redo()
 			spawnsCmd?.redo()
 			if (paletteChanged) setPalette(palette)
