@@ -5,6 +5,10 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"Meld/internal/clientbuild"
+	"Meld/internal/testclient"
+	"Meld/internal/wow"
 )
 
 // testCharTables are a human man's and woman's looks and a few skills, as the 1.12 tables have them.
@@ -262,5 +266,39 @@ func TestHomeSQL(t *testing.T) {
 		if _, err := homeSQL(root, 4, bad.cur, bad.values); Refused(err) == nil || Refused(err).Column != bad.col {
 			t.Errorf("%v: got %v, want a refusal of %s", bad.values, err, bad.col)
 		}
+	}
+}
+
+func TestPlayerSection(t *testing.T) {
+	for _, c := range []struct {
+		build clientbuild.Build
+		flags uint32
+		want  bool
+	}{
+		{clientbuild.Vanilla, 0, true}, {clientbuild.Vanilla, 1, false},
+		// 3.3.5a: the creation screen's, a death knight's, a barber's, a creature's.
+		{clientbuild.WotLK, 17, true}, {clientbuild.WotLK, 5, true}, {clientbuild.WotLK, 18, true}, {clientbuild.WotLK, 8, false},
+	} {
+		if got := playerSection(c.build, c.flags); got != c.want {
+			t.Errorf("%v flags %d: %v", c.build, c.flags, got)
+		}
+	}
+}
+
+// A 3.3.5a client's human man has the creation screen's ten skins, each with its twelve faces and more.
+func TestWotLKCharacterLooks(t *testing.T) {
+	dataDir, err := wow.ResolveDataDir(testclient.WotLKDir(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	l, err := CharacterLooks(dataDir, 1, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := l.check(0, 0, 0, 0, 0); err != nil {
+		t.Error(err)
+	}
+	if containsInt(l.Skins, 10) || !containsInt(l.Skins, 9) || !hasPair(l.Faces, 11, 9) || !hasPair(l.Hair, 11, 9) {
+		t.Errorf("skins %v, %d faces, %d hair", l.Skins, len(l.Faces), len(l.Hair))
 	}
 }

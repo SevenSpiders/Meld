@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	"Meld/internal/clientbuild"
 	"Meld/internal/mpq"
 )
 
@@ -95,7 +96,7 @@ func loadCharTables(dataDir string) (*charTables, error) {
 	}
 	race, sex, section, variation, color, flags := t.col("Race"), t.col("Sex"), t.col("Section"), t.col("Variation"), t.col("Color"), t.col("Flags")
 	for r := 0; r < t.records; r++ {
-		if t.u32(r, flags)&1 == 0 {
+		if playerSection(set.Build(), t.u32(r, flags)) {
 			c.sections = append(c.sections, charSection{int(t.u32(r, race)), int(t.u32(r, sex)), int(t.u32(r, section)), int(t.u32(r, variation)), int(t.u32(r, color))})
 		}
 	}
@@ -133,6 +134,16 @@ func loadCharTables(dataDir string) (*charTables, error) {
 	}
 	charTableCache.by[dataDir] = c
 	return c, nil
+}
+
+// playerSection says whether a CharSections row's flags leave it to players. In 1.12 the low bit marks a
+// look only creatures have; in 3.3.5a it marks one the character creation screen offers (with 4 for a
+// death knight's), 2 marks a barber's, and a creature's row has neither.
+func playerSection(b clientbuild.Build, flags uint32) bool {
+	if b == clientbuild.WotLK {
+		return flags&(1|2) != 0
+	}
+	return flags&1 == 0
 }
 
 // CharLooks are the skins, faces and hair a race and gender may have, as the character creation
