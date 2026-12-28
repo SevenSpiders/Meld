@@ -1,5 +1,5 @@
-// The Vertex Colors tool with the real pointer: a drag shades the ground as the picked colour does (drawn darker, the ground beside it as it was), Ctrl+drag takes it off again, Alt+click picks the colour, undo and redo put it back exactly, and Lighting › Vertex Colors hides the colours while another tool is out.
-// touches: frontend/src/lib/tools/VertexColorTool.ts, frontend/src/lib/tools/colorStroke.ts, frontend/src/lib/terrain/vertexColors.ts, frontend/src/lib/terrain/TerrainMaterial.ts, frontend/src/lib/terrain/Terrain.ts, frontend/src/components/options/VertexOptions.svelte
+// The Vertex Colors tool with the real pointer: a drag shades the ground as the picked colour does (drawn darker, the ground beside it as it was), Ctrl+drag takes it off again, Alt+click picks the colour, undo and redo put it back exactly, and Lighting › Vertex Colors hides the colours while another tool is out. Copied and pasted, an area takes its colours along, and a map saved and opened again has them.
+// touches: frontend/src/lib/tools/VertexColorTool.ts, frontend/src/lib/tools/colorStroke.ts, frontend/src/lib/terrain/vertexColors.ts, frontend/src/lib/terrain/TerrainMaterial.ts, frontend/src/lib/terrain/Terrain.ts, frontend/src/components/options/VertexOptions.svelte, frontend/src/lib/world/clipColors.ts, frontend/src/lib/io/mapData.ts
 // tier: smoke
 const e = P.e
 const { editor, prefs, ui } = await P.state()
@@ -87,7 +87,31 @@ await P.frames(1)
 const redone = !!t.colors && t.colors.every((v, i) => v === strokeOne[i])
 const [redoneA] = await drawn(A)
 
+// An area pasted elsewhere brings its colours; its undo takes them off.
+const { toMapData, fromMapData } = await P.app('/src/lib/io/mapData.ts')
+const { sendInParts } = await P.app('/src/lib/io/inParts.ts')
+const n = t.size
+editor.selection = { x0: Math.round(n * 0.375), z0: Math.round(n * 0.4375), x1: Math.round(n * 0.4375), z1: Math.round(n * 0.5625) }
+e.copySelection()
+e.pasteArea(e.clip, Math.round(n * 0.75), Math.round(n * 0.75), null, { ...editor.paste, blend: 0 })
+await P.frames(2)
+const pasted = kept(0.78, 0.8)
+e.history.undo()
+await P.frames(1)
+const pasteUndone = kept(0.78, 0.8)
+editor.selection = null
+
+// Through Go's map file and back.
+const App = window.go.main.App
+const file = await sendInParts('map', toMapData(e.snapshot()), App.SaveSceneMap, App.SaveSceneMapParts)
+e.openDocument(fromMapData(await App.LoadMap(file)), '')
+await P.frames(2)
+const again = e.terrain
+const reopened = again !== t && !!again.colors && again.colors.length === strokeOne.length && again.colors.every((v, i) => v === strokeOne[i])
+
 const checks = {
+	pasted: near(pasted, painted, 0) && near(pasteUndone, [127, 127, 127], 0),
+	reopened,
 	startsWithNone: none,
 	painted: near(painted, [0x20, 0x30, 0x40], 2),
 	drawnDarker: near(darkA, wantA, 6),
