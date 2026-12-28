@@ -11,11 +11,12 @@ import type { Mirror } from './symmetry'
  * dab paints the image mirrored. Brush tools switch `active` on for their own stroke only, so the other
  * brushes are never shaped by it.
  */
-export const brushImage = { active: false, data: null as Float32Array | null, w: 0, h: 0, a00: 1, a01: 0, a10: 0, a11: 1, bytes: null as Uint8Array | null, version: 0 }
+export const brushImage = { active: false, data: null as Float32Array | null, w: 0, h: 0, a00: 1, a01: 0, a10: 0, a11: 1, bytes: null as Uint8Array | null, rgba: null as Uint8Array | null, version: 0 }
 
-/** Sets the image (grey bytes, row-major), or clears it with null. */
-export function setBrushImage(pix: Uint8Array | null, w = 0, h = 0) {
+/** Sets the image (grey bytes, row-major, and with `rgba` its own colours, four bytes a pixel), or clears it with null. */
+export function setBrushImage(pix: Uint8Array | null, w = 0, h = 0, rgba: Uint8Array | null = null) {
 	brushImage.version++
+	brushImage.rgba = pix && rgba?.length === w * h * 4 ? rgba : null
 	if (!pix || !w || !h) {
 		brushImage.data = null
 		brushImage.bytes = null
@@ -50,6 +51,29 @@ export function setBrushImageTransform(deg: number, m: Mirror | null) {
 	brushImage.a01 = c * m10 + s * m11
 	brushImage.a10 = -s * m00 + c * m01
 	brushImage.a11 = -s * m10 + c * m11
+}
+
+/**
+ * The image's own colour at offset (dx, dz) from the brush centre, for a brush of `radius`, into `out`: red,
+ * green and blue 0 to 255 and how much of it shows there 0 to 1 (its alpha; 0 outside the image). The
+ * nearest pixel's, as neighbouring pixels of a colour map need not blend. False without an image's colours.
+ */
+export function imageColor(dx: number, dz: number, radius: number, out: Float32Array): boolean {
+	const c = brushImage.rgba
+	if (!c) return false
+	const { w, h, a00, a01, a10, a11 } = brushImage
+	const u = ((a00 * dx + a01 * dz) / radius + 1) * 0.5 * w
+	const v = ((a10 * dx + a11 * dz) / radius + 1) * 0.5 * h
+	if (u < 0 || v < 0 || u > w || v > h) {
+		out[3] = 0
+		return true
+	}
+	const i = (Math.min(h - 1, Math.floor(v)) * w + Math.min(w - 1, Math.floor(u))) * 4
+	out[0] = c[i]
+	out[1] = c[i + 1]
+	out[2] = c[i + 2]
+	out[3] = c[i + 3] / 255
+	return true
 }
 
 /**

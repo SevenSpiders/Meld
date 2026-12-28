@@ -1,6 +1,7 @@
 package heightmap
 
 import (
+	"bytes"
 	"image"
 	"image/color"
 	"image/png"
@@ -44,6 +45,9 @@ func TestReadGreyBoxesDownAndAverages(t *testing.T) {
 	if g.Pix[0] != 255 || g.Pix[1] != 21 {
 		t.Fatalf("pixels %v", g.Pix)
 	}
+	if want := []byte{255, 255, 255, 255, 64, 0, 0, 255}; !bytes.Equal(g.RGBA, want) {
+		t.Fatalf("colours %v, want %v", g.RGBA, want)
+	}
 	names, err := ListImages(dir)
 	if err != nil || len(names) != 1 || names[0] != "b.png" {
 		t.Fatalf("list %v %v", names, err)
@@ -55,4 +59,25 @@ func TestToGreyTerminatesForZeroMax(t *testing.T) {
 	if g.W != 1 || g.H != 1 {
 		t.Fatalf("size = %dx%d", g.W, g.H)
 	}
+}
+
+// A see-through pixel lends its colour by its alpha, and one that shows nothing has none.
+func TestToGreyColorsByAlpha(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 4, 1))
+	img.Set(0, 0, color.NRGBA{200, 100, 50, 128})
+	img.Set(1, 0, color.NRGBA{0, 0, 0, 0})
+	g := toGrey(img, 2)
+	if want := []byte{200, 100, 50, 64}; !near(g.RGBA[:4], want) || !bytes.Equal(g.RGBA[4:], make([]byte, 4)) {
+		t.Fatalf("colours %v, want about %v and nothing", g.RGBA, want)
+	}
+}
+
+// near says whether two colours differ by no more than a rounding step.
+func near(a, b []byte) bool {
+	for i := range a {
+		if d := int(a[i]) - int(b[i]); d < -1 || d > 1 {
+			return false
+		}
+	}
+	return true
 }

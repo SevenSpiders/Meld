@@ -1737,7 +1737,8 @@ export function Quit(): $CancellablePromise<void> {
 }
 
 /**
- * ReadBrushImage reads one image of the brush image folder as grey levels, at most 256 pixels a side.
+ * ReadBrushImage reads one image of the brush image folder as grey levels, and its own colours for the
+ * brush that paints those, at most 256 pixels a side.
  */
 export function ReadBrushImage(dir: string, name: string): $CancellablePromise<heightmap$0.GreyView | null> {
     return $Call.ByID(393571040, dir, name);

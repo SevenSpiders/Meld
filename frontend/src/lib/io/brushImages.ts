@@ -37,7 +37,7 @@ export async function useBrushImage(name: string) {
 		const g = await ReadBrushImage(prefs.brushImageDir, name)
 		// A later pick may have come in while this one was read.
 		if (editor.brushImage.name !== name) return
-		setBrushImage(base64ToBytes(g.pix), g.w, g.h)
+		setBrushImage(base64ToBytes(g.pix), g.w, g.h, base64ToBytes(g.rgba))
 	} catch (err) {
 		editor.brushImage.name = ''
 		setBrushImage(null)

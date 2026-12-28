@@ -17,18 +17,21 @@ type Grey struct {
 	W   int
 	H   int
 	Pix []byte
+	// RGBA is the image's own colours, four bytes a pixel, not multiplied by their alpha.
+	RGBA []byte
 }
 
-// GreyView is a Grey for the bridge, its pixels as base64.
+// GreyView is a Grey for the bridge, its pixels and its colours as base64.
 type GreyView struct {
-	W   int    `json:"w"`
-	H   int    `json:"h"`
-	Pix string `json:"pix"`
+	W    int    `json:"w"`
+	H    int    `json:"h"`
+	Pix  string `json:"pix"`
+	RGBA string `json:"rgba"`
 }
 
 // View is g for the bridge.
 func (g *Grey) View() *GreyView {
-	return &GreyView{W: g.W, H: g.H, Pix: base64.StdEncoding.EncodeToString(g.Pix)}
+	return &GreyView{W: g.W, H: g.H, Pix: base64.StdEncoding.EncodeToString(g.Pix), RGBA: base64.StdEncoding.EncodeToString(g.RGBA)}
 }
 
 // brushExts are the image files a brush folder lists.
@@ -77,19 +80,30 @@ func toGrey(img image.Image, max int) *Grey {
 		step++
 	}
 	ow, oh := (w+step-1)/step, (h+step-1)/step
-	g := &Grey{W: ow, H: oh, Pix: make([]byte, ow*oh)}
+	g := &Grey{W: ow, H: oh, Pix: make([]byte, ow*oh), RGBA: make([]byte, ow*oh*4)}
 	for oy := 0; oy < oh; oy++ {
 		for ox := 0; ox < ow; ox++ {
 			var sum, n uint64
+			var c [4]uint64
 			for y := oy * step; y < (oy+1)*step && y < h; y++ {
 				for x := ox * step; x < (ox+1)*step && x < w; x++ {
 					// RGBA is alpha-premultiplied, so a transparent pixel counts as black.
-					r, gg, bb, _ := img.At(b.Min.X+x, b.Min.Y+y).RGBA()
+					r, gg, bb, a := img.At(b.Min.X+x, b.Min.Y+y).RGBA()
 					sum += (uint64(r) + uint64(gg) + uint64(bb)) / 3
+					for k, v := range [4]uint32{r, gg, bb, a} {
+						c[k] += uint64(v)
+					}
 					n++
 				}
 			}
-			g.Pix[oy*ow+ox] = byte(sum / n >> 8)
+			at := oy*ow + ox
+			g.Pix[at] = byte(sum / n >> 8)
+			if c[3] > 0 {
+				for k := 0; k < 3; k++ {
+					g.RGBA[at*4+k] = byte((c[k]*255 + c[3]/2) / c[3])
+				}
+				g.RGBA[at*4+3] = byte(c[3] / n >> 8)
+			}
 		}
 	}
 	return g

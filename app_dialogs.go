@@ -91,7 +91,8 @@ func (a *App) ListBrushImages(dir string) ([]string, error) {
 	return heightmap.ListImages(dir)
 }
 
-// ReadBrushImage reads one image of the brush image folder as grey levels, at most 256 pixels a side.
+// ReadBrushImage reads one image of the brush image folder as grey levels, and its own colours for the
+// brush that paints those, at most 256 pixels a side.
 func (a *App) ReadBrushImage(dir, name string) (*heightmap.GreyView, error) {
 	if name != filepath.Base(name) {
 		return nil, errors.New("not an image of the brush folder")
