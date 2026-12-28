@@ -24,7 +24,7 @@ press('F6')
 await P.frames(3)
 const a = e.avatar
 r.f6PutsItDown = c.character && ui.characterView && a.active && a.stats().mode === 'ground' && near(a.body.x, mid, 0.1) && near(a.body.z, mid, 0.1)
-for (let i = 0; i < 60 && !a.stats().clips.length; i++) await new Promise((d) => setTimeout(d, 250))
+for (let i = 0; i < 60 && !a.stats().clips.includes(5); i++) await new Promise((d) => setTimeout(d, 250))
 r.hasAModel = a.stats().clips.length > 0
 const mesh = e.scene.getObjectByName('avatar')
 r.isDrawn = !!mesh?.visible && mesh.count === 1
