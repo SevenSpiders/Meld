@@ -36,7 +36,7 @@ func ReadRegionColors(dataDir, mapName string, x, y, size int) (*RegionColors, e
 		return nil, err
 	}
 	defer set.Close()
-	out := &RegionColors{Cells: size * tileCells, Supported: set.Build() == clientbuild.WotLK}
+	out := &RegionColors{Cells: size * tileCells, Supported: set.Build().AtLeast(clientbuild.WotLK)}
 	if !out.Supported {
 		return out, nil
 	}

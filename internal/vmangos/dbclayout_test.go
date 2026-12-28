@@ -50,6 +50,14 @@ func TestParseDBCLayout(t *testing.T) {
 	if wl.columns != 19 || wl.mask("Name") != 17 || wl.col("Flags") != 18 {
 		t.Errorf("3.3.5a: %d columns, mask %d, flags %d", wl.columns, wl.mask("Name"), wl.col("Flags"))
 	}
+	// A 4.3.4 table holds one language and no mask: the string's own column stands for both.
+	cl, err := parseDBCLayout("Test", clientbuild.Cata, "ID Name:loc Text:loc[2] Flags")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cl.columns != 5 || cl.col("Name") != 1 || cl.mask("Name") != 1 || cl.at("Text", 1) != 3 || cl.col("Flags") != 4 || len(cl.locs("Name")) != 1 {
+		t.Errorf("4.3.4: %d columns, name %d, mask %d, second text %d, flags %d", cl.columns, cl.col("Name"), cl.mask("Name"), cl.at("Text", 1), cl.col("Flags"))
+	}
 	for _, bad := range []string{"", "_ ID", "ID ID", "ID Pos[x]", "ID Pos[0]", "ID Pos:q", "ID :f", "ID Pos[3"} {
 		if _, err := parseDBCLayout("Test", clientbuild.Vanilla, bad); err == nil {
 			t.Errorf("%q: no error", bad)
@@ -103,9 +111,9 @@ func TestDBCSchemaPicksTheLayoutByWidth(t *testing.T) {
 	}
 }
 
-// wotlkSameWidth are the tables the 3.3.5a client holds in 1.12's width with other columns, whose
+// sameWidth are the tables a later client holds in an older one's width with other columns, whose
 // readers pass the client's build (parseTableFor).
-var wotlkSameWidth = map[string]bool{"GroundEffectDoodad": true, "CharSections": true}
+var sameWidth = map[string]bool{"GroundEffectDoodad": true, "CharSections": true, "CharacterFacialHairStyles": true}
 
 // TestDBCSchemasAreSound checks every table's layouts: a 1.12 one, the ID first, and distinct widths
 // but for the tables known to need the build.
@@ -117,8 +125,8 @@ func TestDBCSchemasAreSound(t *testing.T) {
 		if s.layouts[0].build != clientbuild.Vanilla {
 			t.Errorf("%s has no 1.12 layout first", name)
 		}
-		if s.ambiguous() != wotlkSameWidth[name] {
-			t.Errorf("%s: two layouts of one width: %v, want %v (a reader of such a table passes the build)", name, s.ambiguous(), wotlkSameWidth[name])
+		if s.ambiguous() != sameWidth[name] {
+			t.Errorf("%s: two layouts of one width: %v, want %v (a reader of such a table passes the build)", name, s.ambiguous(), sameWidth[name])
 		}
 		// A 3.3.5a layout keeps the 1.12 names, but for the fields that client dropped.
 		w := s.forBuild(clientbuild.WotLK)

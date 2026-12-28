@@ -55,7 +55,7 @@ const (
 
 // taxiNodeLimit is the highest stop ID of the client t, its TaxiNodes.dbc, is a table of.
 func taxiNodeLimit(t *dbcTable) uint32 {
-	if t.l.build == clientbuild.WotLK {
+	if t.l.build.AtLeast(clientbuild.WotLK) {
 		return maxTaxiNodeWotLK
 	}
 	return MaxTaxiNode

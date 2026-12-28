@@ -964,7 +964,7 @@ func BuildRegion(dataDir string, e RegionEdit) ([]mpq.File, error) {
 // client keeps liquids in MH2O and has vertex colours, and bigAlpha is what the map's WDT says of its
 // alpha maps.
 func tileFormat(set *mpq.Set, bigAlpha bool) adt.Format {
-	wotlk := set.Build() == clientbuild.WotLK
+	wotlk := set.Build().AtLeast(clientbuild.WotLK)
 	return adt.Format{MH2O: wotlk, BigAlpha: bigAlpha, VertexColors: wotlk}
 }
 

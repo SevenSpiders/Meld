@@ -12,7 +12,7 @@ import (
 	"Meld/internal/mpq"
 )
 
-// What Meld writes into a 2.4.3 or 3.3.5a client, which it reads (#1063, #1065). It writes tiles,
+// What Meld writes into a later client than 1.12, which it reads (#1063, #1065). It writes tiles,
 // map files, tables and models in the 1.12 client's formats first, and a later client's own files
 // hold what those formats lose or break, so a patch write that holds a file Meld cannot yet write
 // for the client is refused whole, before anything is written or kept waiting.
@@ -27,9 +27,11 @@ import (
 //
 // It does not take the other tables (items, spells, sounds and the rest, whose writers are not
 // checked against that client) or models, which Meld writes as version 256 (#1071). The 2.4.3
-// client takes none of these: its files are read, not yet written.
+// client takes none of these: its files are read, not yet written. The 4.3.4 client takes no file at
+// all: it opens only the archives it ships and its updates (mpq's cataPriority), so nothing in a patch
+// of Meld's would reach the game, and a tile there is three files, which Meld reads as one.
 
-// LaterWritesEnv is the variable that lets Meld write those files into a later client anyway, for
+// LaterWritesEnv is the variable that lets Meld write those files into a 2.4.3 or 3.3.5a client anyway, for
 // the work on its formats (against a throwaway copy of the client, internal/sandbox).
 const LaterWritesEnv = "MELD_WRITE_LATER_CLIENTS"
 
@@ -50,15 +52,18 @@ var laterTables = map[string]bool{
 	"mapdifficulty": true,
 }
 
-// checkWritable refuses files that hold a file Meld cannot write for the 2.4.3 or 3.3.5a client
-// whose Data folder dataDir is. A 1.12 client, and a client of a build Meld does not know (read as
+// checkWritable refuses files that hold a file Meld cannot write for the later client whose Data folder
+// dataDir is. A 1.12 client, and a client of a build Meld does not know (read as
 // 1.12), takes them all.
 func checkWritable(dataDir string, files []mpq.File) error {
-	if len(files) == 0 || os.Getenv(LaterWritesEnv) != "" {
+	if len(files) == 0 {
 		return nil
 	}
 	b := clientbuild.Detect(dataDir).Build
-	if b != clientbuild.TBC && b != clientbuild.WotLK {
+	if b == clientbuild.Cata {
+		return fmt.Errorf("%w: Meld reads a %s client and does not write to it. Nothing was written", ErrLaterClient, b.Version())
+	}
+	if !b.AtLeast(clientbuild.TBC) || os.Getenv(LaterWritesEnv) != "" {
 		return nil
 	}
 	var set *mpq.Set

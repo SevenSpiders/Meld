@@ -39,7 +39,7 @@ const (
 
 // areaBitLimit is one past the last exploration bit of the client t is a table of.
 func areaBitLimit(t *dbcTable) uint32 {
-	if t.l.build == clientbuild.WotLK {
+	if t.l.build.AtLeast(clientbuild.WotLK) {
 		return maxAreaBitWotLK
 	}
 	return MaxAreaBit

@@ -20,15 +20,16 @@ import (
 //
 // The types are u32 (the default), i (int32), f (float32), s (a string: an offset into the string
 // block) and loc (a localized string: one string column per locale, then the locales' flags
-// column). A name of _ holds columns Meld does not read. The layouts are Meld's own, written from
+// column; in 4.3.4, whose tables hold one language, the string column alone). A name of _ holds columns
+// Meld does not read. The layouts are Meld's own, written from
 // the client's tables; WoWDBDefs (CC BY-SA 4.0) is consulted for the meaning of a column but not
 // copied or generated from.
 //
 // A reader resolves the names it needs once per table (t.col, t.at), outside its row loop, and
 // reads the rows by column number as before. A table's layout is picked by its width, so most
-// readers pass no build. Two tables (GroundEffectDoodad, CharSections) are as wide in 3.3.5a as in
-// 1.12 with other columns: their readers pass the client's build (parseTableFor), and a reader that
-// does not gets the 1.12 layout. A localized string reads and
+// readers pass no build. Three tables (GroundEffectDoodad, CharSections, CharacterFacialHairStyles) are
+// as wide in a later client as in 1.12 with other columns: their readers pass the client's build
+// (parseTableFor), and a reader that does not gets the 1.12 layout. A localized string reads and
 // writes the client's locale slot: slot 0 (enUS) in every build for now, as Meld always read it.
 // The ID is column 0 in every build, the column parseDBC indexes the rows by.
 
@@ -56,8 +57,9 @@ type dbcLayout struct {
 	table   string
 	build   clientbuild.Build
 	columns int
-	locales int // the string columns of a localized string
-	slot    int // the locale slot a localized string is read from and written to
+	locales int  // the string columns of a localized string
+	masked  bool // a localized string has a flags column after them
+	slot    int  // the locale slot a localized string is read from and written to
 	fields  []dbcField
 	byName  map[string]int
 	strs    []int  // the string fields' columns (not the localized strings'), in order
@@ -76,8 +78,11 @@ var dbcSchemas = map[string]*dbcSchema{}
 
 // dbcLocales is the number of string columns a localized string has in a build.
 func dbcLocales(b clientbuild.Build) int {
-	if b == clientbuild.TBC || b == clientbuild.WotLK {
+	switch b {
+	case clientbuild.TBC, clientbuild.WotLK:
 		return 16
+	case clientbuild.Cata:
+		return 1
 	}
 	return 8
 }
@@ -92,7 +97,7 @@ func newDBCSchema(name string, specs map[clientbuild.Build]string) *dbcSchema {
 		panic("DBC schema " + name + " defined twice")
 	}
 	s := &dbcSchema{name: name}
-	for _, b := range []clientbuild.Build{clientbuild.Vanilla, clientbuild.TBC, clientbuild.WotLK} {
+	for _, b := range []clientbuild.Build{clientbuild.Vanilla, clientbuild.TBC, clientbuild.WotLK, clientbuild.Cata} {
 		spec, ok := specs[b]
 		if !ok {
 			continue
@@ -115,7 +120,7 @@ func newDBCSchema(name string, specs map[clientbuild.Build]string) *dbcSchema {
 
 // parseDBCLayout reads one layout spec.
 func parseDBCLayout(table string, b clientbuild.Build, spec string) (*dbcLayout, error) {
-	l := &dbcLayout{table: table, build: b, locales: dbcLocales(b), byName: map[string]int{}}
+	l := &dbcLayout{table: table, build: b, locales: dbcLocales(b), masked: b != clientbuild.Cata, byName: map[string]int{}}
 	for _, tok := range strings.Fields(spec) {
 		name, count := tok, 1
 		if i := strings.IndexByte(tok, '['); i >= 0 {
@@ -150,7 +155,7 @@ func parseDBCLayout(table string, b clientbuild.Build, spec string) (*dbcLayout,
 		}
 		width := 1
 		if kind == dbcLoc {
-			width = l.locales + 1
+			width = l.locWidth()
 		}
 		if name != "_" {
 			if _, dup := l.byName[name]; dup {
@@ -261,7 +266,7 @@ func (l *dbcLayout) at(name string, i int) int {
 		panic(fmt.Sprintf("%s.dbc field %s has %d elements, not %d", l.table, name, f.count, i+1))
 	}
 	if f.kind == dbcLoc {
-		return f.at + i*(l.locales+1) + l.slot
+		return f.at + i*l.locWidth() + l.slot
 	}
 	return f.at + i
 }
@@ -269,13 +274,22 @@ func (l *dbcLayout) at(name string, i int) int {
 // count is an array field's length.
 func (l *dbcLayout) count(name string) int { return l.field(name).count }
 
-// mask is the locales' flags column of a localized string.
+// locWidth is the columns a localized string takes.
+func (l *dbcLayout) locWidth() int {
+	if l.masked {
+		return l.locales + 1
+	}
+	return l.locales
+}
+
+// mask is the locales' flags column of a localized string: the last it takes, which in a 4.3.4 table is
+// the string itself, so that the columns between the name and its mask are none there.
 func (l *dbcLayout) mask(name string) int {
 	f := l.field(name)
 	if f.kind != dbcLoc || f.count != 1 {
 		panic(fmt.Sprintf("%s.dbc field %s is not a localized string", l.table, name))
 	}
-	return f.at + l.locales
+	return f.at + l.locWidth() - 1
 }
 
 // locs is every string column of a localized string, its locale slots in order.

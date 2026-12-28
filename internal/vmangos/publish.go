@@ -255,7 +255,7 @@ func Publish(p PublishPlan, spec MapSpec, log func(string)) error {
 // Map.dbc file format"), and the publish would put the later client's Map.dbc into the server's dbc
 // folder and a map_template row into its world database.
 func vanillaClient(clientData string) error {
-	if b := clientbuild.Detect(clientData).Build; b == clientbuild.TBC || b == clientbuild.WotLK {
+	if b := clientbuild.Detect(clientData).Build; b.AtLeast(clientbuild.TBC) {
 		return fmt.Errorf("%w: VMaNGOS reads only a 1.12 client, and %s is %s, so nothing was written (a 3.3.5a map publishes to AzerothCore: Edit › Preferences › Folders)", ErrNotVanillaClient, filepath.Dir(clientData), b.Version())
 	}
 	return nil

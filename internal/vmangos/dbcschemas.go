@@ -4,7 +4,7 @@ import "Meld/internal/clientbuild"
 
 // The layouts of the client tables Meld reads and writes (dbclayout.go, #1064). Each 1.12 layout's
 // width is checked against the client's own table by TestDBCLayoutsMatchClient, and each 3.3.5a
-// layout's by TestDBCLayoutsMatchWotLKClient (#1067).
+// layout's by TestDBCLayoutsMatchWotLKClient (#1067). The 4.3.4 client's are in dbcschemas_cata.go.
 //
 // A 3.3.5a layout keeps the names of the 1.12 fields it still has, since the readers ask for them by
 // name, and names what that client added. Its columns are the client's own (build 12340's record
@@ -17,19 +17,29 @@ import "Meld/internal/clientbuild"
 // What a 3.3.5a layout lacks of the 1.12 one is listed in wotlkDropped (dbclayout_test.go checks the
 // list), and a reader of such a field asks the layout first (dbcLayout.has).
 
-// vanilla is a schema with only its 1.12 layout, which a 3.3.5a table of the same columns reads with too.
+// vanilla is a schema with only its 1.12 layout, which a later table of the same columns reads with too.
 func vanilla(name, spec string) *dbcSchema {
-	return newDBCSchema(name, map[clientbuild.Build]string{clientbuild.Vanilla: spec})
+	return newDBCSchema(name, withCata(name, map[clientbuild.Build]string{clientbuild.Vanilla: spec}))
 }
 
-// both is a schema whose 1.12 and 3.3.5a layouts are the same fields.
+// both is a schema whose layouts are the same fields in every client: 1.12's, 3.3.5a's and 4.3.4's
+// differ by how many columns a localized string has.
 func both(name, spec string) *dbcSchema {
-	return newDBCSchema(name, map[clientbuild.Build]string{clientbuild.Vanilla: spec, clientbuild.WotLK: spec})
+	return newDBCSchema(name, withCata(name, map[clientbuild.Build]string{
+		clientbuild.Vanilla: spec, clientbuild.WotLK: spec, clientbuild.Cata: spec}))
 }
 
 // later is a schema with a 1.12 layout and the 3.3.5a client's own.
 func later(name, spec, wotlk string) *dbcSchema {
-	return newDBCSchema(name, map[clientbuild.Build]string{clientbuild.Vanilla: spec, clientbuild.WotLK: wotlk})
+	return newDBCSchema(name, withCata(name, map[clientbuild.Build]string{clientbuild.Vanilla: spec, clientbuild.WotLK: wotlk}))
+}
+
+// withCata adds the table's 4.3.4 layout to its specs, when it has one of its own (cataLayouts).
+func withCata(name string, specs map[clientbuild.Build]string) map[clientbuild.Build]string {
+	if spec, ok := cataLayouts[name]; ok {
+		specs[clientbuild.Cata] = spec
+	}
+	return specs
 }
 
 // wotlkDropped are the 1.12 fields a table's 3.3.5a layout has no column for.

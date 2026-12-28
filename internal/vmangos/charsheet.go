@@ -140,7 +140,7 @@ func loadCharTables(dataDir string) (*charTables, error) {
 // look only creatures have; in 3.3.5a it marks one the character creation screen offers (with 4 for a
 // death knight's), 2 marks a barber's, and a creature's row has neither.
 func playerSection(b clientbuild.Build, flags uint32) bool {
-	if b == clientbuild.WotLK {
+	if b.AtLeast(clientbuild.WotLK) {
 		return flags&(1|2) != 0
 	}
 	return flags&1 == 0

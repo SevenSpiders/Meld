@@ -12,6 +12,8 @@ import (
 	"strings"
 
 	"Meld/internal/adt"
+	"Meld/internal/cata"
+	"Meld/internal/clientbuild"
 	"Meld/internal/mpq"
 )
 
@@ -150,10 +152,13 @@ func readTerrainTypes(set *mpq.Set) ([]TerrainType, error) {
 	if t.fields != t.l.columns {
 		return nil, fmt.Errorf("TerrainType.dbc has %d fields; the 1.12 layout has 6", t.fields)
 	}
-	name, flags := t.col("Name"), t.col("Flags")
+	name, flags, id := t.col("Name"), t.col("Flags"), 0
+	if t.l.has("TerrainID") {
+		id = t.col("TerrainID")
+	}
 	out := make([]TerrainType, 0, t.records)
 	for r := 0; r < t.records; r++ {
-		out = append(out, TerrainType{ID: int(t.u32(r, 0)), Name: t.str(r, name), Footprints: t.u32(r, flags)&1 != 0})
+		out = append(out, TerrainType{ID: int(t.u32(r, id)), Name: t.str(r, name), Footprints: t.u32(r, flags)&1 != 0})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out, nil
@@ -166,6 +171,10 @@ func learnTextureEffects(set *mpq.Set, progress func(string)) map[string]uint32 
 	for _, name := range set.List() {
 		low := strings.ToLower(name)
 		if strings.HasPrefix(low, `world\maps\`) && strings.HasSuffix(low, ".adt") {
+			// A 4.3.4 tile's models and paint are files beside it, which reading the tile joins.
+			if set.Build() == clientbuild.Cata && !cata.IsTileRoot(name) {
+				continue
+			}
 			tiles = append(tiles, name)
 		}
 	}
