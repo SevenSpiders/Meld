@@ -2,10 +2,12 @@ package wow
 
 import (
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"Meld/internal/clientbuild"
+	"Meld/internal/mpq"
 	"Meld/internal/testclient"
 )
 
@@ -27,7 +29,7 @@ func TestCataClientModels(t *testing.T) {
 			t.Fatalf("the client lists no %s", kind)
 		}
 		step := max(1, len(list)/map[string]int{"m2": 1500, "wmo": 150}[kind])
-		n, fails, nothing, emitters, wild, wet := 0, 0, 0, 0, 0, 0
+		n, fails, nothing, absent, emitters, wild, wet := 0, 0, 0, 0, 0, 0, 0
 		versions, why := map[int]int{}, map[string]int{}
 		textures, lost := map[string]bool{}, map[string]bool{}
 		for i := 0; i < len(list); i += step {
@@ -44,6 +46,11 @@ func TestCataClientModels(t *testing.T) {
 			}
 			if errors.Is(err, ErrNothingToDraw) {
 				nothing++
+				continue
+			}
+			// A part of it was never downloaded (mpq's holes.go): a model's view, or a building's groups.
+			if kind == "wmo" && err != nil && !c.set.Has(strings.TrimSuffix(list[i], filepath.Ext(list[i]))+"_000.wmo") || errors.Is(err, mpq.ErrNotFound) {
+				absent++
 				continue
 			}
 			if err != nil {
@@ -75,14 +82,19 @@ func TestCataClientModels(t *testing.T) {
 			}
 		}
 		for name := range textures {
-			if _, err := c.Texture(name); err != nil {
+			if _, err := c.Texture(name); errors.Is(err, mpq.ErrNotFound) {
+				absent++
+			} else if err != nil {
 				lost[name] = true
 				if len(lost) <= 5 {
 					t.Logf("  texture %s: %v", name, err)
 				}
 			}
 		}
-		t.Logf("%s: %d listed, %d read, %d failed %v, %d with nothing to draw, versions %v, %d emitters (%d wild), %d with a liquid, %d textures of which %d don't read", kind, len(list), n, fails, why, nothing, versions, emitters, wild, wet, len(textures), len(lost))
+		t.Logf("%s: %d listed, %d read, %d failed %v, %d with nothing to draw, %d files not there, versions %v, %d emitters (%d wild), %d with a liquid, %d textures of which %d don't read", kind, len(list), n, fails, why, nothing, absent, versions, emitters, wild, wet, len(textures), len(lost))
+		if absent > 0 && c.Status().BuildWarning == "" {
+			t.Errorf("%d files the %s sample names are not in the client", absent, kind)
+		}
 		if fails*50 > n || wild*100 > emitters || len(lost)*20 > len(textures) {
 			t.Errorf("too much of the %s sample fails", kind)
 		}
