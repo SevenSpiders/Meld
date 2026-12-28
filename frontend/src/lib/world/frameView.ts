@@ -29,7 +29,7 @@ export interface FrameView {
 	roomId: number
 	/** Whether that WMO is one of the world streamed around a region (#897), whose ids are a layer of their own. */
 	roomAround: boolean
-	/** Whether spawns show through a room's walls (Show › Spawns Through Walls, #150). */
+	/** Whether spawns show through a room's walls (View › Spawns › Through Walls, #150). */
 	spawnsThroughWalls: boolean
 	/** The top-down view is on. */
 	topDown: boolean

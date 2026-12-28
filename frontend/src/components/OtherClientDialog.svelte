@@ -13,7 +13,7 @@
 	import { askConfirm } from '../lib/state/confirm'
 	import type { main, wow as wowModels } from '../lib/wails/models'
 
-	// Tools › Import from Another Client… (#858): another client's models, buildings and textures as
+	// File › Import › From Another Client… (#858): another client's models, buildings and textures as
 	// thumbnails, read-only; the chosen ones go into the current client's patch with every file they
 	// need, under the same paths (Go's ImportOtherAssets). A file the current client has a different
 	// copy of is replaced only when asked after an import that met one, behind a warning (#878). The

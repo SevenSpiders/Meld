@@ -22,8 +22,9 @@
 	import { GameEvents } from '../lib/wails/App'
 	import { quitNow } from '../lib/io/session'
 	import { focusMenuEdge, menuMoveFocus } from '../lib/ui/menuKeys'
-	import { tick, untrack } from 'svelte'
+	import { onDestroy, tick, untrack } from 'svelte'
 	import { runCommand } from '../lib/ui/runCommand'
+	import { cssViewport, toCss } from '../lib/ui/uiScale'
 	import { CAMERA_VIEWS, cameraView, setCameraView } from '../lib/ui/cameraView'
 	import { buildMenus, regionEvents, type MenuActions, type MenuItem } from '../lib/ui/menus'
 
@@ -121,21 +122,79 @@
 	// the last), Up/Down/Home/End move between the items, Left/Right go to the neighbouring menu,
 	// Escape closes the menu back onto its title and Tab closes it and moves on. Keys pressed in an
 	// open menu stop there, so the map's hotkeys don't fire while a menu holds the focus.
+	//
+	// A drawer (a `sub` item) opens beside its menu when the pointer rests on its row, or on a click,
+	// Enter, Space or Right, which also focus its first item; Left and Escape close it back onto the row.
+	// It is drawn beside the dropdown, not in it, since the dropdown scrolls and would cut it off.
 	let open = $state<string | null>(null)
-	// The server group's state is read each time the File menu opens (#857): it costs a database query and
+	/** The open drawer's label, in menu `open`. */
+	let openSub = $state<string | null>(null)
+	// The server drawer's state is read each time the Game menu opens (#857): it costs a database query and
 	// two task list reads, too much to poll.
 	$effect(() => {
-		if (open === 'File') untrack(() => void refreshServerStatus())
+		if (open === 'Game') untrack(() => void refreshServerStatus())
 	})
 	let bar: HTMLElement
 	let dropdown = $state<HTMLElement | undefined>()
+	let drawer = $state<HTMLElement | undefined>()
 	const titles: Record<string, HTMLButtonElement> = {}
 
 	/** Opens menu `name` and focuses its first item (or its last, or none). */
 	function openMenu(name: string, focus: 'first' | 'last' | null = 'first') {
+		showSub(null)
 		open = name
 		if (focus) tick().then(() => open === name && focusMenuEdge(dropdown, focus === 'last'))
 	}
+
+	/** How long the pointer rests on a row before its drawer opens, or before another row's closes: time to cross the rows between a drawer's row and the drawer. */
+	const HOVER_MS = 160
+	let hoverTimer = 0
+	onDestroy(() => clearTimeout(hoverTimer))
+
+	/** Opens drawer `label` of the open menu now, or closes the one open. */
+	function showSub(label: string | null) {
+		clearTimeout(hoverTimer)
+		openSub = label
+	}
+
+	function openDrawer(label: string) {
+		showSub(label)
+		tick().then(() => openSub === label && focusMenuEdge(drawer))
+	}
+
+	/** Closes the drawer and gives the focus back to its row. */
+	function closeDrawer() {
+		subRow()?.focus()
+		showSub(null)
+	}
+
+	/** The pointer is on `item`'s row of the menu. */
+	function hoverRow(item: MenuItem) {
+		clearTimeout(hoverTimer)
+		const label = item.kind === 'sub' ? item.label : null
+		if (label !== openSub) hoverTimer = window.setTimeout(() => (openSub = label), HOVER_MS)
+	}
+
+	/** The open drawer's row in the menu. */
+	const subRow = () => dropdown?.querySelector<HTMLElement>('[aria-haspopup="menu"][aria-expanded="true"]')
+
+	/** Puts the drawer beside its row, on the menu's other side or higher up where the window ends. */
+	function placeDrawer(el: HTMLElement) {
+		const row = subRow()
+		if (!row || !dropdown || !el.parentElement) return
+		// The rects are in window px, the style in the zoomed page's CSS px (#372).
+		const [r, d, base] = [row, dropdown, el.parentElement].map((x) => x.getBoundingClientRect())
+		const vp = cssViewport()
+		const [w, h] = [el.offsetWidth, el.offsetHeight]
+		const right = toCss(d.right) - 2
+		const x = right + w <= vp.w - 4 ? right : Math.max(4, toCss(d.left) + 2 - w)
+		const y = Math.max(4, Math.min(toCss(r.top) - 5, vp.h - h - 8))
+		el.style.left = `${x - toCss(base.left)}px`
+		el.style.top = `${y - toCss(base.top)}px`
+	}
+	$effect(() => {
+		if (drawer && openSub) placeDrawer(drawer)
+	})
 
 	/** The menu `step` places to the left (-1) or right (+1) of `name`, wrapping. */
 	function neighbour(name: string, step: number): string {
@@ -159,11 +218,19 @@
 		}
 	}
 
-	function onMenuKey(e: KeyboardEvent, name: string) {
+	/** A key in menu `name`, or in its open drawer (`inDrawer`). */
+	function onMenuKey(e: KeyboardEvent, name: string, inDrawer = false) {
 		// Every key stays in the menu: the map's hotkeys must not fire while it holds the focus.
 		e.stopPropagation()
 		if (e.ctrlKey || e.altKey || e.metaKey) return
-		if (e.key === 'Escape') {
+		const row = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.sub : undefined
+		if (inDrawer && (e.key === 'Escape' || e.key === 'ArrowLeft')) {
+			e.preventDefault()
+			closeDrawer()
+		} else if (!inDrawer && e.key === 'ArrowRight' && row) {
+			e.preventDefault()
+			openDrawer(row)
+		} else if (e.key === 'Escape') {
 			e.preventDefault()
 			open = null
 			titles[name]?.focus()
@@ -176,11 +243,18 @@
 			const next = neighbour(name, e.key === 'ArrowLeft' ? -1 : 1)
 			titles[next]?.focus()
 			openMenu(next, 'first')
-		} else if (dropdown && menuMoveFocus(dropdown, e.key)) e.preventDefault()
+		} else {
+			const el = inDrawer ? drawer : dropdown
+			if (!el || !menuMoveFocus(el, e.key)) return
+			e.preventDefault()
+			// The focus moved off the drawer's row.
+			if (!inDrawer) showSub(null)
+		}
 	}
 
 	function activate(item: MenuItem) {
-		if (item.kind === 'action') {
+		if (item.kind === 'sub') openDrawer(item.label)
+		else if (item.kind === 'action') {
 			if (item.disabled) return
 			open = null
 			item.run()
@@ -197,6 +271,49 @@
 </script>
 
 <svelte:window onpointerdown={onWindowPointer} onkeydown={(e) => open && e.key === 'Escape' && (open = null)} onblur={() => (open = null)} />
+
+{#snippet row(item: MenuItem, hover?: (item: MenuItem) => void)}
+	{#if item.kind === 'sep'}
+		<div class="sep"></div>
+	{:else if item.kind === 'header'}
+		<div class="header">{item.label}</div>
+	{:else if item.kind === 'sub'}
+		<button
+			class="item"
+			class:open={openSub === item.label}
+			tabindex="-1"
+			role="menuitem"
+			aria-haspopup="menu"
+			aria-expanded={openSub === item.label}
+			data-sub={item.label}
+			title={item.title}
+			onclick={() => activate(item)}
+			onpointerenter={() => hover?.(item)}
+		>
+			<span class="mark"></span>
+			<span class="label">{item.label}</span>
+			{#if item.value}<span class="value">{item.value}</span>{/if}
+			<span class="arrow" aria-hidden="true">›</span>
+		</button>
+	{:else}
+		<button
+			class="item"
+			tabindex="-1"
+			role={item.kind === 'action' ? 'menuitem' : item.kind === 'check' ? 'menuitemcheckbox' : 'menuitemradio'}
+			aria-checked={item.kind === 'action' ? undefined : item.checked}
+			disabled={item.kind === 'action' && item.disabled}
+			title={item.title}
+			onclick={() => activate(item)}
+			onpointerenter={() => hover?.(item)}
+		>
+			<span class="mark">
+				{#if item.kind === 'check' && item.checked}✓{:else if item.kind === 'radio' && item.checked}●{/if}
+			</span>
+			<span class="label">{item.label}</span>
+			{#if item.shortcut}<span class="sc">{item.shortcut}</span>{/if}
+		</button>
+	{/if}
+{/snippet}
 
 <header class="menubar" bind:this={bar}>
 	<span class="brand">Meld</span>
@@ -218,30 +335,14 @@
 				</button>
 				{#if open === m.name}
 					<div class="dropdown" role="menu" tabindex="-1" aria-label={m.name} bind:this={dropdown} onkeydown={(e) => onMenuKey(e, m.name)}>
-						{#each m.items as item, i (i)}
-							{#if item.kind === 'sep'}
-								<div class="sep"></div>
-							{:else if item.kind === 'header'}
-								<div class="header">{item.label}</div>
-							{:else}
-								<button
-									class="item"
-									tabindex="-1"
-									role={item.kind === 'action' ? 'menuitem' : item.kind === 'check' ? 'menuitemcheckbox' : 'menuitemradio'}
-									aria-checked={item.kind === 'action' ? undefined : item.checked}
-									disabled={item.kind === 'action' && item.disabled}
-									title={item.kind === 'action' ? item.title : undefined}
-									onclick={() => activate(item)}
-								>
-									<span class="mark">
-										{#if item.kind === 'check' && item.checked}✓{:else if item.kind === 'radio' && item.checked}●{/if}
-									</span>
-									<span class="label">{item.label}</span>
-									{#if 'shortcut' in item && item.shortcut}<span class="sc">{item.shortcut}</span>{/if}
-								</button>
-							{/if}
-						{/each}
+						{#each m.items as item, i (i)}{@render row(item, hoverRow)}{/each}
 					</div>
+					{@const sub = m.items.find((it) => it.kind === 'sub' && it.label === openSub)}
+					{#if sub?.kind === 'sub'}
+						<div class="drawer" role="menu" tabindex="-1" aria-label={sub.label} bind:this={drawer} onpointerenter={() => clearTimeout(hoverTimer)} onkeydown={(e) => onMenuKey(e, m.name, true)}>
+							{#each sub.items as item, i (i)}{@render row(item)}{/each}
+						</div>
+					{/if}
 				{/if}
 			</div>
 		{/each}
@@ -330,11 +431,15 @@
 	.title.open {
 		background: var(--panel-3);
 	}
-	.dropdown {
+	.dropdown,
+	.drawer {
 		position: absolute;
 		top: calc(100% + 4px);
 		left: 0;
-		min-width: 240px;
+		min-width: 220px;
+		/* A row's label stays on one line; what it leaves out is its tooltip. */
+		width: max-content;
+		max-width: 420px;
 		padding: 4px;
 		background: var(--panel-2);
 		border: 1px solid var(--border);
@@ -355,6 +460,10 @@
 		border-radius: 4px;
 		text-align: left;
 	}
+	/* The row of the drawer that is open, while the pointer or the focus is in the drawer. */
+	.item.open {
+		background: var(--panel-3);
+	}
 	.item:hover:not(:disabled),
 	.item:focus-visible {
 		background: var(--accent);
@@ -362,7 +471,9 @@
 		outline: none;
 	}
 	.item:hover:not(:disabled) .sc,
-	.item:focus-visible .sc {
+	.item:focus-visible .sc,
+	.item:hover:not(:disabled) :is(.value, .arrow),
+	.item:focus-visible :is(.value, .arrow) {
 		color: var(--accent-ink);
 	}
 	.mark {
@@ -378,6 +489,17 @@
 		font: 11px var(--mono);
 		color: var(--text-dim);
 		margin-left: 16px;
+	}
+	.value {
+		font-size: 12px;
+		color: var(--text-dim);
+		margin-left: 16px;
+	}
+	.arrow {
+		flex: none;
+		width: 10px;
+		text-align: right;
+		color: var(--text-dim);
 	}
 	.header {
 		padding: 6px 8px 2px 28px;

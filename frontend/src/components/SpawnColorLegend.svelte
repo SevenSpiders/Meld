@@ -2,7 +2,7 @@
 	import { editor, prefs, ui } from '../lib/state/editor.svelte'
 	import { levelRange, spawnLegend } from '../lib/world/spawnColors'
 
-	// Show › Spawn colours (#949): what each marker colour stands for, in any mode but Kind. The level
+	// View › Spawns › Spawn Colours (#949): what each marker colour stands for, in any mode but Kind. The level
 	// ramp runs over the open map's creature levels, as SpawnLayer finds them at its rebuild.
 
 	const rows = $derived.by(() => {
@@ -13,7 +13,7 @@
 
 	const css = (n: number) => '#' + n.toString(16).padStart(6, '0')
 
-	// The mode, with the side a reaction is seen from (the names' side, Show menu): the View menu has one
+	// The mode, with the side a reaction is seen from (the names' side, View › Spawns): the View menu has one
 	// line for the colours, so the legend picks among them.
 	const MODES = [
 		['level', 'By level'],
@@ -40,7 +40,7 @@
 					<option value={v}>{label}</option>
 				{/each}
 			</select>
-			<button class="close" title="Back to the kinds' colours (Show › Spawn colours)" aria-label="Close" onclick={() => (prefs.spawnColors = 'kind')}>×</button>
+			<button class="close" title="Back to the kinds' colours (View › Spawns › Spawn Colours)" aria-label="Close" onclick={() => (prefs.spawnColors = 'kind')}>×</button>
 		</div>
 		<ul>
 			{#each rows as r, i (i)}

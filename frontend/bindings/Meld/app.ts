@@ -647,7 +647,7 @@ export function ExportTaxi(mapID: number, stops: number[] | null, suggested: str
 
 /**
  * ExternalDatabaseInfo is the connected external database (Conf "" for none), for the status bar and
- * the File menu.
+ * the Game menu.
  */
 export function ExternalDatabaseInfo(): $CancellablePromise<vmangos$0.ExternalDatabase> {
     return $Call.ByID(3792358875);
@@ -2703,7 +2703,7 @@ export function SetToolWindowUnsaved(kind: string, unsaved: boolean): $Cancellab
 
 /**
  * SetUnsaved tells whether an open map has unsaved changes, so closing the window asks first.
- * File › Quit's own dialog clears it before quitting.
+ * File › Exit's own dialog clears it before quitting.
  */
 export function SetUnsaved(unsaved: boolean): $CancellablePromise<void> {
     return $Call.ByID(1901105047, unsaved);
@@ -2924,7 +2924,7 @@ export function TemplateNames(kind: string, ids: number[] | null): $CancellableP
 /**
  * Transports lists the boats and zeppelins whose route has a leg on map mapID (#954): the world
  * database's type 15 game objects and `transports` rows, with the legs of their taxi paths from the
- * client's tables and their models, for World › Transports and Show › Transports. Read only.
+ * client's tables and their models, for World › Transports and View › Routes and Triggers › Transports. Read only.
  */
 export function Transports(mapID: number): $CancellablePromise<vmangos$0.Transport[] | null> {
     return $Call.ByID(388490939, mapID);

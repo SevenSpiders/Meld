@@ -75,7 +75,7 @@ export async function copyScene(engine: Engine) {
 }
 
 /**
- * Help › Copy Performance Report (#179): the next second's numbers of the performance overlay, measured
+ * Help › Performance › Copy Performance Report (#179): the next second's numbers of the performance overlay, measured
  * even with it off, and the scene line, so a slow spot can be pasted into an issue and opened again.
  */
 export async function copyPerfReport(engine: Engine) {

@@ -8,7 +8,7 @@ import (
 	"Meld/internal/vmangos"
 )
 
-// A CMaNGOS classic server, the first core beside VMaNGOS (#894): File › Export Spawn SQL writes its
+// A CMaNGOS classic server, the first core beside VMaNGOS (#894): File › Export › Spawn SQL writes its
 // spawns, and File › Publish rebuilds its map data from the client's patch with its own
 // extractors (the owner's choice). Every other server tool stays VMaNGOS-only.
 

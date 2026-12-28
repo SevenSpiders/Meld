@@ -58,7 +58,7 @@
 		<label for="erode-seed" title="Where the drops start; the same seed erodes the same ground the same way">Seed</label>
 		<span><input id="erode-seed" type="number" min="1" step="1" value={o.seed} disabled={running} onchange={(e) => (o.seed = Math.max(1, Math.round(clamp(num(e), 1, 2 ** 31))))} /></span>
 		<span></span>
-		<label class="check" title="Replace the paint mask with where the drops left their load and loose ground slid to, full where a yard or more settled; then Paint › Fill Mask with Paint Texture lays dirt or gravel there">
+		<label class="check" title="Replace the paint mask with where the drops left their load and loose ground slid to, full where a yard or more settled; then Terrain › Paint Mask › Fill with Paint Texture lays dirt or gravel there">
 			<input type="checkbox" checked={o.mask} disabled={running} onchange={(e) => (o.mask = (e.target as HTMLInputElement).checked)} />
 			Mask where sediment settled
 		</label>

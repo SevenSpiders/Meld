@@ -1,7 +1,7 @@
 package vmangos
 
 // Core is the server core an export writes its SQL for (#894). The editor reads and writes the
-// VMaNGOS world database; another core only gets what an export writes (File › Export Spawn SQL), in
+// VMaNGOS world database; another core only gets what an export writes (File › Export › Spawn SQL), in
 // its own schema. The server tools (the database editors, Game Login, Play here, launching) stay
 // VMaNGOS-only.
 type Core string

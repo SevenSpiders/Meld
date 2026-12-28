@@ -113,16 +113,14 @@ export const editor = $state({
 	 */
 	erode: { kind: 'hydraulic' as 'hydraulic' | 'thermal', talus: 40, density: 0.5, passes: 5, seed: 1, mask: false },
 	/**
-	 * Terrain › Smooth Selection (#713, terrain/smoothArea.ts): `passes` passes of Sculpt › Smooth's kernel
+	 * Terrain › Reshape Selection (#713, terrain/smoothArea.ts): `passes` passes of Sculpt › Smooth's kernel
 	 * at `strength` (0 to 1 of the way to the neighbours' average a pass), faded in from the area's edge over
 	 * `width` yards with `falloff`. `mode` (#721) runs Raise or Lower by `amount` yards, Flatten to the area's
 	 * mean or to `height` (`flatten`), or Roughen by `amount` yards of noise with bumps `scale` yards across
-	 * from `seed`, in one pass over the same area, instead; `shape` is the last of those picked.
+	 * from `seed`, in one pass over the same area, instead. The dialog opens on the mode it ran last.
 	 */
 	smoothArea: {
 		mode: 'smooth' as AreaShapeMode,
-		/** The shape the Raise, Lower, Flatten or Roughen menu entry opens the dialog on: the last one picked. */
-		shape: 'raise' as Exclude<AreaShapeMode, 'smooth'>,
 		strength: 0.5,
 		passes: 10,
 		falloff: true,
@@ -396,7 +394,7 @@ export function copyToolSettings(): ToolSettings {
 	return out as ToolSettings
 }
 
-/** What the Detail info readout says about the ground under the cursor (View › Detail info). */
+/** What the Detail info readout says about the ground under the cursor (View › Editing Aids › Detail Info). */
 export interface DetailInfo {
 	/** The client tile ("x, y"), or a dash on a map that isn't a region. */
 	tile: string
@@ -432,7 +430,7 @@ export const stats = $state({
 	/** The monster and NPC spawns the open region holds (not game objects), set with `objects` at 2 Hz (#967). */
 	creatures: 0,
 	cursor: null as { x: number; y: number; z: number } | null,
-	/** The ground under the cursor, while View › Detail info is on (refreshed at 2 Hz like the rest). */
+	/** The ground under the cursor, while View › Editing Aids › Detail Info is on (refreshed at 2 Hz like the rest). */
 	detail: null as DetailInfo | null,
 	/** The zone of the chunk under the cursor while the Map data tool is active ('' for none). */
 	hoverArea: '',
@@ -649,15 +647,15 @@ export const ui = $state({
 	/** Camera › Character View: a character walked about the map, the camera behind it (avatar/Avatar.ts); off returns to the camera it started from. */
 	characterView: false,
 	/**
-	 * Lighting › Weather Preview (#185): the client's rain, snow or sandstorm around the camera at a
+	 * View › Weather (#185): the client's rain, snow or sandstorm around the camera at a
 	 * grade, with the storm light under Client Lighting (world/weather.ts). Not saved: the app starts clear.
 	 */
 	weather: 'clear' as 'clear' | 'rain' | 'snow' | 'sand',
 	weatherGrade: 'medium' as 'light' | 'medium' | 'heavy',
-	/** The Creatures workspace (World › Creatures…, #132): find creatures and make a new one with the guide. */
+	/** The Creatures workspace (Tools › Creatures…, #132): find creatures and make a new one with the guide. */
 	creatures: false,
 	/**
-	 * The quest editor, full screen (#259, World › Quests…): the quest `entry` open, 0 for none (find
+	 * The quest editor, full screen (#259, Tools › Quests…): the quest `entry` open, 0 for none (find
 	 * one), -1 for a new quest; `giver`, the creature or object it was opened for (the creature
 	 * editor's Quests tab), which a new quest is given and taken in by.
 	 */
@@ -689,9 +687,9 @@ export const ui = $state({
 	/** How the game's window opens when Meld starts it (Preferences › Game): '' the game's own setting. */
 	gameWindow: '' as '' | 'windowed' | 'fullscreen',
 	gameResolution: '1280x720',
-	/** The local VMaNGOS server's state for the File menu (#857, io/serverMenu.ts), read each time the menu opens; null before. */
+	/** The local VMaNGOS server's state for the Game menu (#857, io/serverMenu.ts), read each time the menu opens; null before. */
 	serverStatus: null as ServerState | null,
-	/** The File menu's server control running now ('' for none). */
+	/** The Game menu's server control running now ('' for none). */
 	serverAction: '' as ServerAction | '',
 	/** The external database Meld is connected to for this session (#856, io/external.ts), null for the server folder's own. */
 	externalDb: null as vmangos.ExternalDatabase | null,

@@ -146,7 +146,7 @@ uniform float gridVisible;
 uniform float unpaintable;
 // The climb view: the cosine of the steepest walkable slope, or 0 for off.
 uniform float climbCos;
-// View › Height contours (#22): yards between contour lines, or 0 for off.
+// View › Slope and Height › Height Contours (#22): yards between contour lines, or 0 for off.
 uniform float contourStep;
 // The width of a paint chunk in world units for the chunk lines; 0 hides them.
 uniform float chunkLineWorld;
@@ -185,7 +185,7 @@ uniform vec2 refCentre;
 uniform vec2 refHalf;
 uniform vec2 refRot;
 uniform float refEdit;
-// View › Ground overlay (#950, world/spawnGround.ts): 0 off, 1 the monsters' level around each cell (in
+// View › Spawns › Ground Overlay (#950, world/spawnGround.ts): 0 off, 1 the monsters' level around each cell (in
 // cellTex's blue, on the spawn colours' ramp from spawnLevels.x to .y, the cells straying from their zone's
 // level hatched), 2 the creatures' density (cellTex's alpha below the stray bit).
 uniform float spawnMode;

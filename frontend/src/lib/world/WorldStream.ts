@@ -38,7 +38,7 @@ interface StreamTile {
 	colour: THREE.MeshLambertMaterial | null
 	/** The tile's texture layers, read; drawn once its textures have loaded (`waiting`). */
 	paint: PaintedTile | null
-	/** The texture layers as read, for View › Detail info (their weights are the paint's own texture's bytes). */
+	/** The texture layers as read, for View › Editing Aids › Detail Info (their weights are the paint's own texture's bytes). */
 	paintIn: TilePaintIn | null
 	/** Its texture layers are being read. */
 	painting: boolean
@@ -114,7 +114,7 @@ function liquidGeometryOf(liquids: readonly TileLiquid[], stride: GroundStride):
  */
 export class WorldStream {
 	readonly group = new THREE.Group()
-	/** The loaded tiles' liquids, beside `group` so Show › Water shows them as a region's (`LiquidRenderer`). */
+	/** The loaded tiles' liquids, beside `group` so View › Show › Water shows them as a region's (`LiquidRenderer`). */
 	readonly water = new THREE.Group()
 	/** The map's tiles with an ADT, by tileKey; null until /wow/tiles answers. */
 	private tiles: Map<number, StreamTile> | null = null
@@ -143,7 +143,7 @@ export class WorldStream {
 	private models = new TileModelShare()
 	/** A dropped tile took models away since `takeDropped` was last asked. */
 	private dropped = false
-	/** The map's WDL tiles (View › Far Horizon), unlit in the fog's colour; its index holds the tiles shown. */
+	/** The map's WDL tiles (View › Show › Far Horizon), unlit in the fog's colour; its index holds the tiles shown. */
 	readonly horizon = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ fog: false }))
 	/** The horizon tiles' map coordinates, in the mesh's order, and every tile's triangles. */
 	private horizonTiles: Array<{ x: number; y: number; key: number }> = []
@@ -319,7 +319,7 @@ export class WorldStream {
 		this.paintQueue = want.map((w) => w.t)
 	}
 
-	/** Shows the horizon (View › Far Horizon, where it can be seen) in `color`, the fog's. */
+	/** Shows the horizon (View › Show › Far Horizon, where it can be seen) in `color`, the fog's. */
 	showHorizon(on: boolean, color: THREE.Color) {
 		this.horizon.material.color.copy(color)
 		this.horizon.visible = on && this.horizonShown > 0

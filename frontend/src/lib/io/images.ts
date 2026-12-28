@@ -131,7 +131,7 @@ export function importAlphamap(engine: Engine) {
 }
 
 /**
- * Import/Export › Write Minimap Tiles to the Client (B-129): draws each tile of the map from above and
+ * File › Export › Minimap Tiles to the Client (B-129): draws each tile of the map from above and
  * puts it into the client's minimap, so the game's minimap and world map show the edited ground. A
  * region's tiles keep their place in its map; a map made for the client's are under its folder. The
  * buildings are drawn, not the trees (as the client's own tiles are), unless

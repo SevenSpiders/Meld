@@ -18,7 +18,7 @@ export const TOOLS: Array<{ id: ToolId; name: string; desc: string; key: string;
 	{
 		id: 'biome',
 		name: 'Biome Brush',
-		desc: "Paint biomes (Paint › Biomes…): each cell takes the biome's textures by its rules, borders between biomes blend over the border width, and its doodad brushes scatter. Ctrl takes the biome off and keeps the paint.",
+		desc: "Paint biomes (Terrain › Biomes › Edit Biomes…): each cell takes the biome's textures by its rules, borders between biomes blend over the border width, and its doodad brushes scatter. Ctrl takes the biome off and keeps the paint.",
 		key: 'L',
 		icon: 'M3 20l5-8 3 4 3-6 7 10zM15 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 9c1-2 3-2 4 0',
 	},

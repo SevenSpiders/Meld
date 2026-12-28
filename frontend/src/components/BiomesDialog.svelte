@@ -16,7 +16,7 @@
 	import { MapEntries, MapZones, ZoneDoodads, ZoneTextures } from '../lib/wails/App'
 	import type { vmangos } from '../lib/wails/models'
 
-	// Paint › Biomes… (#957): the saved biomes, each a set of textures for auto-paint's roles with the
+	// Terrain › Biomes › Edit Biomes… (#957): the saved biomes, each a set of textures for auto-paint's roles with the
 	// thresholds of its rules, a ground effect per texture and the doodad brushes it scatters, made by
 	// hand or from a zone of the client, and applied to the selected area or the paint mask.
 

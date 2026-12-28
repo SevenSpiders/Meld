@@ -32,7 +32,7 @@ export interface CameraRoom {
 
 /**
  * What `WmoRooms` reads of the object layer: the placed objects, the hidden set and the layer's own
- * visibility (View › Layers), the change counters and each object's world matrix. `ObjectLayer` is
+ * visibility (View › Layers Panel), the change counters and each object's world matrix. `ObjectLayer` is
  * one; the unit tests pass a fake (tests/wmoRooms.test.ts).
  */
 export type RoomLayer = Pick<ObjectLayer, 'group' | 'objects' | 'shapeVersion' | 'moveSeq' | 'movedSince' | 'isHidden' | 'matrixOf'>
@@ -93,7 +93,7 @@ interface RoomPart {
 type LivePart = RoomPart & { layer: RoomLayer }
 
 const newPart = (): RoomPart => ({ layer: null, placed: [], byId: new Map(), version: -1, moves: 0 })
-/** Whether a part's WMOs count: it has a layer, and the layer is shown (View › Layers). */
+/** Whether a part's WMOs count: it has a layer, and the layer is shown (View › Layers Panel). */
 const live = (p: RoomPart): p is LivePart => !!p.layer && p.layer.group.visible
 
 /**
@@ -170,7 +170,7 @@ export class WmoRooms {
 		const found = this.found
 		found.length = 0
 		if (objects !== this.parts[0].layer) return found
-		// A hidden Objects layer (View › Layers) gates nothing.
+		// A hidden Objects layer (View › Layers Panel) gates nothing.
 		for (const p of this.parts) if (live(p)) this.outsideOf(p, frustum, eye, whole)
 		found.sort((a, b) => a.dist - b.dist)
 		if (found.length > max) found.length = max
@@ -206,7 +206,7 @@ export class WmoRooms {
 	/**
 	 * Runs the probe for an eye at `eye` (world space), finding `current` and `over`. `groundAt`
 	 * gives the terrain's height under a point, or null where there is none (off the map, or a hole).
-	 * While the Objects layer is hidden (View › Layers) the camera is in no room, so a building the
+	 * While the Objects layer is hidden (View › Layers Panel) the camera is in no room, so a building the
 	 * author can't see never gates the view. `around` is the world streamed around a region (#897): its
 	 * buildings have rooms, walls and floors as the map's own do, and are shown and hidden with them.
 	 */

@@ -15,7 +15,7 @@ await P.until(
 	180000,
 	'the tiles around the camera loaded',
 )
-if (!e.debug.env.key.castShadow) return { ok: false, error: 'the sun casts no shadows (Graphics › Shadows is off)' }
+if (!e.debug.env.key.castShadow) return { ok: false, error: 'the sun casts no shadows (Preferences › Graphics › Shadows is off)' }
 const wasCycle = prefs.dayCycle
 prefs.dayCycle = false
 e.debug.setHour(17.6)

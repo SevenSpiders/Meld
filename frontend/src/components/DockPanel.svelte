@@ -19,7 +19,7 @@
 		actions?: Snippet
 		children: Snippet
 	}
-	let { id, tabs, active = tabs[0]?.id, onselect, grow = false, onclose, closeTitle = 'Hide the panel (View › Layers panel shows it again)', closeLabel = 'Hide panel', actions, children }: Props = $props()
+	let { id, tabs, active = tabs[0]?.id, onselect, grow = false, onclose, closeTitle = 'Hide the panel (View › Layers Panel shows it again)', closeLabel = 'Hide panel', actions, children }: Props = $props()
 
 	const collapsed = $derived(prefs.collapsedPanels.includes(id))
 	function toggle() {

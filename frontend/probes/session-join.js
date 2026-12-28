@@ -1,4 +1,4 @@
-// File › Join Session (#1000): the page joins a scripted host (meldtool session host --on-join, through P.bun), which sends it a map addressed to it; the map opens as a new unsaved tab marked as the session's, the chip names the host, and leaving clears both.
+// File › Shared Session › Join Session (#1000): the page joins a scripted host (meldtool session host --on-join, through P.bun), which sends it a map addressed to it; the map opens as a new unsaved tab marked as the session's, the chip names the host, and leaving clears both.
 // touches: frontend/src/lib/session/**, frontend/src/components/StatusBar.svelte, frontend/src/components/DocTabs.svelte, frontend/src/components/JoinSessionDialog.svelte, frontend/probes/session-bot.mjs, frontend/probes/run.mjs, app_session.go, internal/session/**, cmd/meldtool/session.go
 // timeout: 180
 const e = P.e

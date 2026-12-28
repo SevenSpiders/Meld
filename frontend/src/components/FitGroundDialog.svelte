@@ -5,7 +5,7 @@
 	import { engineRef } from '../lib/state/engineRef'
 	import type { FitMode } from '../lib/terrain/fitGround'
 
-	// Models › Fit Ground to Selected Models (#168): Fit moves the ground to just under each selected
+	// Models › Fit Ground to Models (#168): Fit moves the ground to just under each selected
 	// model's lowest floor (Unreal's flatten to object), Stamp presses the models' undersides into the
 	// ground (Unity's Mesh Stamp). The settings are prefs, so they stay for the next building.
 

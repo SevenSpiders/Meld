@@ -275,7 +275,7 @@ test('inside a hidden building, or with the Objects layer hidden, the camera is 
 	rooms.update(layer, eye, noGround)
 	assert.equal(groupOf(rooms), 0, 'shown again, the room again')
 
-	// Show › Objects off.
+	// View › Show › Objects off.
 	layer.group.visible = false
 	rooms.update(layer, eye, noGround)
 	assert.equal(rooms.current, null)
@@ -328,7 +328,7 @@ test("the world around a region (#897): its buildings have rooms and floors, kep
 	// Back in the block's building: the block's layer's room.
 	rooms.update(layer, new THREE.Vector3(95, 2, 50), noGround, around)
 	assert.equal(rooms.current?.layer, layer)
-	// The world around hidden with the Objects layer (View › Layers) has no rooms; without one, none either.
+	// The world around hidden with the Objects layer (View › Layers Panel) has no rooms; without one, none either.
 	around.group.visible = false
 	rooms.update(layer, eye, noGround, around)
 	assert.equal(rooms.current, null)

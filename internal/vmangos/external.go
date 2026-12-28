@@ -18,7 +18,7 @@ var (
 
 // ErrExternalDatabase is what a control of the server folder's own database says while an external
 // database is set.
-var ErrExternalDatabase = errors.New("connected to an external database: the local server's controls are off until Meld disconnects from it (File › Disconnect External Database)")
+var ErrExternalDatabase = errors.New("connected to an external database: the local server's controls are off until Meld disconnects from it (Game › Server › Disconnect External Database)")
 
 // SetExternal points every database connection at the mangosd.conf at path; "" goes back to the
 // server folder's own run/mangosd.conf.

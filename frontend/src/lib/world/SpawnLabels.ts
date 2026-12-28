@@ -76,7 +76,7 @@ export class SpawnLabels {
 		this.reactions = r
 	}
 
-	/** The reactions read from the client, or null before they are (Show › Spawn colours shares them, #949). */
+	/** The reactions read from the client, or null before they are (View › Spawns › Spawn Colours shares them, #949). */
 	get factionReactions(): ReadonlyMap<number, FactionReaction> | null {
 		return this.reactions
 	}

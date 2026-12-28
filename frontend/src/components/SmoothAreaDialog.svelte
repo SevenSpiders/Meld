@@ -6,7 +6,7 @@
 
 	import type { AreaShapeMode } from '../lib/terrain/smoothArea'
 
-	// Terrain › Smooth Selection (#713): Sculpt › Smooth's kernel over the selected area or the whole map,
+	// Terrain › Reshape Selection (#713): Sculpt › Smooth's kernel over the selected area or the whole map,
 	// a number of passes at a strength, as one undo step. Like the Erode dialog it stays up while it runs,
 	// with its progress and a Cancel that leaves the ground as it was; closing it cancels too. Its Mode
 	// (#721) runs Raise, Lower, Flatten or Roughen over the same area instead, in one pass.
@@ -31,11 +31,6 @@
 	]
 	const mode = $derived(MODES.find((m) => m.id === o.mode) ?? MODES[0])
 	const area = $derived(editor.selection ? 'the selected area' : 'the map')
-
-	function pick(m: AreaShapeMode) {
-		o.mode = m
-		if (m !== 'smooth') o.shape = m
-	}
 
 	let running = $state(false)
 	let share = $state(0)
@@ -70,7 +65,7 @@
 	<div class="grid">
 		<label for="smooth-mode" title="What the pass does to the ground in {area}">Mode</label>
 		<span>
-			<select id="smooth-mode" value={o.mode} disabled={running} onchange={(e) => pick((e.target as HTMLSelectElement).value as AreaShapeMode)}>
+			<select id="smooth-mode" value={o.mode} disabled={running} onchange={(e) => (o.mode = (e.target as HTMLSelectElement).value as AreaShapeMode)}>
 				{#each MODES as m (m.id)}
 					<option value={m.id}>{m.verb}</option>
 				{/each}

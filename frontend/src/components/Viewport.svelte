@@ -169,7 +169,7 @@
 			opacity: 0;
 		}
 	}
-	/* The Detail info readout (View › Detail info): the ground under the cursor, in the top right corner. */
+	/* The Detail info readout (View › Editing Aids › Detail Info): the ground under the cursor, in the top right corner. */
 	.detail {
 		position: absolute;
 		top: 8px;

@@ -24,7 +24,7 @@ interface GroundState {
 }
 
 /**
- * View › Ground overlay (#950) for the engine: keeps each terrain's SpawnGround up to its spawn layer
+ * View › Spawns › Ground Overlay (#950) for the engine: keeps each terrain's SpawnGround up to its spawn layer
  * (all of it when the layer's `version` moved, only the spawns in its move log otherwise), the chunks'
  * zone levels up to the area IDs and AreaTable, and writes the changed cells into the terrain's cell
  * texture. `update` runs every frame and costs a few comparisons when nothing changed.

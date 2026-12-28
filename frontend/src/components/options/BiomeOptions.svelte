@@ -21,9 +21,9 @@
 		<option value={n}>{n}{prefs.biomes.some((b) => b.name === n) ? '' : ' (this map)'}</option>
 	{/each}
 </select>
-<button onclick={() => (ui.dialog = 'biomes')} title="Make and edit biomes: their textures, rules, ground effects and scatter (Paint › Biomes…)">Biomes…</button>
+<button onclick={() => (ui.dialog = 'biomes')} title="Make and edit biomes: their textures, rules, ground effects and scatter (Terrain › Biomes › Edit Biomes…)">Biomes…</button>
 {#if stale}
-	<span class="dim" title="This map keeps its own copy of the biome, which the brush paints with. Paint › Update Biomes from Mine and Repaint takes yours.">map's copy</span>
+	<span class="dim" title="This map keeps its own copy of the biome, which the brush paints with. Terrain › Biomes › Update Biomes from Mine and Repaint takes yours.">map's copy</span>
 {/if}
 <div class="divider"></div>
 <div class="seg" title="Brush shape">

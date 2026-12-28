@@ -98,7 +98,7 @@ export class CameraController {
 	 */
 	topDown = false
 	/**
-	 * Camera › Walk (#21, Noggit Red's FPS camera): first person with the eye WALK_HEIGHT above the
+	 * Camera › Walking View (#21, Noggit Red's FPS camera): first person with the eye WALK_HEIGHT above the
 	 * ground, moving level at a run whichever way it looks, as a player walks the map, stopped by
 	 * the WMOs' walls (`collideWalls`, whatever `collision` says). The camera it
 	 * left is kept and comes back when the walk ends.

@@ -7,7 +7,7 @@ import (
 	"Meld/internal/vmangos"
 )
 
-// The File menu's server controls (#857): the local VMaNGOS server's database, auth server (realmd)
+// The Game menu's server controls (#857): the local VMaNGOS server's database, auth server (realmd)
 // and world server (mangosd), started and stopped together, as start-server.bat and stop-server.bat
 // do. They are the author's own action: no compile calls them (#661).
 

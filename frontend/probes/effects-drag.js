@@ -1,7 +1,7 @@
 // Dragging a lit model (#511): on the lights benchmark map, a brazier near the camera moved a frame at a time, then a sculpt stroke under the braziers.
 // The lights, flames and particle pools follow the moved objects without a full rebuild (PropEffects.rebuild and ParticleLayer.rebuild
 // not called), no shadowed light goes dark for a frame, and what they hold after it matches a full rebuild. Prints the ms a frame of
-// PropEffects.update, ParticleLayer.update and WmoRooms.update during each, for before/after. With View › Bounding boxes on, the
+// PropEffects.update, ParticleLayer.update and WmoRooms.update during each, for before/after. With View › Editing Aids › Bounding Boxes on, the
 // drag rewrites the moved box in place and the lines match a full rebuild. Each shadowed light's cube map is redrawn in turn during
 // both (#629), not light 0's every frame: `redraws` counts the frames each light's shadow.needsUpdate was set.
 // touches: frontend/src/lib/world/PropEffects.ts, frontend/src/lib/world/ParticleLayer.ts, frontend/src/lib/tools/SelectTool.ts, frontend/src/lib/tools/PlaceTool.ts, frontend/src/lib/tools/BrushTool.ts, frontend/src/lib/tools/SculptTool.ts

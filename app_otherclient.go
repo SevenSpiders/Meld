@@ -8,7 +8,7 @@ import (
 	"Meld/internal/wow"
 )
 
-// Another client's models and textures (#858): Tools › Import from Another Client… opens a second
+// Another client's models and textures (#858): File › Import › From Another Client… opens a second
 // client read-only (a.other, served at /wowx/* as the current one is at /wow/*), shows its assets as
 // thumbnails, and copies the chosen ones with every file they need into the current client's patch.
 // The other clients are a list in the preferences (a name and a folder each); one is open at a time.

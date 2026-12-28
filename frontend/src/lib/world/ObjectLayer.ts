@@ -623,7 +623,7 @@ export class ObjectLayer {
 		return out
 	}
 
-	/** Show › Doodads and Buildings off (#43): every m2: or wmo: object is left out. */
+	/** View › Show › Doodads and Buildings off (#43): every m2: or wmo: object is left out. */
 	private hideDoodads = false
 	private hideBuildings = false
 
@@ -651,8 +651,8 @@ export class ObjectLayer {
 	}
 
 	/**
-	 * Whether a tool may pick, select or remove an object: it is drawn, and so is the layer (View ›
-	 * Layers › Objects). What View hides is click-through (#135).
+	 * Whether a tool may pick, select or remove an object: it is drawn, and so is the layer
+	 * (View › Show › Objects). What View hides is click-through (#135).
 	 */
 	pickable(id: number): boolean {
 		return this.group.visible && !this.isHidden(id)

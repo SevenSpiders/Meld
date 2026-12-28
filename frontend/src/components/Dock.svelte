@@ -7,7 +7,7 @@
 	import { keysOf } from '../lib/ui/commands'
 	import { detachMinimap } from '../lib/ui/minimap'
 
-	// Hide the dock (#653); View › Layers panel shows it again. A Replace waiting for a texture is dropped, since its Cancel is in the hidden panel.
+	// Hide the dock (#653); View › Layers Panel shows it again. A Replace waiting for a texture is dropped, since its Cancel is in the hidden panel.
 	function hide() {
 		prefs.dockHidden = true
 		ui.replaceSlot = null

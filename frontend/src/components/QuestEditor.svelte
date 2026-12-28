@@ -17,7 +17,7 @@
 	import { shareForget } from '../lib/toolwin/editorPage'
 	import type { QuestGiverRef } from '../lib/toolwin/editors'
 
-	// The quest editor (#259, World › Quests…, or a quest's Edit in the creature editor's Quests tab):
+	// The quest editor (#259, Tools › Quests…, or a quest's Edit in the creature editor's Quests tab):
 	// find a quest or make one (blank, or a copy of the open one), edit every column of its
 	// quest_template row on tabs, and say who starts and ends it. Save writes the row (Go checks it
 	// against the server's rules first) and then the givers; nothing is written before. The server

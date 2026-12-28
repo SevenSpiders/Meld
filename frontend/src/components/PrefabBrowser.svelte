@@ -74,7 +74,7 @@
 			<span class="dim folder" title={prefs.prefabDir}>{prefs.prefabDir || 'No prefab folder yet'}</span>
 			<button onclick={() => void choosePrefabFolder()} disabled={!hasBackend()} title="The folder your prefabs are kept in">Folder…</button>
 			<button onclick={() => void load()} disabled={!prefs.prefabDir} title="Read the folder again">Refresh</button>
-			<button onclick={() => engineRef.current && void saveSelectionAsPrefab(engineRef.current)} disabled={!hasBackend() || !editor.selectedIds.length} title="Save the selected models as a prefab (Models › Save Selection as Prefab)"
+			<button onclick={() => engineRef.current && void saveSelectionAsPrefab(engineRef.current)} disabled={!hasBackend() || !editor.selectedIds.length} title="Save the selected models as a prefab (Models › Save as Prefab)"
 				>Save selection…</button
 			>
 		</div>

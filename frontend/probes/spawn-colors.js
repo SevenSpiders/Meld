@@ -1,4 +1,4 @@
-// Show › Spawn colours (#949): Level mode paints the Northshire and Goldshire spawns' instances along the level ramp over the block's creature levels, Rank (picked in the legend) and Reaction give their colours, the legend shows, the discs under the creatures (#982) take each one's colour, and Kind puts the kind colours back and hides the discs; needs the world database.
+// View › Spawns › Spawn Colours (#949): Level mode paints the Northshire and Goldshire spawns' instances along the level ramp over the block's creature levels, Rank (picked in the legend) and Reaction give their colours, the legend shows, the discs under the creatures (#982) take each one's colour, and Kind puts the kind colours back and hides the discs; needs the world database.
 // touches: frontend/src/lib/world/SpawnLayer.ts, frontend/src/lib/world/spawnColors.ts, frontend/src/components/SpawnColorLegend.svelte, frontend/src/lib/engine/Engine.ts, frontend/src/lib/world/SpawnLinks.ts
 const e = P.e
 const se = await P.app('/src/lib/world/spawnEdits.ts')

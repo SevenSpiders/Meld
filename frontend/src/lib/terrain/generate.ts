@@ -33,7 +33,7 @@ export function generateHeights(out: Float32Array, size: number, cellSize: numbe
 }
 
 /**
- * A new world started from a heightmap image (#745), as Terrain > Import Heightmap reads it (#44): the
+ * A new world started from a heightmap image (#745), as File › Import › Heightmap reads it (#44): the
  * decoded image (internal/heightmap, through the ReadHeightmap binding), its black at `min` yards and
  * its white at `max`, stretched over the whole map, with the sea at 0 when `sea`.
  */

@@ -38,7 +38,7 @@ export interface LightZone {
 }
 
 /**
- * Lighting › Client Lighting, out of Engine (#560): the open map's Light.dbc lights read once per map
+ * View › Light and Fog › Client Lighting, out of Engine (#560): the open map's Light.dbc lights read once per map
  * ID, the light at the camera each frame (the sun's and the sky's colours, the fog, the water's colours,
  * the client's sky dome and its clouds), and the lights as zones for the minimap.
  */

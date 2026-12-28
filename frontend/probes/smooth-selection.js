@@ -1,4 +1,4 @@
-// Terrain › Smooth Selection (#713) on a Mountains map: over a selected square and over a lasso-style free-form area it smooths the ground inside (rougher before than after), leaves every vertex outside the area as it was, is one undo step that undo and redo restore exactly, fades in from the edge with the falloff on, and a cancelled run changes nothing. #721: Raise, Lower, Flatten (to the average and to a height) and Roughen over the square, each with the falloff off and on, change only the area's inner vertices, move the ground as asked, and undo and redo exactly as one step; the dialog's Mode lists the five and Flatten shows its target.
+// Terrain › Reshape Selection (#713) on a Mountains map: over a selected square and over a lasso-style free-form area it smooths the ground inside (rougher before than after), leaves every vertex outside the area as it was, is one undo step that undo and redo restore exactly, fades in from the edge with the falloff on, and a cancelled run changes nothing. #721: Raise, Lower, Flatten (to the average and to a height) and Roughen over the square, each with the falloff off and on, change only the area's inner vertices, move the ground as asked, and undo and redo exactly as one step; the dialog's Mode lists the five and Flatten shows its target.
 // touches: frontend/src/lib/terrain/smoothArea.ts, frontend/src/components/SmoothAreaDialog.svelte, frontend/src/lib/state/areaSelection.ts, frontend/src/components/MenuBar.svelte, frontend/src/lib/ui/menus.ts
 const e = P.e
 const { editor } = await P.state()
@@ -150,10 +150,10 @@ if (select) {
 }
 await P.frames(2)
 const button = [...modal().querySelectorAll('button')].map((b) => b.textContent.trim())
-const dialog = { modes, flattenTarget: !!modal().querySelector('#smooth-target'), button, shape: editor.smoothArea.shape }
+const dialog = { modes, flattenTarget: !!modal().querySelector('#smooth-target'), button, mode: editor.smoothArea.mode }
 ui.dialog = null
 editor.smoothArea.mode = 'smooth'
-const dialogOk = modes.join() === 'smooth,raise,lower,flatten,roughen' && dialog.flattenTarget && button.includes('Flatten') && dialog.shape === 'flatten'
+const dialogOk = modes.join() === 'smooth,raise,lower,flatten,roughen' && dialog.flattenTarget && button.includes('Flatten') && dialog.mode === 'flatten'
 editor.selection = null
 await P.frames(1)
 

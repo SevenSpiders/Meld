@@ -3,7 +3,7 @@
 	import { prefs } from '../lib/state/editor.svelte'
 	import { joinSession } from '../lib/session/shared.svelte'
 
-	// File › Join Session… (#1000): the host's address, the code it gave and the name to show. The host's
+	// File › Shared Session › Join Session… (#1000): the host's address, the code it gave and the name to show. The host's
 	// map opens as a new tab once it arrives.
 
 	let { onclose }: { onclose: () => void } = $props()

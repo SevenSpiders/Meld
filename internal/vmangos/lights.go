@@ -173,7 +173,7 @@ func ReadMapLights(light, params, intBand, floatBand []byte, mapID uint32) (*Map
 	}
 	for _, l := range out.Lights {
 		// The preview reads each light's clear-weather params and its storm ones, which the client
-		// blends over them in rain, snow and sandstorms (Lighting › Weather Preview, #185).
+		// blends over them in rain, snow and sandstorms (View › Weather, #185).
 		readParams(l.Params[0])
 		readParams(l.Params[2])
 	}

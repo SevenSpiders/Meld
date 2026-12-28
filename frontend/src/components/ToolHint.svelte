@@ -18,7 +18,7 @@
 {:else if editor.tool === 'paint' && editor.paintMode === 'swap' && editor.swap.keep}
 	{editor.swap.from ? `Swapping ${texName(editor.swap.from)}` : 'The next stroke picks the texture to swap'}
 {:else if editor.tool === 'biome'}
-	drag to paint the biome · <kbd>Ctrl</kbd>+drag takes it off (the paint stays) · after changing a biome, Paint › Repaint Biomes · outlined chunks had to drop a texture
+	drag to paint the biome · <kbd>Ctrl</kbd>+drag takes it off (the paint stays) · after changing a biome, Terrain › Biomes › Repaint Biomes · outlined chunks had to drop a texture
 {:else if editor.tool === 'water' && editor.waterMode === 'paint'}
 	<kbd>Ctrl</kbd>+click removes water · <kbd>Alt</kbd>+click locks the height at the cursor
 {:else if editor.tool === 'place'}
@@ -58,7 +58,7 @@
 	{:else if editor.mapDataMode === 'impassable'}
 		Impassable chunks are hatched red. The export sets the flag (0x2) in their chunk headers.
 	{:else if editor.mapDataMode === 'shadow'}
-		The baked shadows (the ground's darker patches in the game) are tinted violet, 8 texels a cell. Terrain › Bake Shadows works them out from the ground.
+		The baked shadows (the ground's darker patches in the game) are tinted violet, 8 texels a cell. Terrain › Baked Shadows › Bake works them out from the ground.
 	{:else}
 		Cells that grow no grass tufts are hatched orange, as the game leaves roads bare.
 	{/if}

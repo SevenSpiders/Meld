@@ -9,7 +9,7 @@ const e = P.e
 const { editor, prefs } = await P.state()
 e.newDocument(256, 'flat', 0, 'Probe')
 await P.frames(3)
-if (!e.debug.env.key.castShadow) return { ok: false, error: 'the sun casts no shadows (Graphics › Shadows is off)' }
+if (!e.debug.env.key.castShadow) return { ok: false, error: 'the sun casts no shadows (Preferences › Graphics › Shadows is off)' }
 const near = e.debug.env.key.shadow
 const far = e.debug.env.far.shadow
 let nears = 0

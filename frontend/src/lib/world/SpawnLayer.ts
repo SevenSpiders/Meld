@@ -34,7 +34,7 @@ export type SpawnKind = 'monster' | 'npc' | 'object'
 /** Marker colours, by kind: red monsters, green NPCs, yellow objects. */
 export const SPAWN_COLORS: Record<SpawnKind, number> = KIND_COLORS
 
-/** How much of a spawn model's own colour a tint keeps (Show › Spawn colours other than Kind): its texture stays readable. */
+/** How much of a spawn model's own colour a tint keeps (View › Spawns › Spawn Colours other than Kind): its texture stays readable. */
 const MODEL_TINT_KEEP = 0.15
 
 const KINDS: SpawnKind[] = ['monster', 'npc', 'object']
@@ -128,11 +128,11 @@ export class SpawnLayer {
 	private where = new Map<vmangos.WorldSpawn, { batch: SpawnBatch; i: number; type: string }>()
 	private keys = new Map<string, vmangos.WorldSpawn>()
 	private readonly cone = new THREE.ConeGeometry(1.2, 4, 6).translate(0, 2, 0)
-	// White: a marker takes its colour from its instance's (`paint`), by kind or by the Show › Spawn colours mode.
+	// White: a marker takes its colour from its instance's (`paint`), by kind or by the View › Spawns › Spawn Colours mode.
 	private readonly coneMaterials = new Map<SpawnKind, THREE.MeshBasicMaterial>(KINDS.map((k) => [k, new THREE.MeshBasicMaterial({ color: 0xffffff })]))
 	private readonly invisible = new THREE.OctahedronGeometry(0.8).translate(0, 1, 0)
 	private readonly invisibleMaterials = new Map<SpawnKind, THREE.MeshBasicMaterial>(KINDS.map((k) => [k, new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true })]))
-	/** Show › Spawn colours (#949): the mode, the side a reaction is seen from, and the faction reactions. */
+	/** View › Spawns › Spawn Colours (#949): the mode, the side a reaction is seen from, and the faction reactions. */
 	private colorMode: SpawnColorMode = 'kind'
 	private colorSide: Side = 'alliance'
 	private reactions: ReadonlyMap<number, FactionReaction> | null = null

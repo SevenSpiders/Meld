@@ -1,4 +1,4 @@
-// Help › Performance overlay (#179): where a frame's time goes. `Engine.frame()` calls `mark` after
+// Help › Performance › Performance Overlay (#179): where a frame's time goes. `Engine.frame()` calls `mark` after
 // each subsystem, which books the time since the previous mark to that subsystem, so the sections
 // add up to the frame's CPU time without nesting. Everything is summed into preallocated arrays and
 // read out once a second (`take`), so the meter allocates nothing per frame, and with `on` false a
@@ -247,7 +247,7 @@ export class ShadowPassCalls {
 	}
 }
 
-/** The everything-in-one report Help › Copy Performance Report puts on the clipboard. */
+/** The everything-in-one report Help › Performance › Copy Performance Report puts on the clipboard. */
 export interface PerfReport extends PerfWindow {
 	/** GPU ms per pass (`GPU_PASSES` order), or null where the browser has no timer queries. */
 	gpu: number[] | null

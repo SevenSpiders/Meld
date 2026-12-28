@@ -47,7 +47,7 @@ const CHASE_BACK = 120
 const CHASE_UP = 45
 
 /**
- * The boats and zeppelins over the map (#954): Show › Transports' read of the transports whose route
+ * The boats and zeppelins over the map (#954): View › Routes and Triggers › Transports' read of the transports whose route
  * touches the open map, World › Transports' picks in the viewport, and its preview, which sails the
  * transport's model along its route on this map as the server times it (transportRoute.ts), the other
  * maps' stretches skipped (a draft's too, #955). Engine forwards the public names the window calls.
@@ -93,7 +93,7 @@ export class TransportView {
 			apply: (doc, list) => {
 				this.layer.set((list ?? []) as TransportShape[], host.openMapId() ?? -1, doc.meta.region, null)
 			},
-			failed: (err) => setStatus(`Show › Transports: the map's boats and zeppelins could not be read: ${err instanceof Error ? err.message : err}`, 8000),
+			failed: (err) => setStatus(`View › Routes and Triggers › Transports: the map's boats and zeppelins could not be read: ${err instanceof Error ? err.message : err}`, 8000),
 		})
 	}
 
@@ -114,7 +114,7 @@ export class TransportView {
 		this.layer.set(list, this.host.openMapId() ?? -1, this.host.doc.meta.region, picked)
 	}
 
-	/** World › Transports closed: Show › Transports reads the map's again. */
+	/** World › Transports closed: View › Routes and Triggers › Transports reads the map's again. */
 	endEdit() {
 		this.hooks = null
 		this.overlay.edited = false
@@ -122,7 +122,7 @@ export class TransportView {
 		this.stopSail()
 	}
 
-	/** Shows the routes while asked for (`shown`, Show › Transports) or while the window is open, reading the open map's once per document. */
+	/** Shows the routes while asked for (`shown`, View › Routes and Triggers › Transports) or while the window is open, reading the open map's once per document. */
 	update(shown: boolean, topDown: boolean) {
 		const on = this.hooks !== null || shown
 		this.layer.group.visible = on && !topDown

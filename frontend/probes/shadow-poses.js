@@ -62,7 +62,7 @@ e.markShadows = () => {
 }
 let creatures, mixed
 try {
-	if (!e.debug.env.key.castShadow) return { ok: false, error: 'the sun casts no shadows (Graphics › Shadows is off)' }
+	if (!e.debug.env.key.castShadow) return { ok: false, error: 'the sun casts no shadows (Preferences › Graphics › Shadows is off)' }
 	creatures = await run('creatures')
 	mixed = await run('objects-mixed')
 } finally {

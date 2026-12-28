@@ -1,4 +1,4 @@
-// File › Host Session (#1000): the page hosts its map, a scripted guest (meldtool session join, through P.bun) joins, the status bar's chip names it and the map's tab is marked, the guest gets the host's map addressed to it alone, and the chip drops it when it leaves.
+// File › Shared Session › Host Session (#1000): the page hosts its map, a scripted guest (meldtool session join, through P.bun) joins, the status bar's chip names it and the map's tab is marked, the guest gets the host's map addressed to it alone, and the chip drops it when it leaves.
 // touches: frontend/src/lib/session/**, frontend/src/components/StatusBar.svelte, frontend/src/components/DocTabs.svelte, frontend/src/components/HostSessionDialog.svelte, frontend/probes/session-bot.mjs, frontend/probes/run.mjs, app_session.go, internal/session/**, cmd/meldtool/session.go
 // timeout: 180
 const e = P.e

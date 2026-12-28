@@ -1,4 +1,4 @@
-// Graphics › Quality (#203): presets that set every graphics preference at once, the lower ones
+// View › Graphics Quality (#203): presets that set every graphics preference at once, the lower ones
 // turning off what only looks nice. The preset shown is the one whose values all match the prefs now,
 // so it can never go stale; after any single change it is Custom (none).
 

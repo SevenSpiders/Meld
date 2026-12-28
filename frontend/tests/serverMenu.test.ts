@@ -1,4 +1,4 @@
-// The File menu's local server group (#857): the header says what runs, and the controls are on only
+// The Game menu's local server group (#857): the header says what runs, and the controls are on only
 // when they would do something.
 import { describe, expect, test } from 'bun:test'
 import { serverControls, serverHeader, type ServerState } from '../src/lib/io/serverMenu'

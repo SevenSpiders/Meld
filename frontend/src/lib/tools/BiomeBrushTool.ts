@@ -112,7 +112,7 @@ export function biomeLayers(t: Terrain, biomes: readonly Biome[]): (id: number) 
 }
 
 /**
- * Paint › Repaint Biomes (#958): repaints every chunk a biome reaches from the biome map, with the map's
+ * Terrain › Biomes › Repaint Biomes (#958): repaints every chunk a biome reaches from the biome map, with the map's
  * biomes as they are now, over a border `border` yards wide, as one step pushed to `history`. Returns
  * the chunks it painted and those where a texture had to go.
  */
@@ -284,7 +284,7 @@ export class BiomeBrushTool extends BrushTool {
 		const erase = !!e?.ctrlKey
 		const pick = brushBiome()
 		if (!pick && !erase) {
-			setStatus('Make a biome first in Paint › Biomes…, then paint it with the Biome Brush.', 6000)
+			setStatus('Make a biome first in Terrain › Biomes › Edit Biomes…, then paint it with the Biome Brush.', 6000)
 			return
 		}
 		const biomesBefore = liveEditor.mapBiomes
@@ -303,7 +303,7 @@ export class BiomeBrushTool extends BrushTool {
 		}
 		if (!erase && !roleTextures(biome!)[0]) {
 			undoLists()
-			setStatus(`The biome "${biome!.name}" has no base texture. Give it one in Paint › Biomes….`, 6000)
+			setStatus(`The biome "${biome!.name}" has no base texture. Give it one in Terrain › Biomes › Edit Biomes….`, 6000)
 			return
 		}
 		const paletteBefore = liveEditor.palette

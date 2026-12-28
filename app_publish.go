@@ -167,7 +167,7 @@ func (a *App) PublishPlaces(mapName, core string) PublishPlaces {
 	case vmangos.AzerothCore:
 		a.azerothCorePlaces(&p, dataDir, behind)
 	case vmangos.CMaNGOSClassic:
-		p.DatabaseError = "Meld writes no CMaNGOS database: File › Export Spawn SQL… makes a file to import"
+		p.DatabaseError = "Meld writes no CMaNGOS database: File › Export › Spawn SQL… makes a file to import"
 		if s, err := vmangos.CheckCMaNGOS(a.CmangosPath()); a.CmangosPath() == "" {
 			p.ServerError = "no CMaNGOS server folder is set (Edit › Preferences › Folders)"
 		} else if err != nil {

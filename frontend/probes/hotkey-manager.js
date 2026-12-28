@@ -1,4 +1,4 @@
-// The Hotkey Manager (#396): a key pressed on a row's "+" rebinds it, Delete moves to X and X deletes the selected model (#711), and the key handler, View › Show grid's shortcut text, the toolbar's key, the Shortcuts dialog and the camera all follow; a key taken from another command leaves it, and Reset all puts every default back.
+// The Hotkey Manager (#396): a key pressed on a row's "+" rebinds it, Delete moves to X and X deletes the selected model (#711), and the key handler, View › Grid's shortcut text, the toolbar's key, the Shortcuts dialog and the camera all follow; a key taken from another command leaves it, and Reset all puts every default back.
 // touches: frontend/src/components/HotkeyManager.svelte, frontend/src/lib/ui/commands.ts, frontend/src/lib/engine/Engine.ts, frontend/src/lib/engine/CameraController.ts, frontend/src/components/Toolbar.svelte, frontend/src/components/AppDialogs.svelte
 // tier: full
 const e = P.e
@@ -66,7 +66,7 @@ r.twoFreed = editor.tool === 'sculpt'
 const view = [...document.querySelectorAll('.menubar .menu > .title')].find((t) => t.textContent.trim() === 'View')
 view.click()
 await P.frames(2)
-const item = [...document.querySelectorAll('.menubar .dropdown [role^="menuitem"]')].find((b) => b.querySelector('.label')?.textContent.trim() === 'Show grid')
+const item = [...document.querySelectorAll('.menubar .dropdown [role^="menuitem"]')].find((b) => b.querySelector('.label')?.textContent.trim() === 'Grid')
 r.menuLabel = item?.querySelector('.sc')?.textContent.trim() === 'G / Ctrl+K'
 press(document.activeElement ?? window, 'Escape')
 await P.frames(2)

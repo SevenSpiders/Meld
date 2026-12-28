@@ -1,5 +1,5 @@
 // Run with: bun test tests/spawnGround.test.ts
-// View › Ground overlay (#950): the creatures binned into the cells within GROUND_RADIUS of them, the
+// View › Spawns › Ground Overlay (#950): the creatures binned into the cells within GROUND_RADIUS of them, the
 // monsters' average level and the density per cell, the sums kept up through moves, level edits and
 // deletes, the bytes the shader reads, the cells straying from their zone's level, and the legend.
 import { test } from 'bun:test'

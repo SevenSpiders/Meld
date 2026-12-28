@@ -51,7 +51,7 @@
 	{#if editor.region}<span class="cell region">{editor.region}</span>{/if}
 	{#if ui.externalDb}
 		<!-- Always in sight while connected (#856), so a save is never made to a live server by mistake. -->
-		<span class="cell external" data-external-db title="Meld reads and writes this server's databases, from {ui.externalDb.conf}. File › Disconnect External Database goes back to the local server.">
+		<span class="cell external" data-external-db title="Meld reads and writes this server's databases, from {ui.externalDb.conf}. Game › Server › Disconnect External Database goes back to the local server.">
 			External database: {databaseLabel(ui.externalDb.world) || ui.externalDb.conf}
 		</span>
 	{/if}

@@ -6,7 +6,7 @@ import type { ObjectLayer, WorldObject } from './ObjectLayer'
 const EDGES = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7]
 
 /**
- * View › Bounding boxes (Noggit Red's model boxes): every shown model's box, turned and scaled with it,
+ * View › Editing Aids › Bounding Boxes (Noggit Red's model boxes): every shown model's box, turned and scaled with it,
  * as one set of lines. The lines are rebuilt only when the models, the loaded meshes or the ground
  * change, never per frame; a moved model rewrites its own box in place (#511).
  */

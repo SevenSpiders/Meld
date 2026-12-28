@@ -1,4 +1,4 @@
-// Boats and zeppelins (#954): World › Transports at Menethil Harbor (Azeroth 33_39) lists the Eastern Kingdoms' transports, both Menethil ships with their routes on to Kalimdor, draws their routes and docks; a click on Proudmore's Treasure's dock (176231, path 292) picks it, Sail at 16× brings its model into Menethil's pier and holds it there, Stop takes it away, Follow it rides the camera behind and puts the view back, and Show › Transports draws the routes with the window closed. Read only.
+// Boats and zeppelins (#954): World › Transports at Menethil Harbor (Azeroth 33_39) lists the Eastern Kingdoms' transports, both Menethil ships with their routes on to Kalimdor, draws their routes and docks; a click on Proudmore's Treasure's dock (176231, path 292) picks it, Sail at 16× brings its model into Menethil's pier and holds it there, Stop takes it away, Follow it rides the camera behind and puts the view back, and View › Routes and Triggers › Transports draws the routes with the window closed. Read only.
 // touches: frontend/src/lib/world/TransportLayer.ts, frontend/src/lib/world/transportRoute.ts, frontend/src/lib/engine/TransportView.ts, frontend/src/components/TransportsWindow.svelte, internal/vmangos/transports.go, frontend/src/lib/engine/docOverlay.ts
 const { ui, prefs } = await P.state()
 const wasShown = prefs.showTransports
@@ -86,7 +86,7 @@ try {
 	await P.frames(2)
 	const hidden = !L.group.visible
 	prefs.showTransports = true
-	await P.until(() => (L.group.visible && L.drawn > 0) || null, 60_000, 'Show › Transports drawn')
+	await P.until(() => (L.group.visible && L.drawn > 0) || null, 60_000, 'View › Routes and Triggers › Transports drawn')
 	const byMenu = L.drawn
 
 	const ok =

@@ -1,4 +1,4 @@
-// Terrain › Smooth Selection (#713): Sculpt › Smooth's kernel run over the selected area or the whole
+// Terrain › Reshape Selection (#713): Sculpt › Smooth's kernel run over the selected area or the whole
 // map, a number of passes at a chosen strength, a slice at a time between frames so the editor stays
 // live and the run can be cancelled; and (#721) the one-pass Raise, Lower, Flatten and Roughen over the
 // same area (`shapePatch`). The Engine copies the heights out into a patch, runs this, and writes the
@@ -6,10 +6,10 @@
 import { nextTurn } from './erodeArea'
 import { fbm } from '../engine/noise'
 
-/** What Terrain › Smooth Selection does to the area (#721): Smooth's passes, or one of the one-pass shapes. */
+/** What Terrain › Reshape Selection does to the area (#721): Smooth's passes, or one of the one-pass shapes. */
 export type AreaShapeMode = 'smooth' | 'raise' | 'lower' | 'flatten' | 'roughen'
 
-/** Terrain › Smooth Selection's settings (editor.smoothArea). */
+/** Terrain › Reshape Selection's settings (editor.smoothArea). */
 export interface SmoothAreaSettings {
 	/** Smooth (the default), or Raise, Lower, Flatten or Roughen in one pass (#721). */
 	mode?: AreaShapeMode

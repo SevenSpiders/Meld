@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// The File menu's server controls (#857) start and stop the server folder's own database, the one
+// The Game menu's server controls (#857) start and stop the server folder's own database, the one
 // start-server.bat starts (database/my.ini). A database on the conf's port that keeps its data
 // elsewhere is someone else's: Meld never stops it.
 

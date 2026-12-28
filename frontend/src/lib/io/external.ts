@@ -1,4 +1,4 @@
-// File › Connect to External Database (#856): the databases of a VMaNGOS server on another machine,
+// Game › Server › Connect to External Database (#856): the databases of a VMaNGOS server on another machine,
 // read from a copy of its mangosd.conf (Meld stores no password), after a warning that names them.
 // The connection lasts the session (app_external.go). While it is on, the database editors read and
 // write it, and what writes into the local server folder or drives the local server is off.
@@ -44,7 +44,7 @@ function switchBlocked(engine: Engine | null): string {
 	return ''
 }
 
-/** File › Connect to External Database…: picks the mangosd.conf, then shows the warning (the externalDb dialog). */
+/** Game › Server › Connect to External Database…: picks the mangosd.conf, then shows the warning (the externalDb dialog). */
 export async function chooseExternalDatabase(engine: Engine | null) {
 	if (!hasBackend()) return
 	const blocked = switchBlocked(engine)
@@ -84,7 +84,7 @@ export async function connectExternal(engine: Engine | null) {
 	if (engine) reloadAllSpawns(engine)
 }
 
-/** File › Disconnect External Database: back to the server folder's own databases. */
+/** Game › Server › Disconnect External Database: back to the server folder's own databases. */
 export async function disconnectExternal(engine: Engine | null) {
 	if (!hasBackend() || !ui.externalDb) return
 	const blocked = switchBlocked(engine)

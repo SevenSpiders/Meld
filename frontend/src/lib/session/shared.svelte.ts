@@ -1,4 +1,4 @@
-// A shared editing session's page side (#728, #1000): File › Host Session and Join Session, the members
+// A shared editing session's page side (#728, #1000): File › Shared Session › Host Session and Join Session, the members
 // for the status bar, and the map a guest starts from. The transport is Go's (internal/session,
 // app_session.go): every message comes here as a "session:message" event,
 // the page's own broadcasts too, and the end of this Meld's part as "session:ended".
@@ -707,7 +707,7 @@ export function replaceSessionMap(docId: number, replace: () => void) {
 }
 
 /**
- * Runs `open`, which opens tab `docId`'s map bigger in a new tab and closes `docId`'s (File › Grow region,
+ * Runs `open`, which opens tab `docId`'s map bigger in a new tab and closes `docId`'s (File › Grow Region,
  * `extendRegion`, #1012). For the host's session map, the sync then moves to the new tab and the map goes to
  * everyone, as `replaceSessionMap` does; a guest's is refused.
  */

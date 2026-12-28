@@ -9,7 +9,7 @@ import (
 	"Meld/internal/vmangos"
 )
 
-// File › Connect to External Database (#856): the databases of a VMaNGOS server on another machine,
+// Game › Server › Connect to External Database (#856): the databases of a VMaNGOS server on another machine,
 // read from a copy of its mangosd.conf (the owner's choice: Meld stores no password), after a warning
 // that names them. The connection lasts the session: each start of Meld uses the server folder's own
 // databases until the user connects again, past the warning again. While connected, the database
@@ -18,7 +18,7 @@ import (
 
 // errExternal is what a binding that writes into the local server folder, or drives the local server,
 // says while an external database is connected.
-var errExternal = errors.New("this is off while Meld is connected to an external database, since it writes into the local server folder or drives the local server (File › Disconnect External Database)")
+var errExternal = errors.New("this is off while Meld is connected to an external database, since it writes into the local server folder or drives the local server (Game › Server › Disconnect External Database)")
 
 // errExternalRoutes is SaveTaxi's errExternal: the stops are database rows, the routes server files.
 var errExternalRoutes = errors.New("flight routes go into the server folder's data, which is off while Meld is connected to an external database: save the stops alone, or disconnect first")
@@ -96,7 +96,7 @@ func (a *App) DisconnectExternalDatabase() {
 }
 
 // ExternalDatabaseInfo is the connected external database (Conf "" for none), for the status bar and
-// the File menu.
+// the Game menu.
 func (a *App) ExternalDatabaseInfo() vmangos.ExternalDatabase {
 	path := vmangos.External()
 	if path == "" {

@@ -819,7 +819,7 @@ type OwnDisplay struct {
 }
 
 // errExternalDisplay is OwnObjectDisplay's errExternal: the external server's copy of the table is out of reach.
-var errExternalDisplay = errors.New("a display of its own goes into the server folder's data, which is off while Meld is connected to an external database (File › Disconnect External Database)")
+var errExternalDisplay = errors.New("a display of its own goes into the server folder's data, which is off while Meld is connected to an external database (Game › Server › Disconnect External Database)")
 
 // OwnObjectDisplay copies game object display display to a new one (#723), so one object's sounds
 // can change without every object of that display: the new GameObjectDisplayInfo.dbc row goes into

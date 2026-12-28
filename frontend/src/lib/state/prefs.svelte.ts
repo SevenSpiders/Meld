@@ -24,44 +24,44 @@ export function defaultPrefs() {
 		wireframe: false,
 		/** Paint's "Show unpaintable chunks": tint the chunks full with four other textures, which refuse the paint texture. */
 		showUnpaintable: false,
-		/** Lighting › Client Lighting: the sun, sky light, fog and water colours follow the client's lights where the camera is. */
+		/** View › Light and Fog › Client Lighting: the sun, sky light, fog and water colours follow the client's lights where the camera is. */
 		clientLighting: false,
-		/** Lighting › Baked Shadows: a region's ground darkened where the client's tiles bake shadow (MCSH), as the game draws it. */
+		/** View › Light and Fog › Baked Shadows: a region's ground darkened where the client's tiles bake shadow (MCSH), as the game draws it. */
 		bakedShadows: true,
-		/** Lighting › Vertex Colors: the ground tinted and shaded by its vertex colours, as the 3.3.5a client draws it. */
+		/** View › Light and Fog › Vertex Colors: the ground tinted and shaded by its vertex colours, as the 3.3.5a client draws it. */
 		vertexColors: true,
 		/** Preferences › Publish and export › Minimap tiles with all models: the trees too, not only the buildings the client's own tiles show. */
 		minimapAllModels: false,
-		/** View › Far Horizon: past an open region, the map's coarse WDL ground in the fog colour, as the client draws it. */
+		/** View › Show › Far Horizon: past an open region, the map's coarse WDL ground in the fog colour, as the client draws it. */
 		showHorizon: true,
 		/**
-		 * View › World Around the Block (#15): a region tab streams the client's tiles of its map past the
+		 * View › Show › World Around the Block (#15): a region tab streams the client's tiles of its map past the
 		 * block, as a world view does, look-only; only the block is edited.
 		 */
 		worldAround: true,
-		/** View › Bounding boxes: draw a box around every model (Noggit Red's model boxes). */
+		/** View › Editing Aids › Bounding Boxes: draw a box around every model (Noggit Red's model boxes). */
 		showBoxes: false,
-		/** View › Hover outline (#641): a faint stroke round the model or spawn a Select click would pick. */
+		/** View › Editing Aids › Hover Outline (#641): a faint stroke round the model or spawn a Select click would pick. */
 		hoverOutline: true,
-		/** Show › Area triggers: draw the map's AreaTrigger.dbc volumes (dungeon portals and the like, #141). */
+		/** View › Routes and Triggers › Area Triggers: draw the map's AreaTrigger.dbc volumes (dungeon portals and the like, #141). */
 		showAreaTriggers: false,
-		/** Show › Flight paths: draw the map's flight stops and the routes from them (TaxiNodes.dbc and TaxiPath.dbc, #180). */
+		/** View › Routes and Triggers › Flight Paths: draw the map's flight stops and the routes from them (TaxiNodes.dbc and TaxiPath.dbc, #180). */
 		showFlightPaths: false,
-		/** Show › Transports: draw the routes and docks of the boats and zeppelins that sail on the open map (#954). */
+		/** View › Routes and Triggers › Transports: draw the routes and docks of the boats and zeppelins that sail on the open map (#954). */
 		showTransports: false,
-		/** The climb view: tint the ground too steep for a character to walk up (Noggit Red's View › Climb; Meld's View › Climb). */
+		/** The climb view: tint the ground too steep for a character to walk up (Noggit Red's View › Slope and Height › Climb; Meld's View › Slope and Height › Climb). */
 		climbView: false,
 		/**
-		 * Show › Walkable ground (#175): the navmesh the server's MoveMapGenerator would build, drawn over
+		 * View › Routes and Triggers › Walkable Ground (#175): the navmesh the server's MoveMapGenerator would build, drawn over
 		 * the ground around the camera (world/nav/NavPreview.ts).
 		 */
 		navView: false,
 		/**
-		 * Show › Server's mmaps (#240): the walkable-ground view shows the navmesh the world server loaded,
+		 * View › Routes and Triggers › Server's mmaps (#240): the walkable-ground view shows the navmesh the world server loaded,
 		 * read from its movement maps (data/mmaps), instead of building one in the browser.
 		 */
 		navServer: false,
-		/** View › Height contours (#22, Noggit Red's): dark lines along the ground every contourStep yards of height. */
+		/** View › Slope and Height › Height Contours (#22, Noggit Red's): dark lines along the ground every contourStep yards of height. */
 		showContours: false,
 		/** The minimap window's Light zones (#26): the map's Light.dbc spheres, the radius each is full at and fades out by. */
 		minimapLights: false,
@@ -70,7 +70,7 @@ export function defaultPrefs() {
 		contourStep: 4,
 		/** The climb view's steepest walkable slope, in degrees (Noggit Red's default is 49). */
 		climbAngle: 49,
-		/** View › Ground overlay (#950): each cell of the ground shaded by the monsters' level or the creatures' density around it. */
+		/** View › Spawns › Ground Overlay (#950): each cell of the ground shaded by the monsters' level or the creatures' density around it. */
 		groundOverlay: 'off' as GroundOverlay,
 		/** The Level overlay hatches a cell whose level is more than this many levels off its zone's exploration level; 0 for never. */
 		groundStray: 5,
@@ -78,15 +78,15 @@ export function defaultPrefs() {
 		showTerrain: true,
 		showWater: true,
 		showObjects: true,
-		/** Camera › Locked cursor (#19, Noggit Red's): a brush stays on its ground point while the camera moves; only the mouse moves it. */
+		/** View › Editing Aids › Locked Cursor (#19, Noggit Red's): a brush stays on its ground point while the camera moves; only the mouse moves it. */
 		lockedCursor: false,
 		/** Preferences › Graphics › FPS limit (#24): frames a second at most, 0 for the screen's rate. */
 		fpsLimit: 0,
-		/** Help › Benchmark maps' size (#322): how many times its default count a benchmark map places (BENCH_SCALES). */
+		/** Help › Performance › Benchmark maps' size (#322): how many times its default count a benchmark map places (BENCH_SCALES). */
 		benchScale: 1,
 		/** The client maps pinned to the top of the Start dialog's map list (#47), by Map.dbc ID. */
 		pinnedMaps: [] as number[],
-		/** Models › Fit Ground to Selection (#168): yards under the floor, the blend ring's width, which way the ground may move, cutting holes, and how far from the ground a floor counts. */
+		/** Models › Fit Ground to Models (#168): yards under the floor, the blend ring's width, which way the ground may move, cutting holes, and how far from the ground a floor counts. */
 		fitGround: { margin: 0.2, falloff: 6, mode: 'both' as FitMode, holes: false, reach: 4 },
 		/** The Place tool's Fit ground (#207): a model placed on open ground has the ground fitted under it with `fitGround`'s settings. */
 		placeFitGround: false,
@@ -96,7 +96,7 @@ export function defaultPrefs() {
 		theme: 'dark' as 'dark' | 'light' | 'system',
 		/** Preferences › Graphics › Anti-aliasing (#24), mirrored to localStorage by display.ts and applied at the next start. */
 		antialias: true,
-		/** Show › Doodads (m2 models) and Buildings (wmo), each on its own under Objects (#43). */
+		/** View › Show › Doodads (m2 models) and Buildings (wmo), each on its own under Objects (#43). */
 		showDoodads: true,
 		showBuildings: true,
 		/** The creatures and game objects the world database places in a region, by kind. */
@@ -111,13 +111,13 @@ export function defaultPrefs() {
 		shownEvents: [] as number[],
 		/** Draw every creature's waypoint path, not only the selected one's. */
 		showAllPaths: false,
-		/** Show › Spawn pools (#172): a ring in its pool's colour round every pooled spawn, and the region's pools drawn in the viewport legend. */
+		/** View › Spawns › Spawn Pools (#172): a ring in its pool's colour round every pooled spawn, and the region's pools drawn in the viewport legend. */
 		showPools: false,
 		/** Names over the creatures and game objects, with a creature's level and rank (#125). */
 		spawnNames: true,
-		/** Show › Names seen as Alliance or Horde (#134): a creature's name is red, yellow or green by how its faction treats that side. */
+		/** View › Spawns › Name Colours (#134): a creature's name is red, yellow or green by how its faction treats that side. */
 		namesSide: 'alliance' as 'alliance' | 'horde',
-		/** Show › Spawn colours (#949): the spawn markers (and models, tinted) by kind, level, reaction to `namesSide`, or rank. */
+		/** View › Spawns › Spawn Colours (#949): the spawn markers (and models, tinted) by kind, level, reaction to `namesSide`, or rank. */
 		spawnColors: 'kind' as SpawnColorMode,
 		/**
 		 * Creatures and game objects stay drawn with the camera in a building, where the rest of the world
@@ -168,9 +168,9 @@ export function defaultPrefs() {
 		buildMoveMaps: true,
 		/** The Publish window ticks Server map data when the ground changed: off once the author unticks it, to rebuild it later. */
 		publishServer: true,
-		/** Preferences › Publish and export › Spawn SQL for (#894, AzerothCore #1073, CMaNGOS TBC #1076): the server core File › Export Spawn SQL writes for, passed to SpawnEditSQL. Saving to the database stays VMaNGOS. */
+		/** Preferences › Publish and export › Spawn SQL for (#894, AzerothCore #1073, CMaNGOS TBC #1076): the server core File › Export › Spawn SQL writes for, passed to SpawnEditSQL. Saving to the database stays VMaNGOS. */
 		exportCore: 'vmangos' as 'vmangos' | 'cmangos-classic' | 'cmangos-tbc' | 'azerothcore',
-		/** View › Performance Overlay (#179): where the frame's time goes, by subsystem and GPU pass, in the viewport's corner. */
+		/** Help › Performance › Performance Overlay (#179): where the frame's time goes, by subsystem and GPU pass, in the viewport's corner. */
 		perfOverlay: false,
 		/** Every file read from the client (models, textures, lists) goes into the Log window too, with its time (noggit's "additional file loading log"). */
 		logFileLoading: false,
@@ -179,7 +179,7 @@ export function defaultPrefs() {
 		/** Right dock width in px and collapsed panel ids (Photoshop-style dock). */
 		dockWidth: 320,
 		collapsedPanels: ['properties'] as string[],
-		/** The right dock hidden on its own (View › Layers panel, the dock's ✕; #653). Tab's hide-panels works on top of it. */
+		/** The right dock hidden on its own (View › Layers Panel, the dock's ✕; #653). Tab's hide-panels works on top of it. */
 		dockHidden: false,
 		/** The asset browser along the bottom: its height in px, whether it is folded away, and its tile size. */
 		browserHeight: 300,
@@ -204,7 +204,7 @@ export function defaultPrefs() {
 		favoriteAssets: [] as string[],
 		/** Preferences › Camera and input › Hotkey Manager (#396): the shortcut rows the user rebound, row id → its keys (lib/ui/commands.ts `Keymap`). Only changed rows; replace it, never edit it in place. */
 		keymap: {} as Record<string, string[]>,
-		/** The other clients Tools › Import from Another Client… imports models and textures from (#858, wow/otherClient.svelte.ts), a name and a folder each. Replace it, never edit it in place. */
+		/** The other clients File › Import › From Another Client… imports models and textures from (#858, wow/otherClient.svelte.ts), a name and a folder each. Replace it, never edit it in place. */
 		otherClients: [] as Array<{ name: string; path: string }>,
 		/** The author's model sets (wow/modelSets.ts), shown in the asset browser's Sets tab, and the name of the one shown. */
 		modelSets: [] as ModelSet[],
@@ -217,7 +217,7 @@ export function defaultPrefs() {
 		brushStacks: [] as BrushStack[],
 		brushStack: '',
 		doodadBrush: '',
-		/** The biomes (terrain/biome.ts, #957), Paint › Biomes…, and the name of the one Apply Biome lays. Each embeds its doodad brushes. Replace the list, never edit it in place. */
+		/** The biomes (terrain/biome.ts, #957), Terrain › Biomes › Edit Biomes…, and the name of the one Apply Biome lays. Each embeds its doodad brushes. Replace the list, never edit it in place. */
 		biomes: [] as Biome[],
 		biome: '',
 		/** The Biome Brush (#958): the yards over which two biomes blend at their border, and whether a stroke scatters the biome's doodad brushes. */
@@ -244,7 +244,7 @@ export function defaultPrefs() {
 		itemSortDesc: false,
 		/** The Item Editor's patch filter (#966): only the items a content patch introduced (their first item_template row's patch), -1 for any. */
 		itemPatch: -1,
-		/** File › Host Session and Join Session (#1000): the name shown to the others, the port hosted on and the last host joined. */
+		/** File › Shared Session › Host Session and Join Session (#1000): the name shown to the others, the port hosted on and the last host joined. */
 		shareName: '',
 		sharePort: 34180,
 		shareAddr: '',

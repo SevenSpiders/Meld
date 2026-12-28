@@ -106,7 +106,7 @@ const GENERAL = [
 	{ id: 'followGround', group: 'Camera', desc: 'Orbit View / Flying View: switch between the two (the camera rides the ground, or flies freely)', chords: [key('t')] },
 	{ id: 'minimap', group: 'Camera', desc: "Minimap window: the map from above with the camera's spot; a click moves the camera there", chords: [key('m')] },
 	{ id: 'focus', group: 'Camera', desc: 'Focus selected object', chords: [key('f')] },
-	{ id: 'climbView', group: 'Camera', desc: 'Climb view on/off: ground too steep to walk up is tinted red (the slope is in the View menu)', chords: [shift('f2')] },
+	{ id: 'climbView', group: 'Camera', desc: 'Climb view on/off: ground too steep to walk up is tinted red (the slope is in View › Slope and Height)', chords: [shift('f2')] },
 	{ id: 'cycleFaster', group: 'Camera', desc: 'Day cycle faster (a day in 40, 20, 10, 5, 2 or 1 min)', chords: [key('n')] },
 	{ id: 'cycleSlower', group: 'Camera', desc: 'Day cycle slower (slower than 40 min pauses it)', chords: [shift('n')] },
 	{ id: 'cyclePause', group: 'Camera', desc: 'Pause / run the day cycle', chords: [key('j')] },

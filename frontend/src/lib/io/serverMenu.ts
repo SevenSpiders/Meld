@@ -1,4 +1,4 @@
-// The File menu's local server group (#857): its header, which says what runs, and which of Start,
+// The Game menu's local server group (#857): its header, which says what runs, and which of Start,
 // Stop and Restart Server can be picked. Pure, so the unit tests read it without the app.
 
 /** The local server's state, as the ServerStatus binding gives it. */
@@ -12,7 +12,7 @@ export interface ServerState {
 	busy: boolean
 }
 
-/** A server control the File menu runs. */
+/** A server control the Game menu runs. */
 export type ServerAction = 'start' | 'stop' | 'restart'
 
 const ACTING: Record<ServerAction, string> = { start: 'starting…', stop: 'stopping…', restart: 'restarting…' }

@@ -1,4 +1,4 @@
-// The Preferences dialog (#752): Ctrl+, and Edit › Preferences… open it, its six pages list their settings, the Folders page shows the client folder, the search finds a setting across the pages, a checkbox and a list write their prefs (and are put back), Game › Game Settings… opens it on the Game page, Esc closes it; no menu still holds a setting that moved into it, the Preferences menu is gone, and every menu is under 720 px tall (a 768 px window).
+// The Preferences dialog (#752): Ctrl+, and Edit › Preferences… open it, its six pages list their settings, the Folders page shows the client folder, the search finds a setting across the pages, a checkbox and a list write their prefs (and are put back), Game › Game Settings… opens it on the Game page, Esc closes it; View › Graphics Quality › Graphics Settings… on the Graphics page, whose Quality list sets a preset; no menu or drawer still holds a setting that moved into it, the bar has its ten menus, and every menu and drawer is under 720 px tall (a 768 px window) with one-line rows.
 // touches: frontend/src/components/PreferencesDialog.svelte, frontend/src/components/MenuBar.svelte, frontend/src/components/AppDialogs.svelte, frontend/src/lib/ui/commands.ts, frontend/src/lib/ui/menus.ts
 // tier: smoke
 const { ui, prefs, wow } = await P.state()
@@ -64,24 +64,32 @@ await P.frames(2)
 r.escCloses = ui.dialog === null && !dlg()
 
 // The menus: Edit › Preferences… with its key, Game › Game Settings… on the Game page, no Preferences menu.
-const labelsOf = async (title) => {
+const readMenu = async (title) => {
 	title.click()
 	await P.frames(1)
-	const items = [...document.querySelectorAll('.menubar .dropdown .item')].map((b) => ({ label: b.querySelector('.label')?.textContent.trim(), sc: b.querySelector('.sc')?.textContent.trim() ?? '' }))
+	const name = title.textContent.trim()
+	const read = (el, path) => {
+		for (const b of el.querySelectorAll('.item')) {
+			all.push({ menu: path, label: b.querySelector('.label')?.textContent.trim(), sc: b.querySelector('.sc')?.textContent.trim() ?? '' })
+			if (b.offsetHeight > 34) r.wrapped.push(`${path} › ${all.at(-1).label}`)
+		}
+		r.heights[path] = Math.round(el.scrollHeight)
+	}
 	const drop = document.querySelector('.menubar .dropdown')
-	const height = Math.round(drop?.scrollHeight ?? 0)
+	read(drop, name)
+	for (const row of drop.querySelectorAll('[data-sub]')) {
+		row.click()
+		await P.frames(1)
+		read(document.querySelector('.menubar .drawer'), `${name} › ${row.dataset.sub}`)
+	}
 	title.click()
 	await P.frames(1)
-	return { items, height }
 }
 r.menus = titles().map((t) => t.textContent.trim())
 const all = []
 r.heights = {}
-for (const t of titles()) {
-	const { items, height } = await labelsOf(t)
-	r.heights[t.textContent.trim()] = height
-	for (const it of items) all.push({ menu: t.textContent.trim(), ...it })
-}
+r.wrapped = []
+for (const t of titles()) await readMenu(t)
 const prefsItem = all.find((it) => it.menu === 'Edit' && it.label === 'Preferences…')
 r.editItem = prefsItem?.sc ?? null
 const MOVED = [
@@ -95,6 +103,12 @@ const MOVED = [
 	'Dark',
 	'Every minute',
 	'Windowed',
+	'Camera Collision',
+	'Particles',
+	'Prop animations',
+	'Clouds',
+	'100%',
+	'Near',
 ]
 r.leftInMenus = all.filter((it) => MOVED.includes(it.label)).map((it) => `${it.menu} › ${it.label}`)
 const game = titles().find((t) => t.textContent.trim() === 'Game')
@@ -103,6 +117,33 @@ await P.frames(1)
 ;[...document.querySelectorAll('.menubar .dropdown .item')].find((b) => b.querySelector('.label')?.textContent.trim() === 'Game Settings…')?.click()
 await P.frames(3)
 r.gameSettings = ui.dialog === 'preferences' && ui.prefsPage === 'game' && rows().includes('gameClient')
+ui.dialog = null
+await P.frames(2)
+
+// View › Graphics Quality › Graphics Settings… opens the Graphics page; its Quality list sets a preset, which changes the settings below it.
+const keep = JSON.parse(JSON.stringify(prefs))
+titles()
+	.find((t) => t.textContent.trim() === 'View')
+	.click()
+await P.frames(1)
+document.querySelector('.menubar .dropdown [data-sub="Graphics Quality"]').click()
+await P.frames(1)
+;[...document.querySelectorAll('.menubar .drawer .item')].find((b) => b.querySelector('.label').textContent.trim() === 'Graphics Settings…').click()
+await P.frames(3)
+r.graphics = rows()
+r.graphicsSettings = ui.dialog === 'preferences' && ui.prefsPage === 'graphics'
+const pickOption = async (id, text) => {
+	const el = dlg().querySelector(`#pref-${id}`)
+	el.value = [...el.options].find((o) => o.textContent === text).value
+	el.dispatchEvent(new Event('change', { bubbles: true }))
+	await P.frames(2)
+}
+const shownOf = (id) => dlg().querySelector(`#pref-${id}`).selectedOptions[0].textContent
+await pickOption('quality', 'Low')
+r.presetLow = prefs.shadows === 'off' && prefs.renderScale === 0.5 && shownOf('viewDistance') === 'Near' && !dlg().querySelector('#pref-clouds').checked
+await pickOption('shadows', 'High')
+r.presetCustom = prefs.shadows === 'high' && shownOf('quality') === 'Custom'
+for (const k of ['renderScale', 'viewDistance', 'shadows', 'particles', 'animations', 'cullSmallModels', 'clouds', 'showGroundEffects', 'groundEffectDensity', 'showHorizon']) prefs[k] = keep[k]
 ui.dialog = null
 ui.prefsPage = 'general'
 await P.frames(2)
@@ -121,7 +162,12 @@ r.ok =
 	r.listWrites &&
 	prefs.autosaveMinutes === autosave0 &&
 	r.escCloses &&
-	!r.menus.includes('Preferences') &&
+	r.menus.join('|') === 'File|Edit|Models|Terrain|World|Tools|View|Camera|Game|Help' &&
+	r.graphicsSettings &&
+	r.graphics.join('|') === 'quality|renderScale|viewDistance|shadows|groundEffectDensity|particles|animations|clouds|cullSmallModels|antialias|fpsLimit' &&
+	r.presetLow &&
+	r.presetCustom &&
+	r.wrapped.length === 0 &&
 	r.editItem === 'Ctrl+,' &&
 	r.leftInMenus.length === 0 &&
 	r.gameSettings &&

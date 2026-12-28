@@ -1,4 +1,4 @@
-// The client's weather laws for Lighting › Weather Preview (#185), as Benilla's weather/precip ports
+// The client's weather laws for View › Weather (#185), as Benilla's weather/precip ports
 // them (MIT/Apache): a grade's effect density and storm blend, the boxes the drops fill around the eye
 // and how many fill them. Kept free of three.js so it can be tested on its own; world/WeatherLayer.ts
 // draws them.

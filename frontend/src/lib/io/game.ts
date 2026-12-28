@@ -183,7 +183,7 @@ export async function enableSoap() {
 	}
 }
 
-/** Reads the local server's state into ui.serverStatus, for the File menu's server group (#857). */
+/** Reads the local server's state into ui.serverStatus, for the Game menu's server group (#857). */
 export async function refreshServerStatus() {
 	if (!hasBackend()) return
 	try {
@@ -200,7 +200,7 @@ const SERVER_CONTROL: Record<ServerAction, { run: () => Promise<void>; doing: st
 }
 
 /**
- * The File menu's Start, Stop and Restart Server (#857): the local server's database, login (realmd)
+ * The Game menu's Start, Stop and Restart Server (#857): the local server's database, login (realmd)
  * and world (mangosd) servers together, as start-server.bat and stop-server.bat do. The steps go to
  * Help › Log.
  */

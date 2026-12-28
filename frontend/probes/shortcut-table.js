@@ -33,6 +33,11 @@ for (const t of titles) {
 	t.click()
 	await P.frames(2)
 	for (const sc of document.querySelectorAll('.menubar .dropdown .sc')) shown.push(sc.textContent.trim())
+	for (const row of document.querySelectorAll('.menubar .dropdown [data-sub]')) {
+		row.click()
+		await P.frames(2)
+		for (const sc of document.querySelectorAll('.menubar .drawer .sc')) shown.push(sc.textContent.trim())
+	}
 	press('Escape')
 	await P.frames(2)
 }

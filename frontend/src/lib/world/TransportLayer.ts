@@ -4,7 +4,7 @@ import { rayNearSegment, routeLines, type Vec3 } from './taxiRoute'
 import { DOCK, type LegShape } from './transportRoute'
 
 // Boats and zeppelins (#954): the routes of the transports that sail on the open map, drawn while
-// Show › Transports is on or World › Transports is open. Each transport's legs on this map are the
+// View › Routes and Triggers › Transports is on or World › Transports is open. Each transport's legs on this map are the
 // curves it sails (the server's, taxiRoute.ts), its docks are posts topped by a marker, and its name
 // stands over its first dock here (or the middle of its route, without one). The picked one is drawn
 // over everything in yellow. World › Transports edits a route through TaxiEditing (#955) and hands

@@ -6,8 +6,8 @@
 	import { copyToClipboard } from '../lib/ui/clipboard'
 	import { clamp } from '../lib/ui/inputs'
 
-	// File › Host Session… (#1000): the name to show and the port, then the code and the addresses to give
-	// the others. Reopened while hosting (File › Session Code and Addresses…), it shows those at once.
+	// File › Shared Session › Host Session… (#1000): the name to show and the port, then the code and the addresses to give
+	// the others. Reopened while hosting (File › Shared Session › Session Code and Addresses…), it shows those at once.
 
 	let { onclose }: { onclose: () => void } = $props()
 
@@ -42,7 +42,7 @@
 
 <Modal title={shared.role === 'host' ? 'Hosting a Session' : 'Host Session'} width={440} {onclose}>
 	{#if shared.role === 'host'}
-		<p class="dim">Give the others the code and one of the addresses: they join with File › Join Session…. Your map stays the session's map; only you compile it to the client and the server.</p>
+		<p class="dim">Give the others the code and one of the addresses: they join with File › Shared Session › Join Session…. Your map stays the session's map; only you compile it to the client and the server.</p>
 		<div class="grid">
 			<span>Code</span>
 			<span class="row">

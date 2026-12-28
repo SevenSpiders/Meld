@@ -9,7 +9,7 @@ import { replacedFiles } from './replaced'
 import { forgetThumbs } from './thumbs'
 import { engineRef } from '../state/engineRef'
 
-// The client models and textures are imported from (#858): Tools › Import from Another Client…
+// The client models and textures are imported from (#858): File › Import › From Another Client…
 // (components/OtherClientDialog.svelte). Go opens it read-only beside the current one and serves it
 // at /wowx/*; a path of it is written `@<id>:<path>` (api.ts `otherPath`), so its textures and
 // thumbnails never mix with the current client's of the same path. The clients to pick from are

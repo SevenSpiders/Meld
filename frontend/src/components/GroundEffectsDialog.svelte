@@ -168,7 +168,7 @@
 				{/each}
 			</div>
 		{/if}
-		<p class="dim">A choice marked in blue is this scope's own and is saved with the map. Tufts show in the editor (Show › Ground effects) and in the client after an export.</p>
+		<p class="dim">A choice marked in blue is this scope's own and is saved with the map. Tufts show in the editor (View › Show › Ground Effects) and in the client after an export.</p>
 		{#if hasBackend()}
 			{#if making}
 				<div class="section">New effect</div>

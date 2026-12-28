@@ -794,7 +794,7 @@ func (a *App) TaxiNetwork(mapID uint32) (vmangos.TaxiNetwork, error) {
 
 // Transports lists the boats and zeppelins whose route has a leg on map mapID (#954): the world
 // database's type 15 game objects and `transports` rows, with the legs of their taxi paths from the
-// client's tables and their models, for World › Transports and Show › Transports. Read only.
+// client's tables and their models, for World › Transports and View › Routes and Triggers › Transports. Read only.
 func (a *App) Transports(mapID uint32) ([]vmangos.Transport, error) {
 	server, dataDir, err := a.serverAndData()
 	if err != nil {

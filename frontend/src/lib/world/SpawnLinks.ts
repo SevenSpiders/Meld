@@ -21,8 +21,8 @@ const DISC_MAX = 5
  * the leader to each follower's slot (where the server keeps it while the group walks), a marker on
  * the slot and a faint line on to where the follower stands when that is elsewhere (for a group that
  * doesn't walk together, a line to each follower); and with View ›
- * Spawn pools, a ring and a post round every pooled spawn in its pool's colour (its mother pool's
- * when it has one), so the spots that take turns read at a glance. While Show › Spawn colours is in
+ * Spawns › Spawn Pools, a ring and a post round every pooled spawn in its pool's colour (its mother pool's
+ * when it has one), so the spots that take turns read at a glance. While View › Spawns › Spawn Colours is in
  * a colour mode, a disc in its colour lies under every creature shown (#982), so a zone's spread of
  * levels, reactions or ranks reads from high above, where a tinted model is a few pixels.
  */
@@ -77,7 +77,7 @@ export class SpawnLinks {
 
 	/**
 	 * Rebuilds what changed since the last call: the spawns (the layer's version), the selected spawn
-	 * (a new copy whenever it is selected or edited) or the Show › Spawn pools choice. Cheap when
+	 * (a new copy whenever it is selected or edited) or the View › Spawns › Spawn Pools choice. Cheap when
 	 * nothing did; call once per frame.
 	 */
 	update(layer: SpawnLayer, selected: vmangos.WorldSpawn | null, showPools: boolean) {

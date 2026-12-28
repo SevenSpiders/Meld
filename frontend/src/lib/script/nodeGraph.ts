@@ -1,5 +1,5 @@
 // The Node Editor's graphs (#30): visual scripts over the map's terrain, chunks, textures and models, a
-// second way to script, as Noggit Red's node editor is (View › Node Editor, `ui/tools/NodeEditor/`). A
+// second way to script, as Noggit Red's node editor is (Tools › Node Editor, `ui/tools/NodeEditor/`). A
 // graph is nodes and the links between their pins, in two kinds: flow pins (white) say what runs after
 // what, from the Begin node, and data pins carry values. It runs by compiling to a Lua script over the
 // script API (prelude.ts), so a graph and a Lua script share one API, one engine, its time limit and its

@@ -3,7 +3,7 @@ import type { Engine } from '../engine/Engine'
 import { prefs, setStatus, ui } from '../state/editor.svelte'
 import { formatPrefab, parsePrefab, prefabHash, type Prefab } from '../wow/prefabs'
 import { hasBackend } from './backend'
-// The prefab folder (#170): Models › Save Selection as Prefab writes a TOML file into it, and the
+// The prefab folder (#170): Models › Save as Prefab writes a TOML file into it, and the
 // asset browser's Prefabs tab lists what it holds.
 
 /** One prefab of the folder: its file name, the prefab read from it, and the key its thumbnail is made under. */
@@ -40,7 +40,7 @@ export async function readPrefabs(): Promise<{ entries: PrefabEntry[]; problems:
 	return { entries, problems }
 }
 
-/** Models › Save Selection as Prefab: the selected models into a TOML file of the prefab folder. */
+/** Models › Save as Prefab: the selected models into a TOML file of the prefab folder. */
 export async function saveSelectionAsPrefab(engine: Engine) {
 	if (!hasBackend()) {
 		setStatus('Prefabs need the desktop app.')

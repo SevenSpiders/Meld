@@ -278,7 +278,7 @@ func (a *App) consoleSession() (game.Session, error) {
 	}
 	switch {
 	case sess.Login.Character == "":
-		return sess, errors.New("Game Login has no character (Game › Game Login…)")
+		return sess, errors.New("Game Login has no character (Game › Game Settings… › Game Login…)")
 	case sess.Login.Account == "":
 		return sess, errors.New("Game Login has no account to send the command with")
 	case sess.ServerRoot == "":
@@ -323,7 +323,7 @@ func (a *App) questSession() (game.Session, error) {
 		return sess, err
 	}
 	if sess.Login.Character == "" {
-		return sess, errors.New("Game Login has no character (Game › Game Login…)")
+		return sess, errors.New("Game Login has no character (Game › Game Settings… › Game Login…)")
 	}
 	return sess, nil
 }

@@ -457,7 +457,7 @@ export interface ScriptImage {
 }
 
 /**
- * ServerStatusInfo is what the File menu shows of the local server.
+ * ServerStatusInfo is what the Game menu shows of the local server.
  */
 export interface ServerStatusInfo {
     /**

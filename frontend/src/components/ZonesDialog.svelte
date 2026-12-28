@@ -460,7 +460,7 @@
 		{:else if !weather[zone]}
 			None: this zone has no game_weather row. Give it a chance below.
 		{:else}
-			The chance (%) of each kind when the server changes the weather, by season. Lighting › Weather Preview shows how it looks.
+			The chance (%) of each kind when the server changes the weather, by season. View › Weather shows how it looks.
 		{/if}
 	</span>
 	{#if weatherServer}

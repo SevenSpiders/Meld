@@ -266,7 +266,7 @@ func checkDumpColumns(db worldDB, widths map[string]int) error {
 // saying why, when there is no account, the world server is stopped or SOAP is off.
 func pdumpConsole(serverRoot, account string, worldRunning func() bool) (soapConsole, error) {
 	if strings.TrimSpace(account) == "" {
-		return soapConsole{}, errors.New("Game Login has no account to send the server's .pdump command with (Game › Game Login…, an account of GM level 6, Administrator, in realmd's account_access)")
+		return soapConsole{}, errors.New("Game Login has no account to send the server's .pdump command with (Game › Game Settings… › Game Login…, an account of GM level 6, Administrator, in realmd's account_access)")
 	}
 	if !worldRunning() {
 		return soapConsole{}, errPdumpStopped

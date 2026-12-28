@@ -3,7 +3,7 @@
 	import { levelRange } from '../lib/world/spawnColors'
 	import { GROUND_RADIUS, groundLegend } from '../lib/world/spawnGround'
 
-	// View › Ground overlay (#950): what the ground's shades stand for, with the mode (Level or Density)
+	// View › Spawns › Ground Overlay (#950): what the ground's shades stand for, with the mode (Level or Density)
 	// and how far a cell's level may stray from its zone's before it is hatched. The level ramp is the
 	// spawn colours' (#949), over the open map's monster levels.
 
@@ -32,7 +32,7 @@
 				<option value="level">By the monsters' level</option>
 				<option value="density">By the creatures' density</option>
 			</select>
-			<button class="close" title="Turn the ground overlay off (View › Ground by creature level or density)" aria-label="Close" onclick={() => (prefs.groundOverlay = 'off')}>×</button>
+			<button class="close" title="Turn the ground overlay off (View › Spawns › Ground Overlay)" aria-label="Close" onclick={() => (prefs.groundOverlay = 'off')}>×</button>
 		</div>
 		<ul>
 			{#each rows as r, i (i)}

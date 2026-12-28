@@ -1,7 +1,7 @@
 import type { vmangos } from '../wails/models'
 import { RANKS } from './spawnInfo'
 
-// Show › Spawn colours (#949): the spawn markers (and the spawn models, tinted) coloured by their
+// View › Spawns › Spawn Colours (#949): the spawn markers (and the spawn models, tinted) coloured by their
 // kind, by a creature's level over the open map's spread, by how its faction treats a side, or by
 // its rank, so a zone's level spread and who is hostile read at a glance. Pure, for the Bun tests;
 // SpawnLayer writes the colours into its instances when a spawn, the mode or the side changes.

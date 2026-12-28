@@ -1,4 +1,4 @@
-// The textures `Terrain.autoPaint` lays on a new world (and Paint > Auto-paint), planned as the client's
+// The textures `Terrain.autoPaint` lays on a new world (and Terrain › Auto-paint), planned as the client's
 // zones are painted (#771): one base ground in large areas, a second variation of it in patches a few
 // hundred yards across with long soft edges, rock on the steep slopes with a rim of dirt at its foot,
 // sand along the shores and snow above the snow line, and no more than three textures in a chunk.

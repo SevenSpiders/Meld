@@ -1,4 +1,4 @@
-// File › Connect to External Database (#856): the File menu's Connect entry picks a mangosd.conf (BrowseExternalConf stood in with the local server folder's own run/mangosd.conf, so the "external" database is the local one and no other server is reached), the warning names the conf and its world database, Cancel leaves Meld on the local databases, Connect puts the External database cell in the status bar, turns the server controls off (their header says why, Start Server is disabled) and gives the File menu a Disconnect entry, a database binding (SearchCreatures) still answers, and Disconnect brings the local server back. Go's side (the conf replacing the folder's databases, never starting or stopping one, the bindings refused while connected, a database that doesn't answer refused) is internal/vmangos/external_test.go and app_external_test.go.
+// Game › Server › Connect to External Database (#856): the Server drawer's Connect entry picks a mangosd.conf (BrowseExternalConf stood in with the local server folder's own run/mangosd.conf, so the "external" database is the local one and no other server is reached), the warning names the conf and its world database, Cancel leaves Meld on the local databases, Connect puts the External database cell in the status bar, turns the server controls off (their header says why, Start Server is disabled) and gives the drawer a Disconnect entry, a database binding (SearchCreatures) still answers, and Disconnect brings the local server back. Go's side (the conf replacing the folder's databases, never starting or stopping one, the bindings refused while connected, a database that doesn't answer refused) is internal/vmangos/external_test.go and app_external_test.go.
 // touches: frontend/src/lib/io/external.ts, frontend/src/components/AppDialogs.svelte, frontend/src/components/StatusBar.svelte, frontend/src/components/MenuBar.svelte, app_external.go, internal/vmangos/external.go, app_server.go, frontend/src/lib/ui/menus.ts
 const { ui } = await P.state()
 const App = window.go.main.App
@@ -11,17 +11,19 @@ if (typeof info === 'string') return { ok: true, skipped: `the server folder's m
 if (await App.ExternalDatabaseInfo().then((i) => i.conf)) return { ok: false, error: 'an external database was already connected before the probe' }
 
 const WAIT = 30_000
-const title = () => [...document.querySelectorAll('.menubar .menu > .title')].find((b) => b.textContent.trim() === 'File')
-const openFile = async () => {
+const title = () => [...document.querySelectorAll('.menubar .menu > .title')].find((b) => b.textContent.trim() === 'Game')
+const openServer = async () => {
 	if (!document.querySelector('.menubar .dropdown')) title().click()
+	await P.frames(1)
+	if (!document.querySelector('.menubar .drawer')) document.querySelector('.menubar .dropdown [data-sub="Server"]').click()
 	await P.frames(1)
 }
 const closeMenu = async () => {
 	if (document.querySelector('.menubar .dropdown')) title().click()
 	await P.frames(1)
 }
-const item = (label) => [...document.querySelectorAll('.menubar .dropdown .item')].find((b) => b.querySelector('.label')?.textContent.trim().startsWith(label))
-const header = () => [...document.querySelectorAll('.menubar .dropdown .header')].map((h) => h.textContent.trim()).find((t) => t.startsWith('VMaNGOS server'))
+const item = (label) => [...document.querySelectorAll('.menubar .drawer .item')].find((b) => b.querySelector('.label')?.textContent.trim().startsWith(label))
+const header = () => [...document.querySelectorAll('.menubar .drawer .header')].map((h) => h.textContent.trim()).find((t) => t.startsWith('VMaNGOS server'))
 const cell = () => document.querySelector('[data-external-db]')
 const dialogName = 'Connect to an external database?'
 
@@ -30,7 +32,7 @@ App.BrowseExternalConf = async () => conf
 const out = {}
 try {
 	// Cancel: nothing connects.
-	await openFile()
+	await openServer()
 	item('Connect to External Database')?.click()
 	await P.until(() => P.dialog(dialogName), WAIT, 'the warning')
 	const warning = P.dialog(dialogName).textContent
@@ -40,7 +42,7 @@ try {
 	out.cancelLocal = !P.dialog(dialogName) && !(await App.ExternalDatabaseInfo()).conf && !cell() && ui.externalDbPending === null
 
 	// Connect.
-	await openFile()
+	await openServer()
 	item('Connect to External Database')?.click()
 	await P.until(() => P.dialog(dialogName), WAIT, 'the warning again')
 	;[...P.dialog(dialogName).querySelectorAll('button')].find((b) => b.textContent.trim() === 'Connect').click()
@@ -48,7 +50,7 @@ try {
 	if (!cell()) return { ok: true, skipped: `the server's world database doesn't answer: ${ui.status}` }
 	out.cell = cell().textContent.trim()
 	out.goConnected = (await App.ExternalDatabaseInfo()).conf === conf
-	await openFile()
+	await openServer()
 	await P.until(() => header()?.includes('external'), WAIT, 'the server header')
 	out.header = header()
 	out.startOff = item('Start Server')?.disabled === true
@@ -64,11 +66,11 @@ try {
 	)
 
 	// Disconnect.
-	await openFile()
+	await openServer()
 	item('Disconnect External Database')?.click()
 	await P.until(() => !cell(), WAIT, 'the disconnect')
 	out.goLocal = !(await App.ExternalDatabaseInfo()).conf
-	await openFile()
+	await openServer()
 	out.connectBack = !!item('Connect to External Database')
 	await closeMenu()
 } finally {

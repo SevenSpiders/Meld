@@ -3,7 +3,7 @@ import type { DirtyRect } from '../terrain/dirtyRect'
 import { growRect } from '../terrain/dirtyRect'
 import { spawnLevel, rampColor, type LegendRow } from './spawnColors'
 
-// View › Ground overlay (#950): each cell of the ground shaded by the creatures around it, the average
+// View › Spawns › Ground Overlay (#950): each cell of the ground shaded by the creatures around it, the average
 // level of the monsters within GROUND_RADIUS (on the spawn colours' level ramp, #949) or how many
 // creatures stand within it, with the cells whose level strays from their zone's exploration level
 // hatched. The sums are kept per cell and changed only around a spawn that was added, moved or deleted;

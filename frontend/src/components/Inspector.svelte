@@ -9,7 +9,7 @@
 	import { commandFor } from '../lib/ui/commands'
 	import { runCommand } from '../lib/ui/runCommand'
 
-	// The Inspector (I, or Edit › Inspector; Esc closes it, handled with the other keys in App.svelte): the
+	// The Inspector (I, or Models › Inspector; Esc closes it, handled with the other keys in App.svelte): the
 	// Properties panel's numbers and actions for what is selected, kept out of the dock. In the desktop app
 	// it opens as its own OS window (#910: components/toolwin/InspectorToolWindow.svelte), which this
 	// component feeds over the channel (lib/toolwin): the view of the selection when it changes, and the

@@ -420,7 +420,7 @@ export interface EngineDebug {
 	readonly particles: ParticleLayer
 	readonly weather: WeatherLayer
 	readonly spawnLabels: SpawnLabels
-	/** View › Ground overlay's sums per terrain (#950). */
+	/** View › Spawns › Ground Overlay's sums per terrain (#950). */
 	readonly groundOverlay: GroundOverlayView
 	readonly clientLights: ClientLights | null
 	/** The time of day the sky shows (0 to 24), and its setter. */
@@ -537,7 +537,7 @@ export class Engine {
 		if (obj && (best === null || obj.point.y > best)) best = obj.point.y
 		return best
 	}
-	/** Lighting › Client Lighting: the client's light at the camera, its sky and clouds (ClientLighting.ts). */
+	/** View › Light and Fog › Client Lighting: the client's light at the camera, its sky and clouds (ClientLighting.ts). */
 	private lighting: ClientLighting
 	/** The client's map list: the open map's Map.dbc ID and instance type (MapIdentity.ts). */
 	private maps = new MapIdentity(MapEntries, (e) => {
@@ -545,7 +545,7 @@ export class Engine {
 		setStatus('The client’s map list could not be read, so this map’s ID is unknown.', 6000)
 	})
 	private tmpColor = new THREE.Color()
-	/** Lighting › Weather Preview's drops around the camera. */
+	/** View › Weather's drops around the camera. */
 	private weather = new WeatherLayer()
 	/**
 	 * Where the weather's drops land (#315: their roofs, the splashes, the settled flakes): the terrain,
@@ -602,13 +602,13 @@ export class Engine {
 		},
 		source: () => this.objects,
 	}
-	/** View › Bounding boxes: a box around every model. */
+	/** View › Editing Aids › Bounding Boxes: a box around every model. */
 	private boxes = new ModelBoxes()
 	/** The box around each selection group a selected model is in. */
 	private groupBoxes = new GroupBoxes()
 	/** The creatures' waypoint paths, for the active region. */
 	readonly paths = new SpawnPaths()
-	/** The selected creature's formation and, with Show › Spawn pools, the pooled spawns' rings (#172). */
+	/** The selected creature's formation and, with View › Spawns › Spawn Pools, the pooled spawns' rings (#172). */
 	readonly links = new SpawnLinks()
 	/** The other spawns of the selected spawn's pool, outlined in the pool colour (#172). */
 	private poolOutline = new SelectionOutline({ color: new THREE.Color(0.3, 0.75, 1) })
@@ -651,7 +651,7 @@ export class Engine {
 	private raf = 0
 	private frames = 0
 	private statTime = 0
-	/** View › Performance Overlay (#179): the frame's CPU time by subsystem, and its GPU passes. */
+	/** Help › Performance › Performance Overlay (#179): the frame's CPU time by subsystem, and its GPU passes. */
 	private readonly meter = new PerfMeter()
 	private gpu: GpuTimer
 	/**
@@ -661,7 +661,7 @@ export class Engine {
 	 */
 	contextLost = false
 	private contextWaiters: Array<() => void> = []
-	/** Help › Copy Performance Report waiting for the next window, with the overlay off. */
+	/** Help › Performance › Copy Performance Report waiting for the next window, with the overlay off. */
 	private perfWaiters: Array<(r: PerfReport) => void> = []
 	private resizeObs: ResizeObserver
 	private outline = new SelectionOutline()
@@ -669,7 +669,7 @@ export class Engine {
 	private doomOutline = new SelectionOutline({ color: new THREE.Color(1, 0.18, 0.15), fill: 0.32 })
 	private doomTargets: OutlineTarget[] = []
 	private doomMatrices: THREE.Matrix4[] = []
-	/** View › Hover outline (#641): a faint white stroke round the model or spawn a Select click would pick. */
+	/** View › Editing Aids › Hover Outline (#641): a faint white stroke round the model or spawn a Select click would pick. */
 	private hoverOutline = new SelectionOutline({ color: new THREE.Color(1, 1, 1), opacity: 0.45 })
 	/** The hover outline's target list: empty, or `hoverTarget`. */
 	private hoverTargets: OutlineTarget[] = []
@@ -683,7 +683,7 @@ export class Engine {
 	/** The Path tool (#167), which the options bar reaches through `path`. */
 	private pathTool = new PathTool()
 	private spawnLabels: SpawnLabels
-	/** View › Ground overlay (#950): each terrain's sums of the creatures around its cells. */
+	/** View › Spawns › Ground Overlay (#950): each terrain's sums of the creatures around its cells. */
 	private groundOverlay = new GroundOverlayView()
 	private gizmo = new TransformGizmo()
 	/** The drag of the selection's handles (GizmoDrag.ts). */
@@ -1099,7 +1099,7 @@ export class Engine {
 		Factions()
 			.then((list) => {
 				this.spawnLabels.setReactions(new Map((list ?? []).map((f) => [f.id, f])))
-				// Show › Spawn colours by reaction (#949) reads the same table.
+				// View › Spawns › Spawn Colours by reaction (#949) reads the same table.
 				this.applyLayerVisibility(this.prefs)
 			})
 			.catch((err) => console.warn('faction reactions not read', err))
@@ -1351,7 +1351,7 @@ export class Engine {
 	}
 
 	private liquidHit = new THREE.Vector3()
-	/** The pointer moved since the last pick, for Camera › Locked cursor (#19). */
+	/** The pointer moved since the last pick, for View › Editing Aids › Locked Cursor (#19). */
 	private pointerMoved = false
 
 	/** How far the active camera sees (its far plane, yd): ground past it is neither drawn nor picked. */
@@ -1495,7 +1495,7 @@ export class Engine {
 				if (e.button !== 0) return
 				// A world view is looked at, not edited (#15): Edit Here opens a block for the tools.
 				if (this.doc.world) return
-				// The path test (Show › Test a Path) takes the clicks before any tool.
+				// The path test (View › Routes and Triggers › Test a Path) takes the clicks before any tool.
 				if (this.navPick) {
 					const s = this.surfaceHit()
 					if (s) this.navPathPoint(s.point)
@@ -1805,7 +1805,7 @@ export class Engine {
 		const md = editor.mapDataMode
 		this.terrain.setMapDataOverlay(editor.tool !== 'mapdata' ? 0 : md === 'area' ? 1 : md === 'impassable' ? 2 : md === 'noTufts' ? 3 : 4)
 		this.terrain.setMapDataZone(editor.mapDataClear ? 0 : editor.mapDataArea)
-		// View › Ground overlay (#950): the ground by the creatures around it; a world view's streamed tiles have none.
+		// View › Spawns › Ground Overlay (#950): the ground by the creatures around it; a world view's streamed tiles have none.
 		this.groundOverlay.update(this.doc.world ? 'off' : this.prefs.groundOverlay, this.prefs.groundStray, this.terrain, this.doc.spawnLayer, this.maps.idOf(this.doc))
 		// Strong red while editing the mask; faint while painting so results stay visible.
 		const painting = editor.tool === 'paint' || editor.tool === 'road'
@@ -2248,7 +2248,7 @@ export class Engine {
 		for (const f of waiters) f(r)
 	}
 
-	/** The next second's performance numbers (Help › Copy Performance Report), measured even with the overlay off. */
+	/** The next second's performance numbers (Help › Performance › Copy Performance Report), measured even with the overlay off. */
 	measurePerf(): Promise<PerfReport> {
 		return new Promise((resolve) => this.perfWaiters.push(resolve))
 	}
@@ -2258,17 +2258,17 @@ export class Engine {
 		return this.gpu.supported
 	}
 
-	/** View › Far Horizon: the map's WDL around an open region. */
+	/** View › Show › Far Horizon: the map's WDL around an open region. */
 	private horizon = new HorizonLayer()
 	/** The editor's own fog distances (applyViewDistance), put back each frame before client lighting. */
 	private fogNear = 0
 	private fogFar = 0
-	/** The open map's area triggers (#141), drawn with Show › Area triggers or while the Portals dialog edits them. */
+	/** The open map's area triggers (#141), drawn with View › Routes and Triggers › Area Triggers or while the Portals dialog edits them. */
 	readonly triggerLayer = new AreaTriggerLayer()
 
 	// ---------------------------------------------------------------- flight paths (#180)
 
-	/** Show › Flight paths and the Flight Paths window's editing in the viewport (TaxiEditing.ts). */
+	/** View › Routes and Triggers › Flight Paths and the Flight Paths window's editing in the viewport (TaxiEditing.ts). */
 	readonly taxi: TaxiEditing
 	/** The flight stops and routes drawn over the map (the probes read it). */
 	get taxiLayer() {
@@ -2280,7 +2280,7 @@ export class Engine {
 		this.taxi.show(stops, routes, pick, hooks)
 	}
 
-	/** The Flight Paths window closed: Show › Flight paths reads the map's stops again (they may have been saved). */
+	/** The Flight Paths window closed: View › Routes and Triggers › Flight Paths reads the map's stops again (they may have been saved). */
 	endTaxiEdit() {
 		this.taxi.endEdit()
 	}
@@ -2297,7 +2297,7 @@ export class Engine {
 
 	// ---------------------------------------------------------------- boats and zeppelins (#954)
 
-	/** Show › Transports and World › Transports' picks and preview in the viewport (TransportView.ts). */
+	/** View › Routes and Triggers › Transports and World › Transports' picks and preview in the viewport (TransportView.ts). */
 	readonly transports: TransportView
 	/** The transports' routes drawn over the map (the probes read it). */
 	get transportLayer() {
@@ -2309,7 +2309,7 @@ export class Engine {
 		this.transports.show(list, picked, hooks)
 	}
 
-	/** World › Transports closed: Show › Transports reads the map's again, and a preview stops. */
+	/** World › Transports closed: View › Routes and Triggers › Transports reads the map's again, and a preview stops. */
 	endTransportsEdit() {
 		this.transports.endEdit()
 	}
@@ -2356,15 +2356,15 @@ export class Engine {
 
 	// ---------------------------------------------------------------- walkable ground (#175)
 
-	/** Show › Walkable ground: the server's navmesh around the camera, built while the view is on. */
+	/** View › Routes and Triggers › Walkable Ground: the server's navmesh around the camera, built while the view is on. */
 	readonly nav = new NavPreview()
 	private navOn = false
-	/** Show › Test a Path is waiting for its clicks. */
+	/** View › Routes and Triggers › Test a Path is waiting for its clicks. */
 	private navPick = false
 	private navStatusAt = 0
 	/** The progress line last shown while building, '' when none is up. */
 	private navStatus = ''
-	/** Show › Server's mmaps (#240): the open map the server's tiles are read for, reused each frame. */
+	/** View › Routes and Triggers › Server's mmaps (#240): the open map the server's tiles are read for, reused each frame. */
 	private navSource: ServerSource = { mapId: 0, tileX: 0, tileY: 0 }
 	/** What the walkable-ground view is built from, reused each frame. */
 	private navInput: NavInput | null = null
@@ -2455,7 +2455,7 @@ export class Engine {
 			.finally(() => (t.innerPending = false))
 	}
 
-	/** Show › Test a Path: the next two clicks in the viewport are the path's start and end. */
+	/** View › Routes and Triggers › Test a Path: the next two clicks in the viewport are the path's start and end. */
 	startPathTest() {
 		this.navPick = true
 		this.navStatus = '' // no build line over the test's own
@@ -2495,7 +2495,7 @@ export class Engine {
 			const o = this.serverTiles(doc)
 			this.triggerLayer.set(r?.triggers ?? [], o.x, o.y, null)
 		},
-		failed: (err) => setStatus(`Show › Area triggers: the map's area triggers could not be read: ${err instanceof Error ? err.message : err}`, 8000),
+		failed: (err) => setStatus(`View › Routes and Triggers › Area Triggers: the map's area triggers could not be read: ${err instanceof Error ? err.message : err}`, 8000),
 	})
 
 	/** Draws the Portals dialog's triggers, `selected` highlighted, until endTriggerEdit. */
@@ -2535,7 +2535,7 @@ export class Engine {
 		return true
 	}
 
-	/** The Portals dialog closed: Show › Area triggers reads the map's triggers again (they may have been saved). */
+	/** The Portals dialog closed: View › Routes and Triggers › Area Triggers reads the map's triggers again (they may have been saved). */
 	endTriggerEdit() {
 		this.triggers.edited = false
 		this.triggers.reset()
@@ -2696,7 +2696,7 @@ export class Engine {
 	}
 
 	/**
-	 * Lighting › Weather Preview: the drops, splashes and mist around the camera, the mist in the fog's
+	 * View › Weather: the drops, splashes and mist around the camera, the mist in the fog's
 	 * colour. Hidden in the top-down view. With the camera in a WMO room it shows as the client's does
 	 * (#244): whole in a group open to the sky (0x8, 0x40 or 0x100, as Stormwind's streets), and from a
 	 * true interior only through the doorways onto one, the portal flood's sky windows (so it runs after
@@ -3242,7 +3242,7 @@ export class Engine {
 	}
 
 	/**
-	 * Keeps the active region's world around its block (View › World Around the Block, #15; the owner's
+	 * Keeps the active region's world around its block (View › Show › World Around the Block, #15; the owner's
 	 * choice of 2026-10-30): the client's tiles past the block, streamed around the camera as a world
 	 * view streams them, look-only, the block's own tiles left out. Started when the region opens or the
 	 * preference goes on, started again when the block changes (grown, reverted), and let go of when the
@@ -3936,7 +3936,7 @@ export class Engine {
 			distance: c.distance,
 		}
 		editor.bookmarks = [...editor.bookmarks, b]
-		setStatus(`Bookmarked ${b.name}. Pick it in the Bookmarks menu to return.`)
+		setStatus(`Bookmarked ${b.name}. Pick it in Camera › Bookmarks to return.`)
 		return b
 	}
 
@@ -4460,7 +4460,7 @@ export class Engine {
 	}
 
 	/**
-	 * Paint › Fill Selection / Fill Mask with Doodad Brush (#169): scatters the active doodad brush over
+	 * Terrain › Fill Selection with Doodad Brush, and Paint Mask › Fill with Doodad Brush (#169): scatters the active doodad brush over
 	 * the selected area, or over the paint mask (thinned by its value), as one undo step.
 	 */
 	fillWithDoodadBrush(useMask: boolean) {
@@ -4496,9 +4496,9 @@ export class Engine {
 	}
 
 	/**
-	 * Paint › Repaint Biomes (#958): repaints the ground every biome the Biome Brush painted reaches, from
+	 * Terrain › Biomes › Repaint Biomes (#958): repaints the ground every biome the Biome Brush painted reaches, from
 	 * the biome map with the map's own biomes, over a border `border` yards wide (the brush's), as one undo
-	 * step. With `mine` (the preferences' biomes, as Paint › Biomes… now has them), each of the map's
+	 * step. With `mine` (the preferences' biomes, as Terrain › Biomes › Edit Biomes… now has them), each of the map's
 	 * biomes first takes its namesake's settings from them. Returns the status it set.
 	 */
 	repaintBiomes(border: number, mine: readonly Biome[] | null): string {
@@ -4541,7 +4541,7 @@ export class Engine {
 	}
 
 	/**
-	 * Paint › Apply Biome (#957): lays biome `b` over the selected area (fading out inside its edge over
+	 * Terrain › Biomes › Apply (#957): lays biome `b` over the selected area (fading out inside its edge over
 	 * the mask step, `editor.maskSelect.step`) or the paint mask (by its value): its textures by its
 	 * rules, its ground effects as the map's own, and its doodad brushes' scatter, as one undo step.
 	 * The brushes' models load first, since the spacing reads their size. Returns the status it set.
@@ -4550,7 +4550,7 @@ export class Engine {
 		const say = (s: string) => (setStatus(s, 6000), s)
 		if (this.refuseInWorld()) return ''
 		const textures = roleTextures(b)
-		if (!textures[0]) return say(`The biome "${b.name}" has no base texture. Give it one in Paint › Biomes….`)
+		if (!textures[0]) return say(`The biome "${b.name}" has no base texture. Give it one in Terrain › Biomes › Edit Biomes….`)
 		const t = this.terrain
 		const R = t.splatRes
 		let area = editor.selection
@@ -4660,7 +4660,7 @@ export class Engine {
 	}
 
 	/**
-	 * Edit › Grow / Shrink Selection (#183): widens or narrows the selected area by `cells` cells, which
+	 * Edit › Selected Area › Grow / Shrink (#183): widens or narrows the selected area by `cells` cells, which
 	 * makes a rect a shape with rounded corners. The models in it are selected again.
 	 */
 	resizeSelection(cells: number) {
@@ -4737,7 +4737,7 @@ export class Engine {
 	}
 
 	/**
-	 * Models › Fit Ground to Selection (#168, #210): levels the ground under each selected model to its
+	 * Models › Fit Ground to Models (#168, #210): levels the ground under each selected model to its
 	 * base, its origin (never above just under its floor), blending back over a ring, and with Cut holes opens the ground where it stands
 	 * above an interior floor. With `stamp`, presses the models' undersides into the ground instead (a
 	 * rock's base, a crater), the Unity Mesh Stamp. The models keep their place in the world: a model on
@@ -4762,7 +4762,7 @@ export class Engine {
 	 */
 	fitGroundUnder(id: number, fit: FitOptions): Command | null {
 		const { cmd, loading } = ops.fitGroundCommand(this.terrain, this.objects, [id], false, fit)
-		if (loading) setStatus('The model is still loading, so the ground was not fitted under it. Models › Fit Ground to Selected Models fits it once it shows.', 5000)
+		if (loading) setStatus('The model is still loading, so the ground was not fitted under it. Models › Fit Ground to Models fits it once it shows.', 5000)
 		return cmd
 	}
 
@@ -5523,7 +5523,7 @@ export class Engine {
 	}
 
 	/**
-	 * Lighting › Baked Shadows shows or hides the baked shadows (MCSH); the Map data tool's Shadow mode
+	 * View › Light and Fog › Baked Shadows shows or hides the baked shadows (MCSH); the Map data tool's Shadow mode
 	 * shows them too. A region whose map holds none of its own reads the client's once per terrain, and
 	 * they become the map's (saved with it and sent on export, B-057), unless the author painted some first.
 	 */
@@ -5543,7 +5543,7 @@ export class Engine {
 	}
 
 	/**
-	 * Lighting › Vertex Colors shows or hides the ground's vertex colours (MCCV), which the Vertex Colors tool
+	 * View › Light and Fog › Vertex Colors shows or hides the ground's vertex colours (MCCV), which the Vertex Colors tool
 	 * always shows; a 1.12 client has none. A region whose map holds none of its own reads the client's once
 	 * per terrain, before any can be painted (`colorState`), and they become the map's.
 	 */
@@ -5579,7 +5579,7 @@ export class Engine {
 	}
 
 	/**
-	 * Terrain › Bake Shadows: works the baked shadows out from the ground and, unless `groundOnly`, the
+	 * Terrain › Baked Shadows › Bake: works the baked shadows out from the ground and, unless `groundOnly`, the
 	 * placed models (#163), in the selected area or the whole map, for the client's lighting sun at the
 	 * current hour (which never sets), as one undo step. Models make it slow (seconds a tile in a forest),
 	 * so it runs a band of rows at a time between frames, with its progress in the status bar.
@@ -5687,7 +5687,7 @@ export class Engine {
 		}
 		const { most, settled } = ops.applyErosion(t, doc.history, doc.objects, r, w, h, work, weights, !!o.mask, s ? 'Erode selection' : 'Erode map')
 		if (o.mask && doc === this.doc) this.refreshMaskState()
-		const masked = !o.mask ? '' : settled ? `; the mask holds where it settled (Paint › Fill Mask with Paint Texture lays a texture there)` : '; nothing settled enough to mask'
+		const masked = !o.mask ? '' : settled ? `; the mask holds where it settled (Terrain › Paint Mask › Fill with Paint Texture lays a texture there)` : '; nothing settled enough to mask'
 		setStatus(`Eroded the ground ${where}: up to ${most.toFixed(1)} yd moved${masked}.`, o.mask ? 8000 : 4000)
 		return true
 	}
@@ -5696,7 +5696,7 @@ export class Engine {
 	private eroding = false
 
 	/**
-	 * Terrain › Smooth Selection (#713): Sculpt › Smooth's 3x3 kernel (terrain/smoothArea.ts), `o.passes`
+	 * Terrain › Reshape Selection (#713): Sculpt › Smooth's 3x3 kernel (terrain/smoothArea.ts), `o.passes`
 	 * passes at `o.strength`, over the selected area (its rectangle or free-form shape, the vertices whose
 	 * cells are all in it) or the whole map, faded in from the area's edge over `o.width` yards with
 	 * `o.falloff`. Works on a copy a slice at a time between frames, as erodeArea does, and writes the
@@ -5775,7 +5775,7 @@ export class Engine {
 		return true
 	}
 
-	/** Whether Terrain › Smooth Selection is running (smoothArea). */
+	/** Whether Terrain › Reshape Selection is running (smoothArea). */
 	private smoothing = false
 
 	/**
@@ -6013,7 +6013,7 @@ export class Engine {
 		}
 	}
 
-	/** Terrain › Clear Shadows: lights every baked shadow texel in the selected area or the whole map, as one undo step. */
+	/** Terrain › Baked Shadows › Clear: lights every baked shadow texel in the selected area or the whole map, as one undo step. */
 	clearShadows() {
 		if (this.refuseInWorld()) return
 		this.clearShadowRect(this.shadowRect(), editor.selection ? 'in the selected area' : 'over the map')

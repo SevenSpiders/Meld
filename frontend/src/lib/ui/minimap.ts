@@ -11,7 +11,7 @@ function revealDock() {
 	if (ui.hidePanels) setStatus('The minimap is in the dock, hidden with the panels: Tab shows them again.', 4000)
 }
 
-/** M and Camera › Minimap: shows or hides the minimap where it is. */
+/** M and View › Minimap: shows or hides the minimap where it is. */
 export function toggleMinimap() {
 	ui.minimap = !ui.minimap
 	if (ui.minimap && prefs.minimapDocked) revealDock()

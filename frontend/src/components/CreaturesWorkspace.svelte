@@ -19,7 +19,7 @@
 	import ItemIcon from './ItemIcon.svelte'
 	import WeaponPicker, { loadWeapons, SLOTS } from './WeaponPicker.svelte'
 
-	// The Creatures workspace (#132, World › Creatures…): the world database's creatures to find and
+	// The Creatures workspace (#132, Tools › Creatures…): the world database's creatures to find and
 	// open in the creature editor, and a guide that makes a new one step by step: who it is, whom it
 	// fights, how it looks, how strong it is. The guide writes the creature_template row at the end
 	// (CreateCreature, then SaveCreature with the choices), so nothing is written until Make creature.

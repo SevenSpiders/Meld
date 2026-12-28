@@ -206,7 +206,7 @@
 			dirtyLights = []
 			dirtyParams = []
 			engineRef.current?.reloadClientLights()
-			setStatus(patch ? `Saved the lights to ${patch}. ${prefs.clientLighting ? '' : 'Turn on Lighting › Client Lighting to see them in the editor.'}` : 'Nothing changed.', 6000)
+			setStatus(patch ? `Saved the lights to ${patch}. ${prefs.clientLighting ? '' : 'Turn on View › Light and Fog › Client Lighting to see them in the editor.'}` : 'Nothing changed.', 6000)
 		} catch (err) {
 			error = String(err)
 		} finally {
@@ -337,7 +337,7 @@
 			</div>
 		{/if}
 	</div>
-	<p class="dim">Save writes the changed lights into the client's Light tables (Meld's patch, which the game reads when it starts). Lighting › Client Lighting shows them in the editor.</p>
+	<p class="dim">Save writes the changed lights into the client's Light tables (Meld's patch, which the game reads when it starts). View › Light and Fog › Client Lighting shows them in the editor.</p>
 	{#snippet actions()}
 		<button onclick={close}>Close</button>
 		<button class="active" onclick={() => void save()} disabled={(!dirtyLights.length && !dirtyParams.length) || saving}>{saving ? 'Saving…' : 'Save'}</button>

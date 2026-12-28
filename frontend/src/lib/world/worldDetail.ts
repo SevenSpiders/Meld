@@ -4,7 +4,7 @@ import { GROUND_CELLS, type TileGround } from './worldGround'
 import { PAINT_SIDE, type TilePaintIn } from './worldPaint'
 import type { TileLiquid } from './worldLiquid'
 
-// What View › Detail info says about a world view's ground (#15), from what the stream holds of the
+// What View › Editing Aids › Detail Info says about a world view's ground (#15), from what the stream holds of the
 // tile under the cursor: its ground, its texture layers once read (near the camera) and its liquids.
 // The same readout as a region's (`Engine.detailInfo`), cell by cell within the tile.
 

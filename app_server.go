@@ -7,10 +7,10 @@ import (
 	"Meld/internal/vmangos"
 )
 
-// The File menu's Start, Stop and Restart Server (#857): the local VMaNGOS server's database, auth
+// The Game menu's Start, Stop and Restart Server (#857): the local VMaNGOS server's database, auth
 // and world servers, brought up and down together (game/server.go).
 
-// ServerStatusInfo is what the File menu shows of the local server.
+// ServerStatusInfo is what the Game menu shows of the local server.
 type ServerStatusInfo struct {
 	// Available says the controls work here; Reason says why not when they don't (no server folder,
 	// not Windows, a probe's sandbox).

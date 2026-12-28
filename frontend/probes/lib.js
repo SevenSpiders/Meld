@@ -100,7 +100,7 @@ const P = {
 	 * The runner calls this before every probe: Flying View, the camera the probes were written for (the
 	 * app's default before #750, which made Orbit View the default). A probe that wants Orbit View sets
 	 * `cameraFollowGround: true` (its scene's prefs, as `P.BENCH` does, or the pref itself). And no world
-	 * around a region (View › World Around the Block, #15, on by default): the regions the probes were
+	 * around a region (View › Show › World Around the Block, #15, on by default): the regions the probes were
 	 * written for drew only their block, and `bench`'s counts are the block's; a probe of the world
 	 * around sets `worldAround: true` itself (`world-around`).
 	 */
@@ -136,7 +136,7 @@ const P = {
 	 * name searched there (first match, a monster before an object; a case-insensitive substring). With no
 	 * spawns loaded (or none by that name) it loads `P.BENCH`'s region (Northshire) first. The camera is set
 	 * through a scene line, so Follow the Ground applies (the target is on the spawn; `distance` and `pitch`
-	 * are the scene's), and `hideObjects` (default on) turns Show > Objects off so no tree or building
+	 * are the scene's), and `hideObjects` (default on) turns View › Show › Objects off so no tree or building
 	 * stands between the camera and the creature. Returns the spawn. A spawn loaded into a flat map
 	 * (`newDocument` + `LoadSpawns`) sits at the client's heights and is not seen there: load the region.
 	 */
@@ -903,7 +903,7 @@ ${fs.slice(0, end)}
 
 	/**
 	 * Builds benchmark map `kind` (lib/bench/benchMaps.ts, #322) with `count` of its main thing (its
-	 * default times `scale`, `PROBE_SCALE` from the environment when left out (#349), as Help › Benchmark map size does), sets its hour, flies the camera to its view, waits for the client reads
+	 * default times `scale`, `PROBE_SCALE` from the environment when left out (#349), as Help › Performance › Benchmark map size does), sets its hour, flies the camera to its view, waits for the client reads
 	 * to stop and measures it. `buildMs` is the map's build, `loadMs` that plus its models' loading.
 	 */
 	async benchMap(kind, count, scale = P.env('SCALE', 1)) {

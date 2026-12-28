@@ -1,5 +1,5 @@
 // Run with: bun test tests/spawnColors.test.ts
-// Show › Spawn colours (#949): the colour each mode gives a spawn, the level ramp over the map's
+// View › Spawns › Spawn Colours (#949): the colour each mode gives a spawn, the level ramp over the map's
 // spread, the legend, and the layer painting its markers' instances when the mode changes.
 import './runes.ts'
 import { test } from 'bun:test'

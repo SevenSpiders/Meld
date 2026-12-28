@@ -42,7 +42,7 @@ export const BENCH_MAPS: readonly BenchMap[] = [
 ]
 
 /**
- * Help › Benchmark maps' sizes (`prefs.benchScale`): how many times the default count a map places. A
+ * Help › Performance › Benchmark maps' sizes (`prefs.benchScale`): how many times the default count a map places. A
  * fast GPU draws the normal maps at the screen's rate, which says nothing; the larger ones bring the
  * frame time over it.
  */
@@ -383,7 +383,7 @@ export function benchView(engine: Engine, kind: BenchKind) {
 }
 
 /**
- * Help › Benchmark Maps: opens benchmark map `kind` in a new tab, at its hour (which sets the time of
+ * Help › Performance › Benchmark maps: opens benchmark map `kind` in a new tab, at its hour (which sets the time of
  * day pref, as loading a scene does) and from its view. The tab can be saved as any map.
  */
 export async function openBenchMap(engine: Engine, kind: BenchKind, scale = 1) {
@@ -394,7 +394,7 @@ export async function openBenchMap(engine: Engine, kind: BenchKind, scale = 1) {
 		prefs.dayCycle = false
 		prefs.timeOfDay = m.hour
 		benchView(engine, kind)
-		setStatus(`${m.label} benchmark map: ${m.stresses}. Help › Copy Performance Report measures it.`)
+		setStatus(`${m.label} benchmark map: ${m.stresses}. Help › Performance › Copy Performance Report measures it.`)
 	} catch (err) {
 		setStatus(`Couldn't build the ${m.label} benchmark map: ${err instanceof Error ? err.message : err}`)
 	}

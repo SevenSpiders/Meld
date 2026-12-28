@@ -49,7 +49,7 @@ const CWD = process.env.INIT_CWD ?? process.cwd()
 // PROBE_GPU=1 draws on the machine's GPU instead of SwiftShader (#747): a fault that only a real GPU's rasteriser shows (depth precision, a
 // huge triangle's clipping) never shows on SwiftShader, and frames are far faster. The probes' numbers and baselines are SwiftShader's.
 const GPU = process.env.PROBE_GPU === '1'
-// PROBE_AA=0 draws without MSAA (#768), as the owner does (Graphics › Anti-aliasing off): an edge or flicker fault that MSAA hides
+// PROBE_AA=0 draws without MSAA (#768), as the owner does (Preferences › Graphics › Anti-aliasing off): an edge or flicker fault that MSAA hides
 // shows. The page reads `meld.antialias` (display.ts) before the renderer is made, earlier than window.__probeEnv arrives,
 // so launch() sets it in every new document; a relaunched Chrome's fresh profile gets it again.
 const NO_AA = process.env.PROBE_AA === '0'

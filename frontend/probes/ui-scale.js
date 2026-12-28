@@ -1,4 +1,4 @@
-// Preferences › General › Interface size (#372): at 150 % the page is zoomed and still fits the window, the menus fit, the 3D canvas keeps one pixel per screen pixel, the pointer maps onto the canvas, the right-click menu opens under the pointer, and Ctrl+= / Ctrl+- / Ctrl+0 step the size.
+// Preferences › General › Interface size (#372): at 150 % the page is zoomed and still fits the window, the menus and their drawers fit, the 3D canvas keeps one pixel per screen pixel, the pointer maps onto the canvas, the right-click menu opens under the pointer, and Ctrl+= / Ctrl+- / Ctrl+0 step the size.
 // touches: frontend/src/lib/ui/uiScale.ts, frontend/src/components/Dock.svelte, frontend/src/components/Viewport.svelte
 const { prefs, ui } = await P.state()
 const r = {}
@@ -39,6 +39,16 @@ await P.frames(2)
 const drop = document.querySelector('.menubar .dropdown')
 const dr = drop?.getBoundingClientRect()
 r.menuFits = !!dr && dr.bottom <= innerHeight + 1
+// Its drawers too, each against its row (#372: placed in the zoomed page's px).
+r.drawersFit = true
+for (const row of drop.querySelectorAll('[data-sub]')) {
+	row.click()
+	await P.frames(2)
+	const b = document.querySelector('.menubar .drawer')?.getBoundingClientRect()
+	const m = drop.getBoundingClientRect()
+	const beside = !!b && (near(b.left, m.right, 8) || near(b.right, m.left, 8))
+	if (!beside || b.top < 0 || b.bottom > innerHeight + 1 || b.left < 0 || b.right > innerWidth + 1) r.drawersFit = row.dataset.sub
+}
 title.click()
 await P.frames(2)
 ui.prefsPage = 'general'
@@ -86,5 +96,5 @@ await P.frames(2)
 r.unzoomed = root.style.zoom === ''
 
 prefs.uiScale = 1
-r.ok = r.zoomed && r.appFits && r.sharp && r.pointerMaps && r.menuFits && r.prefsFits && r.menuHasSize && r.contextAtPointer && r.ctrlPlus && r.ctrlMinus && r.ctrlZero && r.unzoomed && r.logShare && r.dockShare
+r.ok = r.zoomed && r.appFits && r.sharp && r.pointerMaps && r.menuFits && r.drawersFit === true && r.prefsFits && r.menuHasSize && r.contextAtPointer && r.ctrlPlus && r.ctrlMinus && r.ctrlZero && r.unzoomed && r.logShare && r.dockShare
 return r

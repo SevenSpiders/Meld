@@ -16,7 +16,7 @@
 {#if editor.followGround}
 	<label class="check" title="Use the slope averaged over the neighbouring cells, not the slope right under the model"><input type="checkbox" bind:checked={editor.followGroundSmooth} /> Smooth</label>
 {/if}
-<label class="check" title="Fit the ground under each model placed on open ground to its floor, with the settings of Models › Fit Ground to Selected Models, in the same undo step"
+<label class="check" title="Fit the ground under each model placed on open ground to its floor, with the settings of Models › Fit Ground to Models, in the same undo step"
 	><input type="checkbox" bind:checked={prefs.placeFitGround} /> Fit ground</label
 >
 {#if prefs.placeFitGround}

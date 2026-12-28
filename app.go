@@ -80,7 +80,7 @@ type App struct {
 	publishMu  sync.Mutex
 	publishing *journal.Tx
 	publishDir string
-	// serverControl is whether the File menu's Start, Stop or Restart Server runs (app_server.go, #857).
+	// serverControl is whether the Game menu's Start, Stop or Restart Server runs (app_server.go, #857).
 	serverControl atomic.Bool
 
 	// The probes' throwaway client (app_sandbox.go, #368). sandboxData, under cfgMu, is its Data
@@ -125,13 +125,13 @@ func (a *App) startup() {
 }
 
 // SetUnsaved tells whether an open map has unsaved changes, so closing the window asks first.
-// File › Quit's own dialog clears it before quitting.
+// File › Exit's own dialog clears it before quitting.
 func (a *App) SetUnsaved(unsaved bool) {
 	a.unsaved.Store(unsaved)
 }
 
 // beforeClose remembers the window's size for the next start. With an unsaved map it stops the close
-// and asks the frontend to show the "Unsaved changes" dialog, as File › Quit does (#188).
+// and asks the frontend to show the "Unsaved changes" dialog, as File › Exit does (#188).
 // A frontend that hangs never answers, so a second close after closeAckWait without an answer
 // (AckClose) goes through; the autosaved copies then hold the unsaved maps.
 func (a *App) beforeClose() bool {

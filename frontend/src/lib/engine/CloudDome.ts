@@ -12,7 +12,7 @@ export interface CloudSky {
 	/** The client's visible sun and moon, which the clouds glow toward. */
 	sunDir: ArrayLike<number>
 	moonDir: ArrayLike<number>
-	/** Lighting › Clouds. */
+	/** Preferences › Graphics › Clouds. */
 	on: boolean
 	/** The weather's storm blend (0 clear). */
 	storm: number
@@ -51,7 +51,7 @@ void main() {
 
 /**
  * The client's clouds over its sky dome (B-179, wow/clouds.ts), drawn while the sky is the client's
- * (Lighting › Client Lighting) and Lighting › Clouds is on: right after the sky and before everything else, so
+ * (View › Light and Fog › Client Lighting) and Preferences › Graphics › Clouds is on: right after the sky and before everything else, so
  * the ground covers them.
  */
 export class CloudDome {

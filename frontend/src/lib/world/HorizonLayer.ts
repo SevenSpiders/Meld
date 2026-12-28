@@ -5,7 +5,7 @@ import { TILE_YARDS } from '../terrain/Terrain'
 import { horizonMesh, type HorizonTile } from './horizonMesh'
 
 /**
- * The far horizon past an open region (View › Far Horizon, B-167): the map's WDL tiles around the block,
+ * The far horizon past an open region (View › Show › Far Horizon, B-167): the map's WDL tiles around the block,
  * drawn as the client draws them (Benilla's wdl.wgsl): unlit, untextured, in the flat fog colour, a
  * silhouette against the sky. Read from the client once per document; a map of its own has none.
  */

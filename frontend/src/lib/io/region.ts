@@ -172,7 +172,7 @@ async function regionViewPaint(view: vmangos.RegionView) {
 }
 
 /**
- * Paint › Restore the Client's Paint (#645): puts the active region's paint, in the selected area or
+ * Terrain › Restore the Client's Paint (#645): puts the active region's paint, in the selected area or
  * everywhere, back to the client's own as its tiles have it without Meld's patch, as one undo step.
  * Compiles before #526 left the patch's chunks at half the alpha resolution, which a region read from
  * the patch keeps for good; after this, the next compile writes the client's alpha maps there again.
@@ -182,7 +182,7 @@ export function restoreClientPaint(engine: Engine) {
 	return guarded("Restore the client's paint", async () => {
 		const region = engine.activeRegion()
 		if (!region || region.wmoOnly) {
-			setStatus("Restore the Client's Paint needs a region opened from the client's tiles (File › Open from Client).", 6000)
+			setStatus("Restore the Client's Paint needs a region opened from the client's tiles (File › Open Part of Azeroth).", 6000)
 			return
 		}
 		const id = engine.activeDocumentId()
@@ -357,7 +357,7 @@ export function openWorldView(engine: Engine, mapName?: string, at?: { x: number
 	}
 	const region = engine.activeRegion()
 	if (!region || region.wmoOnly) {
-		setStatus('The world view opens from a region of the client (File › Open from Client), or from the Start dialog.', 6000)
+		setStatus('The world view opens from a region of the client (File › Open Part of Azeroth), or from the Start dialog.', 6000)
 		return
 	}
 	const c = engine.controller
@@ -371,8 +371,8 @@ export function openWorldView(engine: Engine, mapName?: string, at?: { x: number
 /**
  * File › Edit Here (#15): from a world view, opens the block of up to WORLD_EDIT_BLOCK tiles a side
  * around the camera's target in a region tab (or switches to it), with the camera where it was. The
- * world view stays open in its tab. From a region with the world around it (View › World Around the
- * Block) and the camera past its block, it does the same for the block there (the owner's choice of
+ * world view stays open in its tab. From a region with the world around it (View › Show ›
+ * World Around the Block) and the camera past its block, it does the same for the block there (the owner's choice of
  * 2026-10-30: nothing happens on its own when the camera leaves the block); the region stays open in
  * its tab, edits and all.
  */
@@ -384,7 +384,7 @@ export function editWorldHere(engine: Engine) {
 		const mapName = world ?? (around ? region!.mapName : null)
 		const have = engine.worldTiles() ?? around
 		if (!mapName || !have) {
-			setStatus('Edit Here opens a block of a world view (File › World View), or of the world around a region (View › World Around the Block).', 6000)
+			setStatus('Edit Here opens a block of a world view (File › World View), or of the world around a region (View › Show › World Around the Block).', 6000)
 			return
 		}
 		// Editing the client's maps needs a project (#48), as the Start dialog's Open does.

@@ -24,7 +24,7 @@ import {
 	type WeatherKind,
 } from '../wow/weather'
 
-// Lighting › Weather Preview (#185): the client's rain, snow and sandstorms around the camera, so an
+// View › Weather (#185): the client's rain, snow and sandstorms around the camera, so an
 // author sees how a zone with weather (its game_weather chances, the Zones dialog) looks in it. The
 // laws are the client's as Benilla's weather/precip ports them (MIT/Apache; the counts in
 // wow/weather.ts): the drops' fall and drift, the streak and flake sizes, and the mist puffs. Each

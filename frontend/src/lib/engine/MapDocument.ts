@@ -215,8 +215,8 @@ export class MapDocument {
 	 */
 	world: WorldStream | null = null
 	/**
-	 * For a region of the client's tiles, the world around its block (#15, View › World Around the
-	 * Block): the map's other tiles streamed around the camera, in the region's frame, look-only. It is
+	 * For a region of the client's tiles, the world around its block (#15, View › Show ›
+	 * World Around the Block): the map's other tiles streamed around the camera, in the region's frame, look-only. It is
 	 * not the map: nothing saves, compiles or edits it. Kept by `Engine.updateSurround`, keyed by the
 	 * block (`surroundKey`, '' for none).
 	 */
