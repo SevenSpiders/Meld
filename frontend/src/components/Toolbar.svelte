@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import { TOOLS } from '../lib/ui/tools'
+	import { TOOLS, toolsFor } from '../lib/ui/tools'
 	export { TOOLS }
 
 	/** The toolbar's icon sizes, smallest and largest (#128); a button is the icon plus a 16px margin. */
@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-	import { editor, prefs } from '../lib/state/editor.svelte'
+	import { editor, prefs, wow } from '../lib/state/editor.svelte'
 	import { toCss } from '../lib/ui/uiScale'
 	import { firstKeyOf, keysOf } from '../lib/ui/commands'
 
@@ -46,7 +46,7 @@
 <svelte:window onblur={hideTip} />
 
 <nav class="toolbar" class:right style:--icon="{icon}px">
-	{#each TOOLS as t (t.id)}
+	{#each toolsFor(wow.build) as t (t.id)}
 		<button
 			class:active={editor.tool === t.id}
 			aria-label={t.name}

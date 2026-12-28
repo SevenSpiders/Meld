@@ -64,6 +64,7 @@ import { PaintTool } from '../tools/PaintTool'
 import { RoadTool } from '../tools/RoadTool'
 import { WaterTool, waterOpacityFactor } from '../tools/WaterTool'
 import { StampTool } from '../tools/StampTool'
+import { VertexColorTool } from '../tools/VertexColorTool'
 import { hasVertexColors } from '../io/folderGaps'
 import { pickLayer, pickModel, pickSpawn } from '../tools/PipetteTool'
 import { TerrainStroke, brushCenter, type Rect } from '../tools/brush'
@@ -1075,6 +1076,7 @@ export class Engine {
 			doodad: this.doodadTool,
 			stamp: new StampTool(),
 			mapdata: new MapDataTool(),
+			vertex: new VertexColorTool(),
 			path: this.pathTool,
 			script: new ScriptBrushTool(this.scriptBrushes),
 		}
@@ -5414,6 +5416,7 @@ export class Engine {
 		if (t === 'paint') return editor.paintMode !== 'mask'
 		if (t === 'water') return editor.waterMode === 'paint'
 		if (t === 'mapdata') return editor.mapDataMode === 'area'
+		if (t === 'vertex') return true
 		if (t === 'sculpt') return editor.sculptMode === 'flatten'
 		return false
 	}
@@ -5532,13 +5535,13 @@ export class Engine {
 	}
 
 	/**
-	 * Lighting › Vertex Colors shows or hides the ground's vertex colours (MCCV); a 1.12
-	 * client has none. A region whose map holds none of its own reads the client's once
+	 * Lighting › Vertex Colors shows or hides the ground's vertex colours (MCCV), which the Vertex Colors tool
+	 * always shows; a 1.12 client has none. A region whose map holds none of its own reads the client's once
 	 * per terrain, before any can be painted (`colorState`), and they become the map's.
 	 */
 	private updateColors() {
 		const t = this.terrain
-		t.showColors(hasVertexColors(wow.build) && this.prefs.vertexColors)
+		t.showColors(hasVertexColors(wow.build) && (this.prefs.vertexColors || editor.tool === 'vertex'))
 		if (t.colorState !== 'none') return
 		const doc = this.doc
 		const region = doc.meta.region

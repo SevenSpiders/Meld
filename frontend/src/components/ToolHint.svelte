@@ -62,4 +62,6 @@
 	{:else}
 		Cells that grow no grass tufts are hatched orange, as the game leaves roads bare.
 	{/if}
+{:else if editor.tool === 'vertex'}
+	drag to paint · <kbd>Ctrl</kbd>+drag erases · <kbd>Alt</kbd>+click takes the colour under the cursor · darker than <span class="mono">#7f7f7f</span> shades the ground, lighter brightens it
 {/if}

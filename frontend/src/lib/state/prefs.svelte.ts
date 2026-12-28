@@ -233,6 +233,8 @@ export function defaultPrefs() {
 		scriptWriteAnyFile: false,
 		/** The folder of the user's own greyscale images that shape the image brushes (editor.brushImage). */
 		brushImageDir: '',
+		/** The colours kept beside the Vertex Colors tool's picker: some shades and tints to start with. */
+		vertexSwatches: ['#3c3c46', '#5a5a5f', '#6e6450', '#96825a', '#9b9b96', '#b4b4aa'] as string[],
 		/** The folder the author's prefabs are kept in (#170), listed by the asset browser's Prefabs tab. */
 		prefabDir: '',
 		/** How a placed prefab varies (#170): `on`, each root turned up to `turn` degrees, scaled by up to `scale`, dropped with the chance `drop`. */

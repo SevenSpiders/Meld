@@ -53,6 +53,7 @@ export function symmetryApplies(s: OptionsState): boolean {
 		case 'water':
 		case 'clear':
 		case 'mapdata':
+		case 'vertex':
 		case 'stamp':
 		case 'place':
 			return true
@@ -70,6 +71,7 @@ export function optionsVisibility(s: OptionsState): OptionsVisibility {
 		s.tool === 'clear' ||
 		s.tool === 'doodad' ||
 		s.tool === 'mapdata' ||
+		s.tool === 'vertex' ||
 		s.tool === 'stamp' ||
 		(s.tool === 'place' && s.placeScatter)
 	const paintingWater = s.tool === 'water' && s.waterMode === 'paint'

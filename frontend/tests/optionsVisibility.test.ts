@@ -18,7 +18,7 @@ const base: OptionsState = {
 const vis = (s: Partial<OptionsState>) => optionsVisibility({ ...base, ...s })
 
 test('the brush tools use the brush; Place only while scattering', () => {
-	for (const tool of ['sculpt', 'paint', 'road', 'water', 'clear', 'doodad', 'mapdata', 'stamp'] as const) assert.equal(vis({ tool }).usesBrush, true, tool)
+	for (const tool of ['sculpt', 'paint', 'road', 'water', 'clear', 'doodad', 'mapdata', 'vertex', 'stamp'] as const) assert.equal(vis({ tool }).usesBrush, true, tool)
 	assert.equal(vis({ tool: 'place' }).usesBrush, false)
 	assert.equal(vis({ tool: 'place', placeScatter: true }).usesBrush, true)
 	assert.equal(vis({ tool: 'select' }).usesBrush, false)

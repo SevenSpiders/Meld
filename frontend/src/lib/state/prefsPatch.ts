@@ -139,6 +139,7 @@ const shapes: Record<string, Check> = {
 	shownEvents: arr(num),
 	collapsedPanels: arr(str),
 	recentAssets: arr(str),
+	vertexSwatches: arr(str),
 	favoriteAssets: arr(str),
 	avatar: obj({ race: num, gender: num, class: num, skin: num, face: num, hairStyle: num, hairColor: num, facialHair: num }),
 	keymap: (v) => isObj(v) && Object.values(v).every(arr(str)),

@@ -2,6 +2,7 @@
 // second letter (V for Select, B for Paint, as in Photoshop). The key handler binds them through
 // lib/ui/commands.ts, and the toolbar shows them.
 import type { ToolId } from '../state/editor.svelte'
+import { hasVertexColors } from '../io/folderGaps'
 
 export const TOOLS: Array<{ id: ToolId; name: string; desc: string; key: string; letter?: string; icon: string }> = [
 	{ id: 'select', name: 'Select', desc: 'Click a model, or drag on the ground to select an area and the models in it. Alt+click picks a model or texture.', key: '1', letter: 'V', icon: 'M5 3l14 8-6 2-2 6z' },
@@ -48,4 +49,14 @@ export const TOOLS: Array<{ id: ToolId; name: string; desc: string; key: string;
 		key: '9',
 		icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
 	},
+	{
+		id: 'vertex',
+		name: 'Vertex Colors',
+		desc: 'Shade, brighten or tint the ground with a soft brush, as the 3.3.5a client blends its zones and darkens the ground under trees and cliffs. Ctrl+drag erases, Alt+click takes the colour under the cursor.',
+		key: ',',
+		icon: 'M12 5L4 19h16zM12 5m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 19m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M20 19m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
+	},
 ]
+
+/** The tools the toolbar shows for the client of `build`: the vertex colours are the 3.3.5a client's alone. */
+export const toolsFor = (build: number) => TOOLS.filter((t) => t.id !== 'vertex' || hasVertexColors(build))

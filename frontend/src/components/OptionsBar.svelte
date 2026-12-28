@@ -16,6 +16,7 @@
 	import SelectOptions from './options/SelectOptions.svelte'
 	import StampOptions from './options/StampOptions.svelte'
 	import SymmetryOptions from './options/SymmetryOptions.svelte'
+	import VertexOptions from './options/VertexOptions.svelte'
 	import WaterOptions from './options/WaterOptions.svelte'
 	import { TOOLS } from './Toolbar.svelte'
 	import { MAX_BRUSH_RADIUS, editor, prefs, setStatus } from '../lib/state/editor.svelte'
@@ -254,6 +255,8 @@
 			<DoodadOptions {sizeStrength} {falloffCurve} />
 		{:else if editor.tool === 'select'}
 			<SelectOptions />
+		{:else if editor.tool === 'vertex'}
+			<VertexOptions {imageBrush} />
 		{/if}
 
 		<!-- The tools with modes keep their shape and falloff curve in the settings panel (#715, #734). -->
@@ -272,6 +275,9 @@
 		{/if}
 		{#if mapData}
 			<MapDataOptions />
+		{/if}
+		{#if editor.tool === 'vertex'}
+			<VertexOptions after {imageBrush} />
 		{/if}
 		<!-- The tools with a settings panel keep Symmetry there, so their bar stays one row (#715, #734). -->
 		{#if vis.symmetric && !hasPanel}

@@ -201,6 +201,12 @@ cd frontend && bun run build   # frontend only
   gathers the placed models' `/wow/collision` faces around it, `clips.ts` picks its animation, `pose.ts` blends
   two of them, `figure.ts` is the stand-in without a client, and `Avatar.ts` ties them to the open map.
   `CameraController.driveCharacter` gives it the keys and sets the camera behind it.
+- **Vertex colours** (3.3.5a's MCCV, `lib/terrain/vertexColors.ts`): a colour at every height vertex that the
+  ground is multiplied by, 0x7F neutral. A map holds one lattice of them (`Terrain.colors`, null for none):
+  2N + 1 rows of N + 1 colours for N cells, corners and cell middles in turn, as `internal/adt/colors.go` cuts it
+  into chunks. A region without its own reads the client's (`Engine.updateColors`); `Terrain.colorState` says
+  whether they are in, and nothing may write colours before it is 'ready'. The client draws them only where the WDT's MPHD
+  flag 0x2 is set, which `vmangos.regionColors` turns on. The tool is `tools/VertexColorTool.ts`.
 - **Documents** (`lib/engine/MapDocument.ts`):
   - Each open map (tab) owns its terrain, water, objects, `History`, per-map settings (`meta`)
     and camera.

@@ -24,7 +24,7 @@ export { setStatus, setViewportHint, queueViewportHint, publishViewportHint } fr
 // Reactive editor state (Svelte 5 runes). The engine reads these values each
 // frame; it never stores per-frame data here (that would trigger re-renders).
 
-export type ToolId = 'select' | 'sculpt' | 'paint' | 'biome' | 'road' | 'water' | 'place' | 'clear' | 'doodad' | 'mapdata' | 'stamp' | 'path' | 'script'
+export type ToolId = 'select' | 'sculpt' | 'paint' | 'biome' | 'road' | 'water' | 'place' | 'clear' | 'doodad' | 'mapdata' | 'vertex' | 'stamp' | 'path' | 'script'
 /**
  * What the Map data tool paints into the chunk headers: the zone (an AreaTable.dbc ID), the
  * impassable flag, or the cells that grow no ground effect doodads.
@@ -334,6 +334,14 @@ export const editor = $state({
 	mapDataClear: false,
 	/** The zone (AreaTable.dbc ID) the Map data tool paints; 0 before one is picked. */
 	mapDataArea: 0,
+	/**
+	 * The Vertex Colors tool (terrain/vertexColors.ts): the colour it paints, as the 3.3.5a client keeps it
+	 * (#7f7f7f leaves the ground as it is), whether it erases back to that, and whether a brush image lays its
+	 * own colours instead of shaping the brush.
+	 */
+	vertexColor: '#50505a',
+	vertexErase: false,
+	vertexImageColors: false,
 	filePath: '',
 	dirty: false,
 })
