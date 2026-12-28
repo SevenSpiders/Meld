@@ -171,5 +171,6 @@ func (m *modelTables) playerSize(race, gender int) (scale, height float32) {
 			height = h
 		}
 	}
-	return scale, height
+	// The box is the model's own, before its scale: a tauren's is the lower one of the two.
+	return scale, height * scale
 }
