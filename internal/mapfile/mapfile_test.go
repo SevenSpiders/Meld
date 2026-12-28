@@ -52,6 +52,8 @@ func sample(size int) *MapData {
 	// Two cells painted with the map's first biome, one with its second.
 	biomeMap := make([]byte, size*size)
 	biomeMap[0], biomeMap[1], biomeMap[size*size-1] = 1, 1, 2
+	colors := bytes.Repeat([]byte{0x7f}, (size+1)*(2*size+1)*3)
+	colors[0], colors[len(colors)-1] = 200, 3
 	return &MapData{
 		Header: Header{
 			Name: "test", Size: size, CellSize: 4, SplatRes: res,
@@ -78,6 +80,7 @@ func sample(size int) *MapData {
 		Shadows:     base64.StdEncoding.EncodeToString(shadows),
 		PathApplies: base64.StdEncoding.EncodeToString(appliesBlob(size, res, 3)),
 		BiomeMap:    base64.StdEncoding.EncodeToString(biomeMap),
+		Colors:      base64.StdEncoding.EncodeToString(colors),
 	}
 }
 
@@ -126,7 +129,7 @@ func TestRoundTrip(t *testing.T) {
 	}
 	if got.Heights != m.Heights || got.Weights != m.Weights || got.ChunkSlots != m.ChunkSlots || got.Holes != m.Holes || got.Liquids != m.Liquids ||
 		got.AreaIDs != m.AreaIDs || got.ChunkFlags != m.ChunkFlags || got.NoEffect != m.NoEffect || got.Shadows != m.Shadows || got.PathApplies != m.PathApplies || got.PathApplies == "" ||
-		got.BiomeMap != m.BiomeMap || got.BiomeMap == "" {
+		got.BiomeMap != m.BiomeMap || got.BiomeMap == "" || got.Colors != m.Colors || got.Colors == "" {
 		t.Fatal("blob mismatch")
 	}
 	if string(got.Biomes) != string(m.Biomes) {
@@ -354,6 +357,41 @@ func TestReadsVersion8WithoutBiomes(t *testing.T) {
 	}
 }
 
+// A version 9 map has no vertex colours: it opens with none of its own.
+func TestReadsVersion9WithoutColors(t *testing.T) {
+	m, err := Read(bytes.NewReader(writeOld(t, sample(32), 9)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Version != 9 || m.Colors != "" || m.BiomeMap == "" {
+		t.Fatalf("version 9 fields: version %d, vertex colours %d chars", m.Version, len(m.Colors))
+	}
+}
+
+// Vertex colours of the wrong size are refused on write and on read; an empty blob means none.
+func TestColorsChecked(t *testing.T) {
+	m := sample(32)
+	m.Colors = base64.StdEncoding.EncodeToString(make([]byte, 33*33*3))
+	if err := Write(io.Discard, m); err == nil {
+		t.Fatal("wrote vertex colours for the corners alone")
+	}
+	var buf bytes.Buffer
+	if err := writeVersion(&buf, m, 10); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Read(&buf); err == nil {
+		t.Fatal("read vertex colours of the wrong size")
+	}
+	m.Colors = ""
+	buf.Reset()
+	if err := Write(&buf, m); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Read(&buf); err != nil || got.Colors != "" {
+		t.Fatalf("a map without vertex colours: %v, read back with some", err)
+	}
+}
+
 // A biome map of the wrong size is refused on write and on read; an empty one means none.
 func TestBiomeMapChecked(t *testing.T) {
 	m := sample(32)
@@ -382,7 +420,7 @@ func TestBiomeMapChecked(t *testing.T) {
 		}
 		return b.Bytes()
 	}())
-	at := len(raw) - 32*32 - 4
+	at := len(raw) - (4 + 33*65*3) - 32*32 - 4 // the vertex colours come after it
 	binary.LittleEndian.PutUint32(raw[at:], 7)
 	var bad bytes.Buffer
 	gz := gzip.NewWriter(&bad)

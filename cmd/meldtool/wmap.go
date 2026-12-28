@@ -37,6 +37,7 @@ type wmapSummary struct {
 	ImpassableChunks int            `json:"impassableChunks"`
 	NoEffectCells    int            `json:"noEffectCells"`
 	Shadows          bool           `json:"shadows"`
+	Colors           bool           `json:"vertexColors"`
 	Paths            int            `json:"paths"`
 	// PathApplies counts the paths whose last apply the map keeps (version 8, #395).
 	PathApplies int                     `json:"pathApplies"`
@@ -140,6 +141,7 @@ func summarize(m *mapfile.MapData) (*wmapSummary, error) {
 		}
 	}
 	s.Shadows = m.Shadows != ""
+	s.Colors = m.Colors != ""
 	applies, err := blob("pathApplies", m.PathApplies)
 	if err != nil {
 		return nil, err

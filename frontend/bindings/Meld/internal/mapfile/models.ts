@@ -192,6 +192,11 @@ export interface MapData {
     "biomeMap"?: string;
 
     /**
+     * Colors is the ground's vertex colours (version 10, ColorBytes); empty means none of the map's own.
+     */
+    "colors"?: string;
+
+    /**
      * base64 RGBA8, version 1
      */
     "splatA"?: string;

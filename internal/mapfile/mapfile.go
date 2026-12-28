@@ -21,6 +21,13 @@
 //	applied    []byte   what each path's last apply replaced (version 8, below)
 //	biomeLen   uint32   length of the biome map: 0, or Size^2 (version 9)
 //	biomeMap   []byte   Size^2 bytes: the biome each cell was painted with (version 9, below)
+//	colorLen   uint32   length of the vertex colours: 0, or ColorBytes (version 10)
+//	colors     []byte   the ground's vertex colours, red, green and blue each (version 10, below)
+//
+// The vertex colours (a 3.3.5a tile's MCCV) are 2*Size+1 rows of Size+1 colours: the even rows are the
+// grid's corners and the odd ones the cells' middles, whose last colour is unused. 0x7f a channel leaves
+// the ground as it is, 0 is black and 0xff about twice as bright. An empty blob means the map holds none
+// of its own: a region keeps the client's. Version 9 and older have no such blob.
 //
 // The biome map (#958) is the Biome Brush's: a byte per cell, 0 for none, else 1 plus the index of the
 // biome in the header's Biomes, the map's own copies of the biomes it was painted with, which Meld
@@ -78,8 +85,8 @@ import (
 
 const (
 	Magic = "WMAP"
-	// Version is the format written. Versions 1 to 8 are still read.
-	Version = 9
+	// Version is the format written. Versions 1 to 9 are still read.
+	Version = 10
 	// ShadowTexels is the baked shadow map's texels per cell side (64 a chunk, as MCSH has them).
 	ShadowTexels = 8
 	// LiquidRecordSize is the bytes of one liquid layer in the liquids blob.
@@ -265,8 +272,10 @@ type MapData struct {
 	// BiomeMap is a byte per cell (version 9): 0 for none, else 1 plus the index in Biomes. Empty means
 	// no cell was painted with a biome.
 	BiomeMap string `json:"biomeMap,omitempty"`
-	SplatA   string `json:"splatA,omitempty"` // base64 RGBA8, version 1
-	SplatB   string `json:"splatB,omitempty"` // base64 RGBA8, version 1
+	// Colors is the ground's vertex colours (version 10, ColorBytes); empty means none of the map's own.
+	Colors string `json:"colors,omitempty"`
+	SplatA string `json:"splatA,omitempty"` // base64 RGBA8, version 1
+	SplatB string `json:"splatB,omitempty"` // base64 RGBA8, version 1
 }
 
 func (h *Header) validate() error {
@@ -335,6 +344,10 @@ func (h *Header) ShadowBytes() int {
 	side := h.Size * ShadowTexels
 	return side * side / 8
 }
+
+// ColorBytes is the size of the vertex colours: three bytes for each corner and each cell's middle, with
+// one unused at the end of every row of middles.
+func (h *Header) ColorBytes() int { return (h.Size + 1) * (2*h.Size + 1) * 3 }
 
 // chunkCount is the number of paint chunks.
 func (h *Header) chunkCount() int {
@@ -551,6 +564,16 @@ func Write(w io.Writer, m *MapData) error {
 	var biomeLen [4]byte
 	binary.LittleEndian.PutUint32(biomeLen[:], uint32(len(biomes)))
 	blobs = append(blobs, biomeLen[:], biomes)
+	colors, err := base64.StdEncoding.DecodeString(m.Colors)
+	if err != nil {
+		return fmt.Errorf("vertex colours: %w", err)
+	}
+	if len(colors) != 0 && len(colors) != m.ColorBytes() {
+		return fmt.Errorf("vertex colours: %d bytes, want %d", len(colors), m.ColorBytes())
+	}
+	var colorLen [4]byte
+	binary.LittleEndian.PutUint32(colorLen[:], uint32(len(colors)))
+	blobs = append(blobs, colorLen[:], colors)
 
 	hdr, err := json.Marshal(&m.Header)
 	if err != nil {
@@ -579,7 +602,7 @@ func Write(w io.Writer, m *MapData) error {
 	return gz.Close()
 }
 
-// Read decodes a map from r. Versions 1 to 9 are all accepted.
+// Read decodes a map from r. Versions 1 to 10 are all accepted.
 func Read(r io.Reader) (*MapData, error) {
 	gz, err := gzip.NewReader(bufio.NewReader(r))
 	if err != nil {
@@ -724,6 +747,21 @@ func Read(r io.Reader) (*MapData, error) {
 				}
 			default:
 				return nil, fmt.Errorf("biome map: %d bytes, want %d", size, m.holeBytes())
+			}
+		}
+		if v >= 10 {
+			var n [4]byte
+			if _, err := io.ReadFull(gz, n[:]); err != nil {
+				return nil, fmt.Errorf("vertex colours: %w", err)
+			}
+			switch size := int(binary.LittleEndian.Uint32(n[:])); size {
+			case 0:
+			case m.ColorBytes():
+				if m.Colors, err = read(size); err != nil {
+					return nil, fmt.Errorf("vertex colours: %w", err)
+				}
+			default:
+				return nil, fmt.Errorf("vertex colours: %d bytes, want %d", size, m.ColorBytes())
 			}
 		}
 	}
