@@ -13,9 +13,11 @@ import (
 // VMaNGOS's and CMaNGOS's extractors read once patched (cmangosmaps.go). 3.3.5a ships its own
 // patch-3.MPQ, so Meld's is patch-4.MPQ there: the client loads it above patch-3.MPQ and every locale
 // archive (DBCs included, mpq.laterPriority), and TrinityCore's and AzerothCore's map extractors list
-// it in CONF_mpq_list. An unknown build is read as 1.12.
+// it in CONF_mpq_list. An unknown build is read as 1.12. Meld writes nothing into a 4.3.4 client yet
+// (vmangos.checkWritable), which would not open an archive of any such name: patch-4.MPQ there only
+// names a patch that isn't there.
 func (b Build) PatchName() string {
-	if b == WotLK {
+	if b == WotLK || b == Cata {
 		return "patch-4.MPQ"
 	}
 	return "patch-3.MPQ"
@@ -25,7 +27,7 @@ func (b Build) PatchName() string {
 func PatchFor(dataDir string) string { return Detect(dataDir).Build.PatchName() }
 
 // Locale is the name of the locale folder in the Data folder dataDir (enUS, deDE, ...): the one that
-// holds locale-<name>.MPQ, which 2.4.3 and 3.3.5a ship and 1.12 does not, so "" for a 1.12 client.
+// holds locale-<name>.MPQ, which 2.4.3 and later ship and 1.12 does not, so "" for a 1.12 client.
 // With several, the one WTF\Config.wtf's SET locale names wins, else the first by name.
 func Locale(dataDir string) string {
 	entries, err := os.ReadDir(dataDir)

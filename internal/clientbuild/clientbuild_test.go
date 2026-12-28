@@ -128,6 +128,9 @@ func TestDetect(t *testing.T) {
 		{"3.3.5a archives", client(t, nil, "common.MPQ", "common-2.MPQ", "expansion.MPQ", "lichking.MPQ"), Info{Build: WotLK, From: "archives"}, false},
 		{"2.4.3 archives", client(t, nil, "common.MPQ", "expansion.MPQ"), Info{Build: TBC, From: "archives"}, false},
 		{"1.12 archives (Benilla)", client(t, nil, "dbc.MPQ", "terrain.MPQ", "model.MPQ"), Info{Build: Vanilla, From: "archives"}, false},
+		{"4.3.4 Wow.exe", client(t, exe([4]uint16{4, 3, 4, 15595}), "art.MPQ"), Info{Build: Cata, Exe: "4.3.4.15595", From: "Wow.exe"}, false},
+		{"another 4.x Wow.exe", client(t, exe([4]uint16{4, 2, 2, 14545}), "art.MPQ"), Info{Build: Cata, Exe: "4.2.2.14545", From: "Wow.exe"}, true},
+		{"4.3.4 archives", client(t, nil, "art.MPQ", "world.MPQ", "expansion1.MPQ", "expansion3.MPQ"), Info{Build: Cata, From: "archives"}, false},
 		{"nothing to tell", client(t, nil, "patch-3.MPQ"), Info{Build: Vanilla}, false},
 	}
 	for _, c := range cases {
@@ -146,5 +149,11 @@ func TestDetectReadsTheRoot(t *testing.T) {
 	data := client(t, exe([4]uint16{2, 4, 3, 8606}))
 	if got := Detect(filepath.Dir(data)).Build; got != TBC {
 		t.Errorf("Detect of the client root = %v, want %v", got, TBC)
+	}
+}
+
+func TestAtLeast(t *testing.T) {
+	if !Cata.AtLeast(WotLK) || !WotLK.AtLeast(WotLK) || TBC.AtLeast(WotLK) || Build(99999).AtLeast(Vanilla) {
+		t.Error("AtLeast does not order the known builds")
 	}
 }

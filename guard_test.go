@@ -45,7 +45,7 @@ var guardDBWriters = map[string]bool{
 // TestNoTestWritesRealClient fails when a Go test hands a folder that is the owner's real client to
 // a function that writes there (#402). The real client is the folder named by WOW_DIR, or the one
 // testclient.DataDir returns (WOW_DIR, else config.json's wowPath, #400), and the 3.3.5a client the
-// same way (WOW335_DIR, testclient.WotLKDir, #1066); a test that writes uses t.TempDir() or a
+// same way (WOW335_DIR, testclient.WotLKDir, #1066), as the 4.3.4 one is (WOW434_DIR, testclient.CataDir); a test that writes uses t.TempDir() or a
 // hard-linked copy of the client (clientfolder_test.go) instead.
 //
 // How it works: in each function, an identifier is "real" when it is assigned from
@@ -274,10 +274,10 @@ func makesCopy(e ast.Expr) bool {
 
 // isRealSource reports an expression that yields a real client's folder: os.Getenv("WOW_DIR") or
 // testclient.DataDir for the 1.12 client, os.Getenv("WOW335_DIR") or testclient.WotLKDir for the
-// 3.3.5a one (#1066).
+// 3.3.5a one (#1066), os.Getenv("WOW434_DIR") or testclient.CataDir for the 4.3.4 one.
 func isRealSource(e ast.Expr) bool {
 	call, ok := e.(*ast.CallExpr)
-	if ok && (calleeName(call) == "testclient.DataDir" || calleeName(call) == "testclient.WotLKDir") {
+	if ok && (calleeName(call) == "testclient.DataDir" || calleeName(call) == "testclient.WotLKDir" || calleeName(call) == "testclient.CataDir") {
 		return true
 	}
 	if !ok || calleeName(call) != "os.Getenv" || len(call.Args) != 1 {
@@ -288,7 +288,7 @@ func isRealSource(e ast.Expr) bool {
 		return false
 	}
 	s, _ := strconv.Unquote(lit.Value)
-	return s == "WOW_DIR" || s == "WOW335_DIR"
+	return s == "WOW_DIR" || s == "WOW335_DIR" || s == "WOW434_DIR"
 }
 
 // calleeName is "pkg.Func", "recv.Method" or "Func" for the called expression.

@@ -1,5 +1,5 @@
-// Package mpq is a small, read-only MPQ (format v1/v2) reader sufficient for
-// World of Warcraft 1.x client archives. Archives are opened lazily and read
+// Package mpq is a small, read-only MPQ (format v1 to v4) reader sufficient for
+// World of Warcraft 1.x to 4.3.4 client archives. Archives are opened lazily and read
 // with ReadAt, so they are safe for concurrent use.
 package mpq
 
@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"compress/bzip2"
 	"compress/zlib"
+	"crypto/md5"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -126,6 +127,18 @@ type Archive struct {
 	sectorSize uint32
 	hashes     []hashEntry
 	blocks     []blockEntry
+	// prefix is the folder of the archive this is a view of (view), ending in a backslash; "" for the
+	// whole archive.
+	prefix string
+}
+
+// view is the archive as if it held only what is in its folder, under the names without it, which is
+// how the 4.3.4 client opens a wow-update archive: its base folder and its locale's are archives of
+// their own. It shares a's file, so only a is closed.
+func (a *Archive) view(folder string) *Archive {
+	v := *a
+	v.prefix = folder + `\`
+	return &v
 }
 
 // Open parses an MPQ archive's header and tables.
@@ -147,7 +160,12 @@ func Open(path string) (*Archive, error) {
 	return a, nil
 }
 
-func (a *Archive) Close() error { return a.f.Close() }
+func (a *Archive) Close() error {
+	if a.prefix != "" {
+		return nil // a view: the archive it is of closes the file
+	}
+	return a.f.Close()
+}
 
 func (a *Archive) readHeader() error {
 	var buf [44]byte
@@ -207,8 +225,24 @@ func (a *Archive) readHeader() error {
 	if hashCount > 1<<22 || blockCount > 1<<22 {
 		return errors.New("table too large")
 	}
+	// Format 4 (the 4.x clients') gives the size its tables take in the file, less than they are when
+	// they are packed. Its other tables (HET and BET) say the same again another way: the client goes
+	// by these two when it has no others, and every archive of its own has them.
+	hashStored, blockStored := int64(hashCount)*16, int64(blockCount)*16
+	if version >= 3 && headerSize >= 0xD0 {
+		var sizes [16]byte
+		if _, err := a.f.ReadAt(sizes[:], a.base+0x44); err != nil {
+			return err
+		}
+		if n := int64(binary.LittleEndian.Uint64(sizes[:])); n > 0 && n < hashStored {
+			hashStored = n
+		}
+		if n := int64(binary.LittleEndian.Uint64(sizes[8:])); n > 0 && n < blockStored {
+			blockStored = n
+		}
+	}
 
-	ht, err := a.readTable(hashPos, hashCount, hashString("(hash table)", 3))
+	ht, err := a.readTable(hashPos, hashCount, hashStored, hashString("(hash table)", 3))
 	if err != nil {
 		return fmt.Errorf("hash table: %w", err)
 	}
@@ -217,7 +251,7 @@ func (a *Archive) readHeader() error {
 		w := ht[i*4:]
 		a.hashes[i] = hashEntry{w[0], w[1], uint16(w[2]), uint16(w[2] >> 16), w[3]}
 	}
-	bt, err := a.readTable(blockPos, blockCount, hashString("(block table)", 3))
+	bt, err := a.readTable(blockPos, blockCount, blockStored, hashString("(block table)", 3))
 	if err != nil {
 		return fmt.Errorf("block table: %w", err)
 	}
@@ -237,8 +271,26 @@ func (a *Archive) readHeader() error {
 	return nil
 }
 
-func (a *Archive) readTable(pos int64, count uint32, key uint32) ([]uint32, error) {
+// readTable reads a table of count entries of 16 bytes that takes stored bytes at pos: packed as a
+// file's sector is, under the encryption, when that is less than the entries need.
+func (a *Archive) readTable(pos int64, count uint32, stored int64, key uint32) ([]uint32, error) {
 	raw := make([]byte, count*16)
+	if stored < int64(len(raw)) {
+		packed := make([]byte, stored)
+		if err := a.readAt(packed, a.base+pos); err != nil {
+			return nil, err
+		}
+		decryptBytes(packed, key)
+		raw, err := decompressSector(packed, count*16, flagCompress)
+		if err != nil {
+			return nil, err
+		}
+		words := make([]uint32, count*4)
+		for i := range words {
+			words[i] = binary.LittleEndian.Uint32(raw[i*4:])
+		}
+		return words, nil
+	}
 	if _, err := a.f.ReadAt(raw, a.base+pos); err != nil && err != io.EOF {
 		return nil, err
 	}
@@ -254,6 +306,7 @@ func (a *Archive) find(name string) (*blockEntry, bool) {
 	if len(a.hashes) == 0 {
 		return nil, false
 	}
+	name = a.prefix + name
 	mask := uint32(len(a.hashes) - 1)
 	start := hashString(name, 0) & mask
 	na := hashString(name, 1)
@@ -304,7 +357,46 @@ func (a *Archive) ReadPrefix(name string, n int) ([]byte, error) {
 		return nil, fmt.Errorf("%w: %s: block of %d bytes (%d packed) at %d in a %d-byte archive",
 			errCorrupt, name, b.size, b.csize, pos, a.fileSize)
 	}
-	limit := b.size
+	size, csize := b.size, b.csize
+	if b.flags&flagPatch != 0 {
+		// A delta: only the archives below have the file it is made from (Set.ReadPrefix).
+		return nil, fmt.Errorf("mpq: %s is an update of the file in another archive", name)
+	}
+	return a.readBlock(name, b, pos, size, csize, n)
+}
+
+// readDelta reads the delta that block b of name holds (delta.go), unpacked.
+func (a *Archive) readDelta(name string, b *blockEntry) (delta, error) {
+	pos := a.base + (int64(b.pos) | int64(b.posHi)<<32)
+	if pos < 0 || b.csize < deltaHeader || pos+int64(b.csize) > a.fileSize || b.flags&flagEncrypted != 0 {
+		return delta{}, fmt.Errorf("%w: %s: update block", errCorrupt, name)
+	}
+	var head [deltaHeader]byte
+	if err := a.readAt(head[:], pos); err != nil {
+		return delta{}, err
+	}
+	info, err := parseDeltaInfo(head[:])
+	if err != nil || info.header > b.csize {
+		return delta{}, fmt.Errorf("%s: %w", name, errors.Join(err, errCorrupt))
+	}
+	raw, err := a.readBlock(name, b, pos+int64(info.header), info.size, b.csize-info.header, -1)
+	if err != nil {
+		return delta{}, err
+	}
+	if md5.Sum(raw) != info.sum {
+		return delta{}, fmt.Errorf("%w: %s: the update's checksum is wrong", errCorrupt, name)
+	}
+	d, err := parseDelta(raw)
+	if err != nil {
+		return delta{}, fmt.Errorf("%s: %w", name, err)
+	}
+	return d, nil
+}
+
+// readBlock reads at least the first n bytes (all with n < 0) of the size bytes that the csize bytes
+// at pos hold in the form b's flags give.
+func (a *Archive) readBlock(name string, b *blockEntry, pos int64, size, csize uint32, n int) ([]byte, error) {
+	limit := size
 	if n >= 0 && int64(n) < int64(limit) {
 		limit = uint32(n)
 	}
@@ -316,26 +408,26 @@ func (a *Archive) ReadPrefix(name string, n int) ([]byte, error) {
 		}
 		key = hashString(base, 3)
 		if b.flags&flagFixKey != 0 {
-			key = (key + b.pos) ^ b.size
+			key = (key + b.pos) ^ size
 		}
 	}
 
 	if b.flags&flagSingleUnit != 0 {
-		data := make([]byte, b.csize)
+		data := make([]byte, csize)
 		if err := a.readAt(data, pos); err != nil {
 			return nil, err
 		}
 		if b.flags&flagEncrypted != 0 {
 			decryptBytes(data, key)
 		}
-		return decompressSector(data, b.size, b.flags)
+		return decompressSector(data, size, b.flags)
 	}
 
 	compressed := b.flags&(flagCompress|flagImplode) != 0
-	nSectors := (b.size + a.sectorSize - 1) / a.sectorSize
+	nSectors := (size + a.sectorSize - 1) / a.sectorSize
 	// The sectors the first limit bytes lie in.
 	nRead := (limit + a.sectorSize - 1) / a.sectorSize
-	readSize := min(b.size, nRead*a.sectorSize)
+	readSize := min(size, nRead*a.sectorSize)
 	if !compressed {
 		data := make([]byte, readSize)
 		if err := a.readAt(data, pos); err != nil {
@@ -365,7 +457,7 @@ func (a *Archive) ReadPrefix(name string, n int) ([]byte, error) {
 	for i := range offs {
 		offs[i] = binary.LittleEndian.Uint32(ob[i*4:])
 	}
-	if offs[nSectors] > b.csize+16 || offs[nRead] > offs[nSectors] {
+	if offs[nSectors] > csize+16 || offs[nRead] > offs[nSectors] {
 		return nil, errors.New("mpq: corrupt sector table")
 	}
 	raw := make([]byte, offs[nRead])
@@ -382,7 +474,7 @@ func (a *Archive) ReadPrefix(name string, n int) ([]byte, error) {
 			sec = append([]byte(nil), sec...)
 			decryptBytes(sec, key+i)
 		}
-		want := min(a.sectorSize, b.size-i*a.sectorSize)
+		want := min(a.sectorSize, size-i*a.sectorSize)
 		d, err := decompressSector(sec, want, b.flags)
 		if err != nil {
 			return nil, fmt.Errorf("sector %d: %w", i, err)
@@ -477,15 +569,15 @@ func decompressSector(data []byte, want uint32, flags uint32) ([]byte, error) {
 func decompressMasked(data []byte, want uint32) ([]byte, error) {
 	mask := data[0]
 	data = data[1:]
-	if mask&^(0x10|0x08|0x02) != 0 {
+	if mask&^(0x20|0x10|0x08|0x02) != 0 {
 		return nil, fmt.Errorf("mpq: unsupported compression 0x%02x", mask)
 	}
 	inner := 2*int64(want) + 1024
 	var err error
-	// Decompression order is the reverse of compression: bzip2 → implode → zlib.
+	// Decompression order is the reverse of compression: bzip2 → implode → zlib → runs of zeros.
 	if mask&0x10 != 0 {
 		limit := int64(want) + 1
-		if mask&(0x08|0x02) != 0 {
+		if mask&(0x20|0x08|0x02) != 0 {
 			limit = inner
 		}
 		if data, err = io.ReadAll(io.LimitReader(bzip2.NewReader(bytes.NewReader(data)), limit)); err != nil {
@@ -494,7 +586,7 @@ func decompressMasked(data []byte, want uint32) ([]byte, error) {
 	}
 	if mask&0x08 != 0 {
 		limit := want
-		if mask&0x02 != 0 {
+		if mask&(0x20|0x02) != 0 {
 			limit = uint32(inner)
 		}
 		if data, err = explode(data, limit); err != nil {
@@ -506,11 +598,45 @@ func decompressMasked(data []byte, want uint32) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		if data, err = io.ReadAll(io.LimitReader(r, int64(want)+1)); err != nil {
+		limit := int64(want) + 1
+		if mask&0x20 != 0 {
+			limit = inner
+		}
+		if data, err = io.ReadAll(io.LimitReader(r, limit)); err != nil {
+			return nil, err
+		}
+	}
+	if mask&0x20 != 0 {
+		if data, err = expandZeros(data, want); err != nil {
 			return nil, err
 		}
 	}
 	return data, nil
+}
+
+// expandZeros unpacks the runs of zeros (compression 0x20, which the 3.3.5a and later clients read):
+// the unpacked size, the high byte first, then a byte a run, which with its high bit set says that
+// many bytes less one follow it as they are, and without that three more zeros than it says come.
+func expandZeros(data []byte, want uint32) ([]byte, error) {
+	if len(data) < 5 || binary.BigEndian.Uint32(data) != want {
+		return nil, fmt.Errorf("%w: runs of zeros", errCorrupt)
+	}
+	out := make([]byte, 0, want)
+	for data = data[4:]; len(data) > 0 && len(out) < int(want); {
+		c, left := data[0], int(want)-len(out)
+		data = data[1:]
+		if c&0x80 == 0 {
+			out = append(out, make([]byte, min(int(c&0x7f)+3, left))...)
+			continue
+		}
+		n := min(int(c&0x7f)+1, left)
+		if n > len(data) {
+			return nil, fmt.Errorf("%w: runs of zeros end early", errCorrupt)
+		}
+		out = append(out, data[:n]...)
+		data = data[n:]
+	}
+	return out, nil
 }
 
 // explode unpacks PKWARE imploded data, reading at most want+1 bytes so a bad stream can't grow
@@ -527,14 +653,24 @@ func explode(data []byte, want uint32) ([]byte, error) {
 }
 
 // ListFile returns the names from the archive's (listfile), if present.
+// A view (view) names what is in its folder.
 func (a *Archive) ListFile() ([]string, error) {
-	data, err := a.ReadFile("(listfile)")
+	whole := *a
+	whole.prefix = ""
+	data, err := whole.ReadFile("(listfile)")
 	if err != nil {
 		return nil, err
 	}
 	var names []string
 	for _, line := range strings.FieldsFunc(string(data), func(r rune) bool { return r == '\n' || r == '\r' || r == ';' }) {
-		if line = strings.TrimSpace(line); line != "" {
+		line = strings.TrimSpace(line)
+		if n := len(a.prefix); n > 0 {
+			if len(line) <= n || !strings.EqualFold(strings.ReplaceAll(line[:n], "/", `\`), a.prefix) {
+				continue
+			}
+			line = line[n:]
+		}
+		if line != "" {
 			names = append(names, line)
 		}
 	}

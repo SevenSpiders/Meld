@@ -1,9 +1,10 @@
-// Package clientbuild tells which WoW client a folder holds (1.12.1, 2.4.3 or 3.3.5a), so the
+// Package clientbuild tells which WoW client a folder holds (1.12.1, 2.4.3, 3.3.5a or 4.3.4), so the
 // readers of its archives can follow that client's formats (#1063, groundwork of #1060).
 //
 // The build comes from the version resource of the folder's Wow.exe (its FileVersion, e.g.
 // 1.12.1.5875), else from the names of the archives in its Data folder (Benilla's folder, and the
-// probes' sandbox, have no Wow.exe). A build other than the three is read as 1.12, with a warning.
+// probes' sandbox, have no Wow.exe). Another build of Cataclysm (4.x) is read as 4.3.4 and any other
+// one as 1.12, with a warning.
 // It is read once when a client opens (mpq.OpenDataDir), never per frame. It imports only the
 // standard library, so internal/mpq can import it.
 package clientbuild
@@ -31,10 +32,15 @@ const (
 	Vanilla Build = 5875  // 1.12.1
 	TBC     Build = 8606  // 2.4.3
 	WotLK   Build = 12340 // 3.3.5a
+	Cata    Build = 15595 // 4.3.4
 )
 
 // Known reports whether b is one of the builds Meld reads.
-func (b Build) Known() bool { return b == Vanilla || b == TBC || b == WotLK }
+func (b Build) Known() bool { return b == Vanilla || b == TBC || b == WotLK || b == Cata }
+
+// AtLeast reports whether b is a known build as new as o or newer, for what a client kept doing from
+// one version on: the 4.3.4 client's liquid types and vertex colours are the 3.3.5a client's.
+func (b Build) AtLeast(o Build) bool { return b.Known() && b >= o }
 
 // Version is the client version b is the build of ("1.12.1"), or "" for another build.
 func (b Build) Version() string {
@@ -45,6 +51,8 @@ func (b Build) Version() string {
 		return "2.4.3"
 	case WotLK:
 		return "3.3.5a"
+	case Cata:
+		return "4.3.4"
 	}
 	return ""
 }
@@ -58,7 +66,8 @@ func (b Build) String() string {
 
 // Info is what Detect found.
 type Info struct {
-	// Build is the build the readers follow: one of the known builds, Vanilla for an unknown one.
+	// Build is the build the readers follow: one of the known builds, for an unknown one Cata when it
+	// is a 4.x client's and Vanilla otherwise.
 	Build Build
 	// Exe is the FileVersion Wow.exe names ("1.12.1.5875"), "" when it was not read.
 	Exe string
@@ -83,8 +92,11 @@ func Detect(dir string) Info {
 		}
 		info := Info{Build: Build(v[3]), Exe: fmt.Sprintf("%d.%d.%d.%d", v[0], v[1], v[2], v[3]), From: "Wow.exe"}
 		if !info.Build.Known() {
-			info.Warning = fmt.Sprintf("Unknown client build %s (%s): Meld reads it as 1.12.1", info.Exe, filepath.Base(exe))
 			info.Build = Vanilla
+			if v[0] == 4 {
+				info.Build = Cata
+			}
+			info.Warning = fmt.Sprintf("Unknown client build %s (%s): Meld reads it as %s", info.Exe, filepath.Base(exe), info.Build.Version())
 		}
 		return info
 	}
@@ -108,8 +120,8 @@ func findExe(dir string) string {
 	return ""
 }
 
-// fromArchives tells the build by the archives each client ships: 3.3.5a's lichking.MPQ and
-// common-2.MPQ, 2.4.3's expansion.MPQ and common.MPQ, 1.12's dbc.MPQ and terrain.MPQ.
+// fromArchives tells the build by the archives each client ships: 4.3.4's world.MPQ and
+// expansion3.MPQ, 3.3.5a's lichking.MPQ and common-2.MPQ, 2.4.3's expansion.MPQ and common.MPQ, 1.12's dbc.MPQ and terrain.MPQ.
 func fromArchives(dir string) Build {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -122,6 +134,8 @@ func fromArchives(dir string) Build {
 		}
 	}
 	switch {
+	case has["expansion3.mpq"] || has["world.mpq"] && has["art.mpq"]:
+		return Cata
 	case has["lichking.mpq"] || has["common-2.mpq"]:
 		return WotLK
 	case has["expansion.mpq"] || has["common.mpq"]:

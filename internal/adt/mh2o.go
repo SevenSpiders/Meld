@@ -22,7 +22,7 @@ func u16(data []byte, off int) uint16 { return binary.LittleEndian.Uint16(data[o
 // The vertices are the rectangle's, (width+1) by (height+1), row-major. Format 0 holds a float32
 // height each and then a depth byte each; format 1 the heights and then two uint16 texture
 // coordinates each; format 2 the depth bytes alone, the surface at the layer's least height (the
-// sea). The bitmap is a bit a cell, row-major over the rectangle, the low bit first. After the
+// sea); format 3 the heights, the texture coordinates and the depths, one list after the other. The bitmap is a bit a cell, row-major over the rectangle, the low bit first. After the
 // layout wowdev.wiki gives and Benilla-WotLK's reader (benilla-adt, MIT/Apache-2.0).
 //
 // A layer reads into the same Liquid a 1.12 MCLQ layer does, its rectangle placed in the chunk's
@@ -34,6 +34,7 @@ const (
 	mh2oHeightDepth = 0
 	mh2oHeightUV    = 1
 	mh2oDepth       = 2
+	mh2oFull        = 3
 )
 
 // liquidKind3 is the kind (water, ocean, magma or slime) of each row the 3.3.5a client's
@@ -143,6 +144,8 @@ func parseMH2OLayer(data []byte, at int) (Liquid, bool) {
 		heights = vd
 	case format == mh2oDepth && vd+verts <= len(data):
 		depths = vd
+	case format == mh2oFull && vd+verts*9 <= len(data):
+		heights, depths = vd, vd+verts*8
 	}
 	for r := 0; r <= h; r++ {
 		for col := 0; col <= w; col++ {

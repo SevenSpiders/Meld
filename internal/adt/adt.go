@@ -1,7 +1,8 @@
 // Package adt reads World of Warcraft 1.12 map tiles (ADT files) from the client's archives. A
 // 1.12 tile is one file holding its terrain heights and holes, texture layers and alpha maps, and
-// its M2 and WMO placements; the split _tex0 and _obj0 files only exist in later clients. Ported
-// from Ironforge's parser, so both editors read the same bytes the server's map extractor does.
+// its M2 and WMO placements; a 4.x client's split files are put together into one before this
+// package sees them (internal/cata). Ported from Ironforge's parser, so both editors read the same
+// bytes the server's map extractor does.
 package adt
 
 import (

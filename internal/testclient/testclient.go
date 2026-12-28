@@ -4,7 +4,8 @@
 //
 // Each locator takes the variable when it is set, else the folder in Meld's config.json (wowPath,
 // wow335Path, vmangosPath), else it skips the test. The two client locators also read the client's
-// build (#1066): DataDir is the 1.12 client and skips on a later one, WotLKDir is the 3.3.5a client. The folders it returns are for reading only: a test that
+// build (#1066): DataDir is the 1.12 client and skips on a later one, WotLKDir is the
+// 3.3.5a client and CataDir the 4.3.4 one (WOW434_DIR). The folders it returns are for reading only: a test that
 // writes the client uses t.TempDir() or a hard-linked copy, and a test that writes the world
 // database names the server through VMANGOS_DIR itself, never through this package. The root
 // package's TestNoTestWritesRealClient (guard_test.go) enforces both (#402).
@@ -123,6 +124,25 @@ func wotlkDir(cfg config.Config) (dir, skip, fail string) {
 		return "", "config.json's wow335Path (" + dir + ") is not a 3.3.5a client: Meld reads it as " + b.String(), ""
 	}
 	return dir, "", ""
+}
+
+// CataDir is the WoW 4.3.4 client's folder, read-only: WOW434_DIR, else config.json's wowPath when that
+// client is a 4.3.4 one. It skips the test when there is none, and fails it when WOW434_DIR names a
+// folder that holds another client.
+func CataDir(t testing.TB) string {
+	t.Helper()
+	dir, env := os.Getenv("WOW434_DIR"), true
+	if dir == "" {
+		dir, env = loadConfig().WowPath, false
+	}
+	switch {
+	case dir != "" && buildOf(dir) == clientbuild.Cata:
+	case env:
+		t.Fatal("WOW434_DIR (" + dir + ") is not a 4.3.4 client: Meld reads it as " + buildOf(dir).String())
+	default:
+		t.Skip("WOW434_DIR not set and config.json's wowPath is not a 4.3.4 client")
+	}
+	return dir
 }
 
 // ServerFolder is the VMaNGOS server's folder (VMANGOS_DIR, else config.json's vmangosPath), for a

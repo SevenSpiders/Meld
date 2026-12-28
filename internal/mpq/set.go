@@ -1,11 +1,15 @@
 package mpq
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
+	"Meld/internal/cata"
 	"Meld/internal/clientbuild"
 )
 
@@ -13,8 +17,13 @@ import (
 // earlier ones, mirroring how the WoW client applies patch-N.MPQ files.
 type Set struct {
 	archives []*Archive // lowest priority first
+	// opened are the archive files behind archives, which Close closes: a 4.3.4 client's update archive
+	// is one file behind two views (Archive.view).
+	opened []*Archive
 	// build is the client's build, told when the set opened (#1063), so a reader follows its formats.
 	build clientbuild.Info
+	// tiles puts a 4.3.4 client's map tiles, which are three files each, together as one.
+	tiles cata.Files
 }
 
 // priority orders 1.x client archives: base data first, patches last.
@@ -85,6 +94,61 @@ func laterPriority(name, loc string, locale bool) int {
 	return 100
 }
 
+// cataBase are the archives of a 4.3.4 client, lowest priority first, as its own table has them (build
+// 15595's s_archives; * is the locale). The client opens no other archive of its Data folder but the
+// updates (cataUpdate) and, for China, its alternate art.
+var cataBase = []string{
+	"art", "world", "sound", "locale-*", "speech-*",
+	"expansion1", "expansion1-locale-*", "expansion1-speech-*",
+	"expansion2", "expansion2-locale-*", "expansion2-speech-*",
+	"expansion3", "expansion3-locale-*", "expansion3-speech-*",
+	"world2",
+}
+
+// cataUpdate reads the name of one of a 4.3.4 client's update archives: wow-update-<build>.MPQ, which
+// holds the shared files in its base folder and each language's in one of its own (split), or, from
+// 4.2 on, wow-update-base-<build>.MPQ and the locale folder's wow-update-<locale>-<build>.MPQ. ok is
+// false for another name, and for an update to a build past the client's, which it doesn't open.
+func cataUpdate(name, loc string, locale bool) (build int, split, ok bool) {
+	n := strings.TrimSuffix(strings.ToLower(name), ".mpq")
+	n, ok = strings.CutPrefix(n, "wow-update-")
+	if !ok {
+		return 0, false, false
+	}
+	switch rest, base := strings.CutPrefix(n, "base-"); {
+	case base:
+		n = rest
+	case locale:
+		if n, ok = strings.CutPrefix(n, strings.ToLower(loc)+"-"); !ok {
+			return 0, false, false
+		}
+	default:
+		split = true
+	}
+	build, err := strconv.Atoi(n)
+	return build, split, err == nil && build > 0 && build <= int(clientbuild.Cata)
+}
+
+// cataPriority orders a 4.3.4 client's archives: the updates by the build they bring the client to, a
+// locale's over the shared one, above every base archive (cataBase). ok is false for an archive the
+// client does not open.
+func cataPriority(name, loc string, locale bool) (rank int, ok bool) {
+	if build, _, ok := cataUpdate(name, loc, locale); ok {
+		rank = 1000 + build*2
+		if locale {
+			rank++
+		}
+		return rank, true
+	}
+	n := strings.TrimSuffix(strings.ToLower(name), ".mpq")
+	for i, b := range cataBase {
+		if strings.Contains(b, "*") == locale && n == strings.Replace(b, "*", strings.ToLower(loc), 1) {
+			return 1 + i, true
+		}
+	}
+	return 0, false
+}
+
 // archive is one archive OpenDataDir opens: its path and its priority.
 type archive struct {
 	path, name string
@@ -92,10 +156,11 @@ type archive struct {
 }
 
 // ArchivePaths are the archives OpenDataDir opens for the client whose Data folder is dir and whose
-// build is b, lowest priority first: dir's *.MPQ, and for 2.4.3 and 3.3.5a those of its locale folder
-// too (clientbuild.Locale), where their DBCs live.
+// build is b, lowest priority first: dir's *.MPQ, and for 2.4.3 and later those of its locale folder
+// too (clientbuild.Locale), where their DBCs live. A 4.3.4 client's are only those it opens itself
+// (cataPriority).
 func ArchivePaths(dir string, b clientbuild.Build) []string {
-	later := b == clientbuild.TBC || b == clientbuild.WotLK
+	later := b.AtLeast(clientbuild.TBC)
 	var list []archive
 	add := func(d string, locale bool, loc string) {
 		entries, err := os.ReadDir(d)
@@ -107,7 +172,13 @@ func ArchivePaths(dir string, b clientbuild.Build) []string {
 				continue
 			}
 			rank := priority(e.Name())
-			if later {
+			switch {
+			case b == clientbuild.Cata:
+				var ok bool
+				if rank, ok = cataPriority(e.Name(), loc, locale); !ok {
+					continue
+				}
+			case later:
 				rank = laterPriority(e.Name(), loc, locale)
 			}
 			list = append(list, archive{filepath.Join(d, e.Name()), e.Name(), rank})
@@ -146,6 +217,16 @@ func OpenDataDir(dir string) (*Set, error) {
 		if err != nil {
 			continue // skip unreadable archives rather than failing entirely
 		}
+		s.opened = append(s.opened, a)
+		if s.Build() == clientbuild.Cata {
+			if _, split, ok := cataUpdate(filepath.Base(p), "", false); ok && split {
+				s.archives = append(s.archives, a.view("base"))
+				if loc := clientbuild.Locale(dir); loc != "" {
+					s.archives = append(s.archives, a.view(loc))
+				}
+				continue
+			}
+		}
 		s.archives = append(s.archives, a)
 	}
 	if len(s.archives) == 0 {
@@ -172,40 +253,71 @@ func (s *Set) BuildInfo() clientbuild.Info { return s.build }
 // Archives returns the opened archives, lowest priority first.
 func (s *Set) Archives() []*Archive { return s.archives }
 
-// ReadFile reads name from the highest-priority archive that has it.
+// ReadFile reads name from the highest-priority archive that has it. A 4.3.4 client's map tile comes as
+// the one file older clients have, put together from its three (cata.Files.Tile).
 func (s *Set) ReadFile(name string) ([]byte, error) {
 	return s.ReadPrefix(name, -1)
 }
 
 // ReadPrefix reads at least the first n bytes of name as ReadFile finds it (Archive.ReadPrefix).
 func (s *Set) ReadPrefix(name string, n int) ([]byte, error) {
-	for i := len(s.archives) - 1; i >= 0; i-- {
-		a := s.archives[i]
-		if b, ok := a.find(name); ok {
-			if b.flags&flagDeleted != 0 {
-				return nil, ErrNotFound
-			}
-			return a.ReadPrefix(name, n)
-		}
-	}
-	return nil, ErrNotFound
+	return s.read(name, n, "")
 }
 
 // ReadFileExcept reads name as ReadFile does but as if the archive whose file name is skip (any case)
 // weren't there, so a caller can read the client's files without one patch's changes and keep the
 // others' (Blizzard's patch.MPQ and patch-2.MPQ update tiles too).
 func (s *Set) ReadFileExcept(name, skip string) ([]byte, error) {
-	for i := len(s.archives) - 1; i >= 0; i-- {
+	return s.read(name, -1, skip)
+}
+
+// read reads at least the first n bytes (all with n < 0) of name as if the archive whose file name is
+// skip weren't there.
+func (s *Set) read(name string, n int, skip string) ([]byte, error) {
+	if s.Build() != clientbuild.Cata || !cata.IsTileRoot(name) {
+		return s.readBelow(name, n, len(s.archives), skip)
+	}
+	return s.tiles.Tile(name, func(f string) ([]byte, error) { return s.readBelow(f, -1, len(s.archives), skip) }, s.Has)
+}
+
+// readBelow reads at least the first n bytes (all with n < 0) of name from the highest-priority archive
+// below the one at top that has it, passing over the archive whose file name is skip ("" for none). A
+// 4.3.4 client's archive may hold only what changes the file an archive below it has (delta.go): that
+// one is then read first, itself put together the same way.
+func (s *Set) readBelow(name string, n, top int, skip string) ([]byte, error) {
+	for i := top - 1; i >= 0; i-- {
 		a := s.archives[i]
-		if strings.EqualFold(filepath.Base(a.Path), skip) {
+		if skip != "" && strings.EqualFold(filepath.Base(a.Path), skip) {
 			continue
 		}
-		if b, ok := a.find(name); ok {
-			if b.flags&flagDeleted != 0 {
-				return nil, ErrNotFound
-			}
-			return a.ReadFile(name)
+		b, ok := a.find(name)
+		switch {
+		case !ok:
+			continue
+		case b.flags&flagDeleted != 0:
+			return nil, ErrNotFound
+		case b.flags&flagPatch == 0:
+			return a.ReadPrefix(name, n)
 		}
+		d, err := a.readDelta(name, b)
+		if err != nil {
+			return nil, err
+		}
+		// The client takes the delta's base by its checksum, so a version the delta wasn't made from
+		// (an update of another branch) is passed over for one further down.
+		for k := i; k > 0; k-- {
+			old, err := s.readBelow(name, -1, k, skip)
+			if errors.Is(err, ErrNotFound) {
+				break
+			}
+			if err != nil {
+				return nil, err
+			}
+			if d.madeFrom(old) {
+				return d.apply(old)
+			}
+		}
+		return nil, fmt.Errorf("%s in %s: %w", name, filepath.Base(a.Path), errDeltaBase)
 	}
 	return nil, ErrNotFound
 }
@@ -244,7 +356,7 @@ func (s *Set) List() []string {
 }
 
 func (s *Set) Close() {
-	for _, a := range s.archives {
+	for _, a := range s.opened {
 		_ = a.Close()
 	}
 }
