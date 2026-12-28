@@ -42,6 +42,7 @@ export const BrowsePrefabFolder: Call<AppApi['BrowsePrefabFolder']> = (...a) => 
 export const BrowseProjectFolder: Call<AppApi['BrowseProjectFolder']> = (...a) => api().BrowseProjectFolder(...a) as never
 export const BrowseVmangosFolder: Call<AppApi['BrowseVmangosFolder']> = (...a) => api().BrowseVmangosFolder(...a) as never
 export const BrowseWowFolder: Call<AppApi['BrowseWowFolder']> = (...a) => api().BrowseWowFolder(...a) as never
+export const CharacterAvatar: Call<AppApi['CharacterAvatar']> = (...a) => api().CharacterAvatar(...a) as never
 export const CharacterLooks: Call<AppApi['CharacterLooks']> = (...a) => api().CharacterLooks(...a) as never
 export const CharacterModelLook: Call<AppApi['CharacterModelLook']> = (...a) => api().CharacterModelLook(...a) as never
 export const CharacterQuest: Call<AppApi['CharacterQuest']> = (...a) => api().CharacterQuest(...a) as never

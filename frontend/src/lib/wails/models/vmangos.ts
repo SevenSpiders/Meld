@@ -13,6 +13,7 @@ export type AreaImport = V2<M.AreaImport>
 export type AreaImportRow = V2<M.AreaImportRow>
 export type AreaRow = V2<M.AreaRow>
 export type AreaTrigger = V2<M.AreaTrigger>
+export type AvatarModel = V2<M.AvatarModel>
 export type CarriedImport = V2<M.CarriedImport>
 export type ChainHolder = V2<M.ChainHolder>
 export type ChainQuest = V2<M.ChainQuest>

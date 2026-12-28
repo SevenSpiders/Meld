@@ -199,6 +199,14 @@ export function BrowseWowFolder(): $CancellablePromise<string> {
 }
 
 /**
+ * CharacterAvatar is the character Camera › Character View walks the map as: look a in the starting
+ * clothes of a class, read from the client alone.
+ */
+export function CharacterAvatar(look: vmangos$0.CharacterAppearance, $class: number): $CancellablePromise<vmangos$0.AvatarModel> {
+    return $Call.ByID(3102155505, look, $class);
+}
+
+/**
  * CharacterLooks lists the skins, faces and hair a race and gender may have (#875).
  */
 export function CharacterLooks(race: number, gender: number): $CancellablePromise<vmangos$0.CharLooks> {

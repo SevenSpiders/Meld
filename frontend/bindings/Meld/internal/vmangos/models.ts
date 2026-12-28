@@ -224,6 +224,31 @@ export interface AreaTrigger {
 }
 
 /**
+ * AvatarModel is the character Camera › Character View walks the map as: its model dressed in its
+ * look and its class's starting clothes, its size, and the animations the model has.
+ */
+export interface AvatarModel {
+    "model": string;
+    "look": string;
+    "scale": number;
+
+    /**
+     * Height is how high the client's collision box of the model stands, in yards.
+     */
+    "height": number;
+
+    /**
+     * Anims are the AnimationData IDs the model has, so the page asks for no loop it would get Stand for.
+     */
+    "anims": number[] | null;
+
+    /**
+     * Classes are the classes the client has starting clothes of for the race and gender.
+     */
+    "classes": number[] | null;
+}
+
+/**
  * CarriedImport is a set an import brings, which a template names by ID: what it is, its first
  * table, the ID the script gives it and the one it comes to here, and its rows.
  */

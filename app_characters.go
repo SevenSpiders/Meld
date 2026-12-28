@@ -178,6 +178,16 @@ func (a *App) CharacterModelLook(look vmangos.CharacterAppearance, items []vmang
 	return vmangos.CharacterModelLook(dataDir, look, items)
 }
 
+// CharacterAvatar is the character Camera › Character View walks the map as: look a in the starting
+// clothes of a class, read from the client alone.
+func (a *App) CharacterAvatar(look vmangos.CharacterAppearance, class int) (vmangos.AvatarModel, error) {
+	dataDir, err := a.clientDataDir()
+	if err != nil {
+		return vmangos.AvatarModel{}, err
+	}
+	return vmangos.CharacterAvatar(dataDir, look, class)
+}
+
 // ReadCharacterSkills reads a character's skills, with the skill lines its race and class may have.
 func (a *App) ReadCharacterSkills(guid int) (vmangos.CharacterSkills, error) {
 	server, dataDir, err := a.serverAndData()
