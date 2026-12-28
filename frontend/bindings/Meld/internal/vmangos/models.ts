@@ -1100,7 +1100,9 @@ export interface GroundEffectTables {
  * empty keeps them (with a PaintSpec's added). Holes, in the same form, replaces the chunk's holes,
  * each 2x2-cell block a hole when any of its cells is; empty keeps them. HolesAdd adds them to the
  * chunk's own instead, for a map that doesn't know the client's holes (#663). Shadow (base64 in JSON),
- * adt.ShadowBytes long, replaces the chunk's baked shadow map; empty keeps it.
+ * adt.ShadowBytes long, replaces the chunk's baked shadow map; empty keeps it. Colors (base64 too),
+ * adt.ColorBytes long, replaces its vertex colours, which only a 3.3.5a client's tiles take; empty keeps
+ * them.
  */
 export interface HeaderSpec {
     "chunk": number;
@@ -1110,6 +1112,7 @@ export interface HeaderSpec {
     "holes"?: number[] | null;
     "holesAdd"?: boolean;
     "shadow"?: string | null;
+    "colors"?: string | null;
 }
 
 /**
@@ -2327,6 +2330,28 @@ export interface RefColumn {
     "type": number;
     "col": string;
     "kind": string;
+}
+
+/**
+ * RegionColors is a region's vertex colours for the editor.
+ */
+export interface RegionColors {
+    /**
+     * Supported says the client has vertex colours at all (3.3.5a).
+     */
+    "supported": boolean;
+
+    /**
+     * Shown says the map's WDT has the client draw them; without, a save that has some turns it on.
+     */
+    "shown": boolean;
+
+    /**
+     * Cells is the region's cells a side, and Colors its lattice (red, green and blue a vertex, base64);
+     * empty when every vertex is neutral.
+     */
+    "cells": number;
+    "colors": string;
 }
 
 /**

@@ -145,6 +145,7 @@ export type {
     QuestTables,
     RandomChoice,
     RefColumn,
+    RegionColors,
     RegionEdit,
     RegionInner,
     RegionPaint,

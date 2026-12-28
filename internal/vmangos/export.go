@@ -49,7 +49,9 @@ type TileSpec struct {
 // empty keeps them (with a PaintSpec's added). Holes, in the same form, replaces the chunk's holes,
 // each 2x2-cell block a hole when any of its cells is; empty keeps them. HolesAdd adds them to the
 // chunk's own instead, for a map that doesn't know the client's holes (#663). Shadow (base64 in JSON),
-// adt.ShadowBytes long, replaces the chunk's baked shadow map; empty keeps it.
+// adt.ShadowBytes long, replaces the chunk's baked shadow map; empty keeps it. Colors (base64 too),
+// adt.ColorBytes long, replaces its vertex colours, which only a 3.3.5a client's tiles take; empty keeps
+// them.
 type HeaderSpec struct {
 	Chunk      int    `json:"chunk"`
 	AreaID     uint32 `json:"areaId"`
@@ -58,6 +60,7 @@ type HeaderSpec struct {
 	Holes      []int  `json:"holes,omitempty"`
 	HolesAdd   bool   `json:"holesAdd,omitempty"`
 	Shadow     []byte `json:"shadow,omitempty"`
+	Colors     []byte `json:"colors,omitempty"`
 }
 
 // chunkHeader is the adt form of a HeaderSpec.
@@ -80,6 +83,9 @@ func (h HeaderSpec) chunkHeader() adt.ChunkHeader {
 	}
 	if len(h.Shadow) == adt.ShadowBytes {
 		ch.Shadow = h.Shadow
+	}
+	if len(h.Colors) == adt.ColorBytes {
+		ch.Colors = h.Colors
 	}
 	return ch
 }
@@ -308,6 +314,13 @@ func buildMapFiles(set *mpq.Set, m MapSpec, dbc []byte) ([]mpq.File, error) {
 		return nil, err
 	}
 	format := tileFormat(set, adt.ReadBigAlpha(wdtTemplate))
+	// Its vertex colours, which a 3.3.5a client draws only where the WDT says the map has them: every
+	// chunk then holds them, as on the client's own maps, and a map without any doesn't say so (Azeroth's
+	// WDT does once a region of it was painted, colors.go).
+	format.EveryColor = format.VertexColors && mapHasColors(m)
+	if wdtTemplate, err = adt.SetVertexColors(wdtTemplate, format.EveryColor); err != nil {
+		return nil, err
+	}
 	for i, t := range m.Tiles {
 		var water *adt.Water
 		if m.Water {

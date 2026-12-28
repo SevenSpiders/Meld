@@ -134,6 +134,16 @@ func (a *App) RegionShadows(mapName string, x, y, size int) (*vmangos.RegionShad
 	return vmangos.ReadRegionShadows(dataDir, mapName, x, y, size)
 }
 
+// RegionColors reads the ground's vertex colours (MCCV) of a square block of map tiles from the client,
+// for the editor to draw and paint as the 3.3.5a client has them; a client without any says so.
+func (a *App) RegionColors(mapName string, x, y, size int) (*vmangos.RegionColors, error) {
+	dataDir, err := a.clientDataDir()
+	if err != nil {
+		return nil, err
+	}
+	return vmangos.ReadRegionColors(dataDir, mapName, x, y, size)
+}
+
 // RegionInner reads how far each cell's middle lies above its corners' mean in a square block of 1.12
 // map tiles (their MCVT inner heights), for the walkable-ground view to build the server's ground (#284).
 func (a *App) RegionInner(mapName string, x, y, size int) (*vmangos.RegionInner, error) {

@@ -146,6 +146,7 @@ export type QuestReport = V2<M.QuestReport>
 export type QuestTables = V2<M.QuestTables>
 export type RandomChoice = V2<M.RandomChoice>
 export type RefColumn = V2<M.RefColumn>
+export type RegionColors = V2<M.RegionColors>
 export type RegionEdit = V2<M.RegionEdit>
 export type RegionInner = V2<M.RegionInner>
 export type RegionPaint = V2<M.RegionPaint>

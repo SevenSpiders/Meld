@@ -1976,6 +1976,14 @@ export function RedoPublish(id: string): $CancellablePromise<void> {
 }
 
 /**
+ * RegionColors reads the ground's vertex colours (MCCV) of a square block of map tiles from the client,
+ * for the editor to draw and paint as the 3.3.5a client has them; a client without any says so.
+ */
+export function RegionColors(mapName: string, x: number, y: number, size: number): $CancellablePromise<vmangos$0.RegionColors | null> {
+    return $Call.ByID(2212877185, mapName, x, y, size);
+}
+
+/**
  * RegionEdges reads the client's border rows of the tiles around a region, for File › Check Map's
  * seam check (#195).
  */

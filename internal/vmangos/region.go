@@ -507,8 +507,9 @@ func clampTile(i, size int) int {
 // from every tile that listed them. A tile outside the block that lists such a model, or that a moved or
 // added one now reaches, is written too, after the block's tiles, with only its placements changed
 // (#647), and so is one beside the block whose border normals its heights move, with only those
-// changed (#666). Painted chunks are rewritten from their weights; the rest keep the paint the client has.
-// The map's WDL comes last, its block's horizon redrawn from the heights.
+// changed (#666), or whose edge the block's vertex colours meet (regionColors). Painted chunks are
+// rewritten from their weights; the rest keep the paint the client has. The map's WDL comes last, its
+// block's horizon redrawn from the heights.
 func BuildRegion(dataDir string, e RegionEdit) ([]mpq.File, error) {
 	if err := checkRegion(e.X, e.Y, e.Size); err != nil {
 		return nil, err
@@ -923,6 +924,9 @@ func BuildRegion(dataDir string, e RegionEdit) ([]mpq.File, error) {
 			files = append(files, mpq.File{Name: b.name, Data: root})
 		}
 	}
+	if files, err = regionColors(set, e, files, format); err != nil {
+		return nil, err
+	}
 	// The far horizon follows the new heights. A tile of the client's whose heights the save leaves as
 	// they are gets the client's own horizon back (#990), and the WDL is written only when the block's
 	// horizon differs from the one the client reads now. A map without a WDL is left without one.
@@ -957,9 +961,11 @@ func BuildRegion(dataDir string, e RegionEdit) ([]mpq.File, error) {
 }
 
 // tileFormat is the form a save writes a tile's new parts in for the client set reads: the 3.3.5a
-// client keeps liquids in MH2O, and bigAlpha is what the map's WDT says of its alpha maps.
+// client keeps liquids in MH2O and has vertex colours, and bigAlpha is what the map's WDT says of its
+// alpha maps.
 func tileFormat(set *mpq.Set, bigAlpha bool) adt.Format {
-	return adt.Format{MH2O: set.Build() == clientbuild.WotLK, BigAlpha: bigAlpha}
+	wotlk := set.Build() == clientbuild.WotLK
+	return adt.Format{MH2O: wotlk, BigAlpha: bigAlpha, VertexColors: wotlk}
 }
 
 // heightsMoved says whether tile b's heights differ from those of a, the tile it was built from.

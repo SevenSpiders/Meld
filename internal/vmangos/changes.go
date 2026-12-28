@@ -129,14 +129,16 @@ const (
 	edgeReason        = "only its edge's normals, which a neighbour's heights move"
 	besideEdgeReason  = "beside the region: only its edge's normals, which the region's heights move"
 	besideModelReason = "beside the region: it lists a model by the region's edge"
+	besideColorReason = "beside the region: the vertex colours along its edge, which the region's meet"
+	shownColorsReason = "turns on the map's vertex colours, which the game leaves out without it"
 	copiedReason      = "as the client has it, copied into Meld's patch with the region"
 )
 
 // RegionFileReason says why a region compile writes a file: a tile of the block was edited in it, or
 // only its edge's normals follow a neighbour's heights, or it is copied into the patch as it is (the
 // patch has no copy yet); a tile beside the block lists a model by its edge (#647) or has its edge's
-// normals redone (#666); the WDL is the map's far horizon redrawn for the block, and a building map's
-// WDT places its building. before reads a file as the client has it now (nil when it cannot), which
+// normals redone (#666), or its edge's vertex colours; the WDL is the map's far horizon redrawn for the
+// block, and the WDT places a building map's building or turns on the map's vertex colours. before reads a file as the client has it now (nil when it cannot), which
 // tells the tiles apart; a nil before gives every tile of the block "changed in the region".
 func RegionFileReason(e RegionEdit, before func(name string) []byte) func(mpq.File) string {
 	return func(f mpq.File) string {
@@ -157,13 +159,19 @@ func RegionFileReason(e RegionEdit, before func(name string) []byte) func(mpq.Fi
 				}
 				return "changed in the region"
 			}
-			if edge {
+			switch {
+			case edge:
 				return besideEdgeReason
+			case was != nil && adt.ColorsOnly(was, f.Data):
+				return besideColorReason
 			}
 			return besideModelReason
 		case "wdl":
 			return "the far horizon, redrawn for the region"
 		case "wdt":
+			if before != nil && adt.ReadVertexColors(f.Data) && !adt.ReadVertexColors(before(name)) {
+				return shownColorsReason
+			}
 			return "the map's layout (a building map's building)"
 		}
 		return ""

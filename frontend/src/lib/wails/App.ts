@@ -269,6 +269,7 @@ export const ReadTextFile: Call<AppApi['ReadTextFile']> = (...a) => api().ReadTe
 export const ReadVendor: Call<AppApi['ReadVendor']> = (...a) => api().ReadVendor(...a) as never
 export const ReadWorldMap: NonNullCall<AppApi['ReadWorldMap']> = (...a) => api().ReadWorldMap(...a) as never
 export const RedoPublish: Call<AppApi['RedoPublish']> = (...a) => api().RedoPublish(...a) as never
+export const RegionColors: NonNullCall<AppApi['RegionColors']> = (...a) => api().RegionColors(...a) as never
 export const RegionEdges: NonNullCall<AppApi['RegionEdges']> = (...a) => Promise.resolve(api().RegionEdges(...a)).then((r) => r ?? []) as never
 export const RegionHorizon: NonNullCall<AppApi['RegionHorizon']> = (...a) => Promise.resolve(api().RegionHorizon(...a)).then((r) => r ?? []) as never
 export const RegionInner: NonNullCall<AppApi['RegionInner']> = (...a) => api().RegionInner(...a) as never
