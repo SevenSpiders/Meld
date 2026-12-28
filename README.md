@@ -3,7 +3,8 @@
 A fast 3D map editor for World of Warcraft 1.12.1 and 3.3.5a, for Windows, Linux and macOS. Sculpt
 terrain, paint textures, place models, water and creatures, and publish the result into your own client
 and server: VMaNGOS or CMaNGOS classic for 1.12.1, AzerothCore for 3.3.5a. Models and textures are read
-live from your client's MPQ archives; nothing from the game is bundled.
+live from your client's MPQ archives; nothing from the game is bundled. The maps of a 4.3.4 (Cataclysm)
+client open too, for reading: Meld writes nothing into that client.
 
 This is a fork of [Coldensjo/Meld](https://github.com/Coldensjo/Meld) that goes its own way.
 
@@ -24,7 +25,7 @@ To build Meld you need:
 - Linux: `gtk3` and `webkit2gtk-4.1` from your distribution. Windows: the
   [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (install it if missing).
 
-To use the result you need your own WoW 1.12.1 or 3.3.5a client. To publish a map into a running game
+To use the result you need your own WoW 1.12.1 or 3.3.5a client (or a 4.3.4 one, to look at its maps). To publish a map into a running game
 you also need a server: [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk) with its MySQL
 database for 3.3.5a, or [VMaNGOS](https://github.com/vmangos/core) with its
 [MariaDB](https://mariadb.org/download/) database for 1.12.1, and optionally the

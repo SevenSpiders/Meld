@@ -170,11 +170,16 @@ cd frontend && bun run build   # frontend only
   - For tests: `sandbox` copies the client's Data folder for the probes, `testclient` finds the
     client and server the client-dependent Go tests read, and `cmd/meldtool` inspects `.wmap` files,
     tiles, MPQs and the bound methods.
-  - `mpq` is our own read-only MPQ reader (a `Set` knows its client's build: 1.12.1, 2.4.3 or 3.3.5a,
+  - `mpq` is our own read-only MPQ reader (a `Set` knows its client's build: 1.12.1, 2.4.3, 3.3.5a or 4.3.4,
     which `clientbuild` reads from Wow.exe's version resource or the archive names, #1063, and opens
     a later client's locale folder too, in that build's order; Meld's patch is `patch-3.MPQ` but in
     3.3.5a, `patch-4.MPQ`: take it from `vmangos.PatchPath` or `Set.PatchName`, #1065); `wow` opens the client, decodes BLP, M2 and WMO, dresses
     creature looks, builds minimap overviews and serves `/wow/*`.
+  - `cata` turns a 4.3.4 client's tile, three files there (`.adt`, `_obj0.adt`, `_tex0.adt`), into the one
+    file a 3.3.5a client has. `mpq.Set.ReadFile` does it as it reads, so every reader above sees a 3.3.5a
+    tile. That client's updates hold deltas (`mpq/delta.go`), its tables' layouts are in
+    `vmangos/dbcschemas_cata.go`, and `vmangos.checkWritable` refuses every write into it: it is read only.
+    Its client tests take `WOW434_DIR`.
   - `adt` reads and rewrites 1.12 tiles: terrain, textures and alpha maps, liquids (MCLQ), models,
     holes and ground effects, and builds new tiles.
   - `vmangos` is the server side: regions read from the client and written back as a patch (with the
