@@ -34,9 +34,24 @@ import (
 // What is not carried over: cameras and events (nothing here reads them), tracks keyed with spline
 // tangents outside cameras (the client has none on the channels read here), the second and later
 // levels of detail, and an emitter's variance of life, rate, size and spin, which 1.12 does not have.
+//
+// The 4.3.4 client's models (versions 265 to 272, the ones its loader takes) are version 264's in every
+// record read here but one: a particle emitter has 16 more bytes at its end, the second and third
+// textures' scroll, which nothing here draws. Its cameras, which are not read, grew too.
 
 // m2Later is the MD20 version of the 3.3.5a client's models.
 const m2Later = 264
+
+// m2Cata and m2CataLast are the first and the last MD20 version the 4.3.4 client loads.
+const (
+	m2Cata     = 265
+	m2CataLast = 272
+)
+
+// laterM2 says whether a version is one LegacyM2 rewrites.
+func laterM2(version int) bool {
+	return version == m2Later || version >= m2Cata && version <= m2CataLast
+}
 
 // The version-264 header: its arrays' places, and its size without the texture combiner list.
 const (
@@ -69,6 +84,9 @@ const (
 	h264Ribbons     = 0x120
 	h264Emitters    = 0x128
 	h264Size        = 0x130
+
+	emitter264Size = 476
+	emitterCata    = 492
 
 	seq264Size   = 64
 	track264Size = 20
@@ -103,13 +121,13 @@ func animPath(path string, id, sub int) string {
 }
 
 // LegacyM2 returns the model b, read from path, in the layout the readers here take: b itself for
-// a model of the 1.12 or the 2.4.3 client, and a version-264 model rewritten in the 1.12 layout,
+// a model of the 1.12 or the 2.4.3 client, and a 3.3.5a or 4.3.4 model rewritten in the 1.12 layout,
 // with its first view from its .skin file and the keys of the loop it is read for (the sequence of
 // AnimationData ID animID, else Stand, else Closed, else its first: pickSequence) from their .anim
 // files. read reads a file of the client by its archive path. A model without its .skin file is an
 // error; a missing .anim file leaves its sequence without keys.
 func LegacyM2(b []byte, path string, animID int, read func(string) ([]byte, error)) ([]byte, error) {
-	if M2Version(b) != m2Later {
+	if !laterM2(M2Version(b)) {
 		return b, nil
 	}
 	skin, err := read(SkinPath(path))
@@ -571,7 +589,11 @@ func (c *m2conv) convert() error {
 	}); err != nil {
 		return err
 	}
-	return c.records(0x13C, h264Emitters, 476, emitterStride, c.emitter)
+	size := emitter264Size
+	if M2Version(c.src) >= m2Cata {
+		size = emitterCata
+	}
+	return c.records(0x13C, h264Emitters, size, emitterStride, c.emitter)
 }
 
 // view writes the model's one view from its .skin file: the vertex list, the triangles, the

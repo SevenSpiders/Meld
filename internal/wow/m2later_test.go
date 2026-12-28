@@ -1,10 +1,13 @@
 package wow
 
 import (
+	"bytes"
 	"encoding/binary"
 	"errors"
 	"math"
 	"os"
+	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -325,5 +328,46 @@ func TestM2Paths(t *testing.T) {
 	}
 	if got := animPath(`Creature\Wolf\Wolf.m2`, 4, 1); got != `Creature\Wolf\Wolf0004-01.anim` {
 		t.Errorf("animPath = %q", got)
+	}
+}
+
+// The 4.3.4 client's models are read as the 3.3.5a client's: only their particle emitters are longer,
+// which shows from the second one on.
+func TestLegacyM2Cata(t *testing.T) {
+	const path = `World\Model.m2`
+	emitters := func(version, size int) ([]Emitter, error) {
+		m2, skin, anim := model264()
+		f := &blob{b: m2}
+		at := int(binary.LittleEndian.Uint32(m2[h264Emitters+4:]))
+		one := bytes.Clone(m2[at : at+emitter264Size])
+		two := bytes.Clone(one)
+		binary.LittleEndian.PutUint32(two[8:], math.Float32bits(7)) // elsewhere than the first
+		pad := make([]byte, size-emitter264Size)
+		for i := range pad {
+			pad[i] = 0xff
+		}
+		f.u32(h264Emitters, 2, f.add(slices.Concat(one, pad, two, pad)))
+		f.u32(4, version)
+		b, err := LegacyM2(f.b, path, -1, files(map[string][]byte{SkinPath(path): skin, animPath(path, 4, 0): anim}))
+		if err != nil {
+			return nil, err
+		}
+		if M2Version(b) == version {
+			return nil, errors.New("the model was not rewritten")
+		}
+		mesh, err := ParseM2(b, path)
+		if err != nil {
+			return nil, err
+		}
+		return mesh.Emitters, nil
+	}
+	want, err := emitters(m2Later, emitter264Size)
+	if err != nil || len(want) != 2 {
+		t.Fatalf("%d emitters, %v", len(want), err)
+	}
+	for _, version := range []int{m2Cata, 268, m2CataLast} {
+		if got, err := emitters(version, emitterCata); err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("version %d: %+v, %v; want %+v", version, got, err, want)
+		}
 	}
 }
