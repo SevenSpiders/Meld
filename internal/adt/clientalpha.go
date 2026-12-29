@@ -92,6 +92,30 @@ func normalizeTexel(w []byte) {
 // alpha bytes, layer records and predominant texture map, so an unpainted chunk is written as the
 // client has it.
 func (p *ChunkPaint) KeepClientAlpha(own TexChunk, weights []byte, perSide int) {
+	p.keepAlpha(own, weights, perSide, nil)
+	kept := p.kept != nil
+	for _, k := range p.kept {
+		kept = kept && k
+	}
+	if kept && len(p.Layers) == len(own.Layers) {
+		p.ClientAlpha = true
+		p.Predominant = nil
+	}
+}
+
+// KeepPatchedAlpha does the same, after KeepClientAlpha, with the chunk as Meld's patch has it, for the
+// texels an earlier save painted: the editor read their weights from it, and a small share under a strong
+// layer doesn't come back from a weight as the alpha it was, so a region opened again would be written
+// otherwise than the save before left it, though nothing was painted since.
+func (p *ChunkPaint) KeepPatchedAlpha(patched TexChunk, weights []byte, perSide int) {
+	if !p.ClientAlpha {
+		p.keepAlpha(patched, weights, perSide, p.kept)
+	}
+}
+
+// keepAlpha is KeepClientAlpha's work on the texels skip doesn't name, and leaves those it kept, and skip's,
+// in p.kept.
+func (p *ChunkPaint) keepAlpha(own TexChunk, weights []byte, perSide int, skip []bool) {
 	n := len(own.Layers)
 	if n == 0 || n > 4 || n > len(p.Layers) || len(own.Alpha) < n-1 || perSide <= 0 || AlphaSize%perSide != 0 ||
 		len(weights) != perSide*perSide*4 {
@@ -105,10 +129,14 @@ func (p *ChunkPaint) KeepClientAlpha(own TexChunk, weights []byte, perSide int) 
 			return
 		}
 	}
+	p.kept = make([]bool, perSide*perSide)
+	copy(p.kept, skip)
 	client := ClientWeights(own, perSide)
 	step := AlphaSize / perSide
-	all := true
 	for t := 0; t < perSide*perSide; t++ {
+		if p.kept[t] {
+			continue
+		}
 		same := true
 		for k := range p.Layers {
 			want := byte(0)
@@ -121,9 +149,9 @@ func (p *ChunkPaint) KeepClientAlpha(own TexChunk, weights []byte, perSide int) 
 			}
 		}
 		if !same {
-			all = false
 			continue
 		}
+		p.kept[t] = true
 		u, v := t%perSide, t/perSide
 		for by := 0; by < step; by++ {
 			row := (v*step+by)*AlphaSize + u*step
@@ -137,10 +165,6 @@ func (p *ChunkPaint) KeepClientAlpha(own TexChunk, weights []byte, perSide int) 
 				}
 			}
 		}
-	}
-	if all && len(p.Layers) == n {
-		p.ClientAlpha = true
-		p.Predominant = nil
 	}
 }
 

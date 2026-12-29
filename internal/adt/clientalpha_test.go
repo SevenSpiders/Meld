@@ -2,6 +2,7 @@ package adt
 
 import (
 	"bytes"
+	"math/rand"
 	"testing"
 )
 
@@ -165,5 +166,68 @@ func TestRenamedLayerIsRepainted(t *testing.T) {
 	p.KeepClientAlpha(own, weights, 32)
 	if p.ClientAlpha || !bytes.Equal(p.Layers[1].Alpha, before) {
 		t.Fatal("a chunk with another texture kept the client's alpha")
+	}
+}
+
+// TestPaintedChunkReadsBackTheSame paints a chunk at random, writes it, and saves it again from the weights
+// read back from that: with the written chunk to go by, the tile comes out the same byte for byte, on a map
+// of 4-bit alpha and on one of 8-bit. From the weights alone the 4-bit one drifts at each save.
+func TestPaintedChunkReadsBackTheSame(t *testing.T) {
+	for _, big := range []bool{false, true} {
+		format := Format{MH2O: true, BigAlpha: big}
+		_, names := smoothTile(t)
+		a := make([]byte, AlphaSize*AlphaSize)
+		for i := range a {
+			a[i] = byte(i % 251)
+		}
+		root, err := BuildTile(hills(), Ring{}, Changes{TileX: 3, TileY: 4, Format: format, Paint: map[int]ChunkPaint{5: {Layers: []Layer{
+			{Texture: names[0]}, {Texture: names[1], Alpha: a},
+		}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		read := func(b []byte) TexChunk {
+			tex, err := ParseTextures(b, big, mustTerrain(t, b))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return tex.Chunks[5]
+		}
+		names = append(names[:2:2], names[2], `Tileset\Elwynn\ElwynnFlowers.blp`)
+		save := func(weights []byte, before *TexChunk) []byte {
+			p := ChunkPaint{Layers: LayersFromWeights(names, weights, 32)}
+			p.KeepClientAlpha(read(root), weights, 32)
+			if before != nil {
+				p.KeepPatchedAlpha(*before, weights, 32)
+			}
+			out, err := Rewrite(root, Changes{TileX: 3, TileY: 4, Format: format, Paint: map[int]ChunkPaint{5: p}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return out
+		}
+		weights := ClientWeights(read(root), 32)
+		r := rand.New(rand.NewSource(5))
+		for i := 0; i < len(weights); i += 4 {
+			if i%3 == 0 {
+				w := []byte{byte(r.Intn(30)), byte(r.Intn(30)), byte(r.Intn(190)), 0}
+				w[3] = 255 - w[0] - w[1] - w[2]
+				copy(weights[i:], w)
+			}
+		}
+		first := save(weights, nil)
+		written := read(first)
+		again := ClientWeights(written, 32)
+		if !big && bytes.Equal(save(again, nil), first) {
+			t.Fatal("the weights alone should drift, or this test checks nothing")
+		}
+		if !bytes.Equal(save(again, &written), first) {
+			t.Errorf("8-bit %v: the chunk was written otherwise from the weights read back from it", big)
+		}
+		// A texel painted since is.
+		copy(again[400:], []byte{255, 0, 0, 0})
+		if got := read(save(again, &written)); ClientWeights(got, 32)[400] != 255 {
+			t.Errorf("8-bit %v: a texel painted since kept the old paint", big)
+		}
 	}
 }

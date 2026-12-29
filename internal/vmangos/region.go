@@ -586,7 +586,9 @@ func BuildRegion(dataDir string, e RegionEdit) ([]mpq.File, error) {
 		// patched is the tile's models as Meld's patch has them, when it has the tile and root is the
 		// client's own: an earlier compile may have moved, deleted or added models there.
 		patched map[uint32]adt.Placement
-		change  adt.Changes
+		// patchedRoot is the tile as Meld's patch has it, or nil.
+		patchedRoot []byte
+		change      adt.Changes
 		// own says root is the client's tile without Meld's patch, not one only the patch has.
 		own bool
 	}
@@ -624,6 +626,7 @@ func BuildRegion(dataDir string, e RegionEdit) ([]mpq.File, error) {
 				if err != nil {
 					return nil, fmt.Errorf("tile %d_%d in %s: %w", tx, ty, set.PatchName(), err)
 				}
+				t.patchedRoot = b
 				t.patched = map[uint32]adt.Placement{}
 				for _, p := range ps {
 					if p.Kind == adt.M2 || p.Kind == adt.WMO {
@@ -834,7 +837,7 @@ func BuildRegion(dataDir string, e RegionEdit) ([]mpq.File, error) {
 	// sends every chunk at half the client's alpha resolution, so each keeps the client's own alpha
 	// wherever its weights are still the ones read from it (#526).
 	perRow := ChunksPerTileSide * e.Size
-	own := make([]map[int]adt.TexChunk, len(tiles))
+	own, patched := make([]map[int]adt.TexChunk, len(tiles)), make([]map[int]adt.TexChunk, len(tiles))
 	for _, p := range e.Paint {
 		if p.Chunk < 0 || p.Chunk >= perRow*perRow {
 			return nil, fmt.Errorf("paint chunk %d is outside the block", p.Chunk)
@@ -858,9 +861,17 @@ func BuildRegion(dataDir string, e RegionEdit) ([]mpq.File, error) {
 			if own[k], err = ownTextures(tiles[k].root, bigAlpha); err != nil {
 				return nil, fmt.Errorf("tile %d_%d: %w", e.X+k%e.Size, e.Y+k/e.Size, err)
 			}
+			if tiles[k].patchedRoot != nil {
+				if patched[k], err = ownTextures(tiles[k].patchedRoot, bigAlpha); err != nil {
+					return nil, fmt.Errorf("tile %d_%d in %s: %w", e.X+k%e.Size, e.Y+k/e.Size, set.PatchName(), err)
+				}
+			}
 		}
 		if c, ok := own[k][local]; ok {
 			paint.KeepClientAlpha(c, weights, perSide)
+		}
+		if c, ok := patched[k][local]; ok {
+			paint.KeepPatchedAlpha(c, weights, perSide)
 		}
 		tiles[k].change.Paint[local] = paint
 	}
