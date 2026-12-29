@@ -57,8 +57,8 @@ const without = (a, b, same) => {
 		return i < 0
 	})
 }
-/** Where two states differ, {} for nowhere. */
-const compare = (a, b) => {
+/** Where two states differ, {} for nowhere; a texel's share of a texture may be `paint` (of 255) off. */
+const compare = (a, b, paint = 6) => {
 	const out = {}
 	const count = (n, of) => {
 		let c = 0
@@ -92,7 +92,7 @@ const compare = (a, b) => {
 				if (q) share[q] = (share[q] ?? 0) - b.weights[i]
 			}
 			const off = Math.max(0, ...Object.values(share).map(Math.abs))
-			if (off > 6) chunks[c] = Math.max(chunks[c] ?? 0, off)
+			if (off > paint) chunks[c] = Math.max(chunks[c] ?? 0, off)
 		}
 	}
 	if (Object.keys(chunks).length) out.paint = chunks
@@ -185,7 +185,8 @@ for (const job of P.env('JOBS', 'Azeroth,31,49,1').split(';')) {
 	r.writtenPending = await pending()
 	e.closeDocument(e.activeDocumentId())
 	await open()
-	r.reopened = compare(edited, snap())
+	// Azeroth's alpha maps keep a share in sixteenths.
+	r.reopened = compare(edited, snap(), 20)
 	r.reopenedPending = await pending()
 	e.closeDocument(e.activeDocumentId())
 	r.ok = [r.opened, r.undone, r.undonePending, r.redone, r.writtenPending, r.reopened, r.reopenedPending].every(empty)
