@@ -69,6 +69,11 @@ const shut = async () => {
 	}
 }
 let ran = 0
+// The sweep ends at PROBE_SECONDS, at the item PROBE_FROM left off (`next`).
+const end = performance.now() + P.env('SECONDS', 800) * 1000
+const from = P.env('FROM', 0)
+let next = 0
+const slow = []
 const left = []
 for (let m = 0; m < titles().length; m++) {
 	const menu = titles()[m].textContent.trim()
@@ -98,6 +103,12 @@ for (let m = 0; m < titles().length; m++) {
 			left.push(now)
 			continue
 		}
+		if (next < from || performance.now() > end) {
+			if (next < from) next++
+			continue
+		}
+		next++
+		const t0 = performance.now()
 		await open(sub)
 		const n = (sub === undefined ? items() : drawer())[i]
 		if (!n || label(n) !== name) {
@@ -110,6 +121,7 @@ for (let m = 0; m < titles().length; m++) {
 		await P.frames(4)
 		await new Promise((r) => setTimeout(r, 60))
 		await shut()
+		if (performance.now() - t0 > 4000) slow.push(`${now}: ${Math.round((performance.now() - t0) / 1000)} s`)
 		if (e.activeDocumentId() !== doc) {
 			note('left the map')
 			e.switchDocument(doc)
@@ -122,4 +134,4 @@ window.removeEventListener('error', onError)
 window.removeEventListener('unhandledrejection', onReject)
 console.error = consoleError
 Object.assign(prefs, JSON.parse(saved))
-return { ok: errors.length === 0 && ran > 50, ran, errors: errors.slice(0, 40), left: left.length }
+return { ok: errors.length === 0 && ran > 0, ran, next, slow, errors: errors.slice(0, 40), left: left.length }
