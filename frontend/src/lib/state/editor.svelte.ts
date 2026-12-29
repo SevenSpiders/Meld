@@ -268,7 +268,7 @@ export const editor = $state({
 	 */
 	selectBrush: false,
 	/**
-	 * The shape a drag on the ground selects in the Select tool (#183; L cycles): a rect, a lasso drawn
+	 * The shape a drag on the ground selects in the Select tool (#183; the shortcut table's `selectShape` cycles): a rect, a lasso drawn
 	 * freehand, or a polygon clicked point by point (Enter or a click on the first point closes it).
 	 * Shift adds to the area, Ctrl takes away from it.
 	 */

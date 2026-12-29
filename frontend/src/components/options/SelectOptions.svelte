@@ -3,12 +3,13 @@
 	// the drag's shape, what is selected and how it moves, the selected area's holes, and the clipboard
 	// and selection commands.
 	import OptSlider from '../OptSlider.svelte'
-	import { firstKeyOf } from '../../lib/ui/commands'
+	import { firstKeyOf, keyHint } from '../../lib/ui/commands'
 	import { MAX_BRUSH_RADIUS, editor, ui } from '../../lib/state/editor.svelte'
 	import { engineRef } from '../../lib/state/engineRef'
 	import { displayName } from '../../lib/models/assets'
 
 	const count = $derived(editor.selectedIds.length)
+	const shapeKey = $derived(keyHint('selectShape', 'cycles the shapes'))
 </script>
 
 {#if ui.pasting}
@@ -45,7 +46,7 @@
 				editor.selectBrush = false
 				editor.selectShape = 'rect'
 			}}
-			title="Drag a rectangle: the area and the models in it (L cycles the shapes)">Area</button
+			title="Drag a rectangle: the area and the models in it{shapeKey}">Area</button
 		>
 		<button
 			class:active={!editor.selectBrush && editor.selectShape === 'lasso'}
@@ -53,7 +54,7 @@
 				editor.selectBrush = false
 				editor.selectShape = 'lasso'
 			}}
-			title="Draw the area freehand; Shift adds to it, Ctrl takes from it (L cycles the shapes)">Lasso</button
+			title="Draw the area freehand; Shift adds to it, Ctrl takes from it{shapeKey}">Lasso</button
 		>
 		<button
 			class:active={!editor.selectBrush && editor.selectShape === 'polygon'}
@@ -61,7 +62,7 @@
 				editor.selectBrush = false
 				editor.selectShape = 'polygon'
 			}}
-			title="Click the area's corners; Enter or a click on the first corner closes it. Shift adds, Ctrl takes away (L cycles the shapes)">Polygon</button
+			title="Click the area's corners; Enter or a click on the first corner closes it. Shift adds, Ctrl takes away{shapeKey}">Polygon</button
 		>
 		<button class:active={editor.selectBrush} onclick={() => (editor.selectBrush = true)} title="Brush over the models to select them: Shift adds to the selection, Ctrl takes models out">Brush</button>
 	</div>

@@ -4827,6 +4827,11 @@ export class Engine {
 		return this.lastCopied === 'objects'
 	}
 
+	/** The next shape a drag on the ground selects, while the Select tool is up. */
+	cycleSelectShape() {
+		if (editor.tool === 'select') this.selectTool.cycleShape()
+	}
+
 	/** Start placing the clipboard: the copied models, or a rect of the copied area, follow the mouse until clicked. */
 	startPaste() {
 		if (this.refuseInWorld()) return

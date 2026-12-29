@@ -116,6 +116,7 @@ const TOOL_KEYS = [
 	{ id: 'pipette', group: 'Tools', desc: 'Pipette: pick the model under the cursor to place, or the texture to paint with', keys: 'Alt+click' },
 	{ id: 'clickSelect', group: 'Tools', desc: 'Select a model, add or remove one (Select tool)', keys: 'Click, Shift+click' },
 	{ id: 'dragSelect', group: 'Tools', desc: 'Select an area and the models in it (Select tool)', keys: 'Drag on the ground' },
+	{ id: 'selectShape', group: 'Tools', desc: 'What a drag on the ground selects: a rectangle, a lasso or a polygon, in turn (Select tool)', chords: [shift('l')] },
 	{ id: 'brushSmaller', group: 'Tools', desc: 'Brush smaller (fine steps when small, coarse when big; Ctrl+scroll too)', chords: [key('[')] },
 	{ id: 'brushLarger', group: 'Tools', desc: 'Brush larger', chords: [key(']')] },
 	{ id: 'falloffSofter', group: 'Tools', desc: 'Brush falloff softer', chords: [key('{')] },
