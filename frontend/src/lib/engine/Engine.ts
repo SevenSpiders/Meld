@@ -5530,16 +5530,85 @@ export class Engine {
 	private updateBakedShadows() {
 		const t = this.terrain
 		t.showBakedShadows(this.prefs.bakedShadows || (editor.tool === 'mapdata' && editor.mapDataMode === 'shadow'))
-		const doc = this.doc
-		const region = doc.meta.region
-		if (t.bakedRequested || !region || !wow.loaded) return
+		if (t.bakedRequested || !this.doc.meta.region || !wow.loaded) return
+		this.readShadows(this.doc).catch((err) => console.warn('baked shadows not read', err))
+	}
+
+	/** The reads of the client's baked shadows and vertex colours under way, by terrain (`clientLayers`). */
+	private readonly shadowReads = new WeakMap<Terrain, Promise<void>>()
+	private readonly colorReads = new WeakMap<Terrain, Promise<void>>()
+
+	/** Reads the client's baked shadows of region `d`, once, and says when they are in. */
+	private readShadows(d: MapDocument): Promise<void> {
+		const t = d.terrain
+		const region = d.meta.region
+		// Already in, or not wanted: the map's own, or a shared session's.
+		if (t.bakedRequested || !region) return this.shadowReads.get(t) ?? Promise.resolve()
 		t.bakedRequested = true
-		RegionShadows(region.mapName, region.x, region.y, region.size)
-			.then((s) => {
-				if (!this.documents.includes(doc)) return
-				if (s?.bits && !t.shadow) t.setBakedShadows(base64ToBytes(s.bits), s.side)
-			})
-			.catch((err) => console.warn('baked shadows not read', err))
+		const read = RegionShadows(region.mapName, region.x, region.y, region.size).then(
+			(s) => {
+				if (!this.documents.includes(d) || !s?.bits || t.shadow) return
+				t.setBakedShadows(base64ToBytes(s.bits), s.side)
+				this.clientHolds(d)
+			},
+			(err) => {
+				// Asked again by the next write, which needs them.
+				this.shadowReads.delete(t)
+				this.shadowsFailed.add(t)
+				throw err
+			},
+		)
+		this.shadowReads.set(t, read)
+		return read
+	}
+	private readonly shadowsFailed = new WeakSet<Terrain>()
+
+	/** Reads the client's vertex colours of region `d`, once, and says when they are in. */
+	private readColors(d: MapDocument): Promise<void> {
+		const t = d.terrain
+		const region = d.meta.region
+		if (t.colorState !== 'none' || !region) return this.colorReads.get(t) ?? Promise.resolve()
+		t.colorState = 'reading'
+		const read = RegionColors(region.mapName, region.x, region.y, region.size).then(
+			(r) => {
+				if (!this.documents.includes(d) || t.colorState !== 'reading') return
+				if (r.colors) t.setColors(unpackColors(base64ToBytes(r.colors)))
+				t.colorState = 'ready'
+				if (r.colors) this.clientHolds(d)
+			},
+			(err) => {
+				if (t.colorState === 'reading') t.colorState = 'failed'
+				throw err
+			},
+		)
+		this.colorReads.set(t, read)
+		return read
+	}
+
+	/**
+	 * Region `d` took a layer the client already holds, so the fingerprint it was opened with follows: it stays
+	 * as unedited as it was. Where that can't be told any more (edited meanwhile, or in another tab), the
+	 * fingerprint is unknown and the Go side is asked (`regionUncompiled`).
+	 */
+	private clientHolds(d: MapDocument) {
+		if (d.compiled.key === null) return
+		d.compiled.key = d === this.doc && d.compiled.changes === d.history.changes ? this.regionKey() : null
+		d.pending = null
+	}
+
+	/**
+	 * Waits until the client's baked shadows and vertex colours of the active region are in. A write starts
+	 * each tile from the client's own, without Meld's patch, so one made before they are read would take out
+	 * those an earlier publish put there. Reads that failed are tried again. Returns why they could not be read, or ''.
+	 */
+	async clientLayers(): Promise<string> {
+		const d = this.doc
+		const t = d.terrain
+		if (!d.meta.region || d.meta.region.wmoOnly || !wow.loaded) return ''
+		if (this.shadowsFailed.delete(t)) t.bakedRequested = false
+		if (t.colorState === 'failed') t.colorState = 'none'
+		const done = await Promise.allSettled([this.readShadows(d), this.readColors(d)])
+		return done.flatMap((r) => (r.status === 'rejected' ? [r.reason instanceof Error ? r.reason.message : String(r.reason)] : []))[0] ?? ''
 	}
 
 	/**
@@ -5558,19 +5627,7 @@ export class Engine {
 			return
 		}
 		if (!wow.loaded) return
-		t.colorState = 'reading'
-		RegionColors(region.mapName, region.x, region.y, region.size)
-			.then((r) => {
-				if (!this.documents.includes(doc) || t.colorState !== 'reading') return
-				if (r.colors) t.setColors(unpackColors(base64ToBytes(r.colors)))
-				t.colorState = 'ready'
-				// They are what the client holds: a region just opened from it stays as unedited as it was.
-				if (r.colors && doc === this.doc && doc.compiled.key !== null && doc.compiled.changes === doc.history.changes) doc.compiled.key = this.regionKey()
-			})
-			.catch((err) => {
-				if (t.colorState === 'reading') t.colorState = 'failed'
-				console.warn('vertex colours not read', err)
-			})
+		this.readColors(doc).catch((err) => console.warn('vertex colours not read', err))
 	}
 
 	/** The selected area as shadow texels (inclusive), or the whole map. */

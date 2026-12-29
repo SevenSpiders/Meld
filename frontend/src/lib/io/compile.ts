@@ -143,6 +143,9 @@ export async function regionUncompiled(engine: Engine): Promise<boolean> {
 	const region = engine.activeRegion()
 	if (!region) return false
 	const d = engine.activeDocument()
+	// What the client's layers read late would add is no edit. A failed read is the write's to report.
+	await engine.clientLayers()
+	if (engine.activeDocument() !== d) return regionUncompiled(engine)
 	if (d.compiled.key !== null) return d.history.changes !== d.compiled.changes && engine.regionKey() !== d.compiled.key
 	let key: string | undefined
 	const keyNow = () => (key ??= engine.regionKey())
@@ -177,6 +180,11 @@ export type ClientWrite = {
 export async function writeClient(engine: Engine, region: RegionBlock): Promise<ClientWrite> {
 	const name = regionName(region)
 	const d = engine.activeDocument()
+	const unread = await engine.clientLayers()
+	if (unread) throw new Error(`the baked shadows and vertex colours the client has of ${name} could not be read, and writing it without them would lose those of an earlier publish: ${unread}`)
+	// Another tab may have been opened while they were read.
+	engine.switchDocument(d.id)
+	if (engine.activeDocument() !== d) throw new Error(`${name} was closed before it was written`)
 	const compiled = { key: engine.regionKey(), changes: d.history.changes }
 	const skip = skippedTiles(d.leftOut)
 	const res = await saveRegion({ ...regionEdit(engine, region), skip })

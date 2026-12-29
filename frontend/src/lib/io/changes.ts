@@ -42,6 +42,8 @@ const empty = (title: string): ChangesView => ({ title, files: [], tiles: 0, wai
 
 /** Lists what publishing the active map would change: a region's tiles and spawns, or a map made for the client. */
 export async function loadChanges(engine: Engine): Promise<ChangesView> {
+	// The client's shadows and colours read late are no edits (compile.ts); first, since another tab may be opened meanwhile.
+	await engine.clientLayers()
 	const region = engine.activeRegion()
 	let view: ChangesView
 	if (region) {
