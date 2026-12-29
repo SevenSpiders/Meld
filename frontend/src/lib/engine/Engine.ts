@@ -1743,8 +1743,7 @@ export class Engine {
 	private simulate(dt: number, time: number) {
 		const m = this.meter
 		this.syncTool()
-		this.controller.setWalk(ui.walkCamera && !this.topDown)
-		this.controller.setCharacter(ui.characterView)
+		this.controller.setAfoot(ui.walkCamera && !this.topDown, ui.characterView)
 		if (this.avatar.active) this.avatar.setLook(this.prefs.avatar, wow.revision)
 		this.controller.update(dt)
 		this.updateWorld()
@@ -2926,8 +2925,7 @@ export class Engine {
 		const d = this.doc
 		if (!d) return
 		d.meta = stashMeta(editor, d.meta)
-		const c = this.controller
-		d.camera = { target: c.target.clone(), yaw: c.yaw, pitch: c.pitch, distance: c.distance }
+		d.camera = this.controller.leaveMap()
 	}
 
 	private syncTabs() {
@@ -3004,16 +3002,11 @@ export class Engine {
 		this.applyBounds(d)
 		this.controller.maxDistance = d.world ? WORLD_MAX_DISTANCE : d.terrain.worldSize * 1.6
 		this.applyLayerVisibility(this.prefs)
-		if (d.camera) {
-			this.controller.target.copy(d.camera.target)
-			this.controller.jump()
-			this.controller.yaw = d.camera.yaw
-			this.controller.pitch = d.camera.pitch
-			this.controller.distance = d.camera.distance
-		} else {
+		if (!d.camera) {
 			const c = d.terrain.worldSize / 2
 			this.controller.focus(c, c, d.terrain.worldSize * 0.35)
 		}
+		this.controller.arrive(d.camera)
 		this.applyViewDistance()
 		d.history.refresh()
 		this.refreshMaskState()
@@ -3616,6 +3609,7 @@ export class Engine {
 		// The new tab, now open, kept the old one's camera and bookmarks: they move with the ground.
 		const c = this.controller
 		c.setView(c.target.x + mx, c.target.y, c.target.z + mz, c.yaw, c.pitch, c.distance)
+		c.arrive()
 		editor.bookmarks = editor.bookmarks.map((b) => ({ ...b, x: b.x + mx, z: b.z + mz }))
 		editor.dirty = true
 		this.refreshTabs()

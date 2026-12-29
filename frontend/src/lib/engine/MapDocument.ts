@@ -128,6 +128,8 @@ export interface DocCamera {
 	yaw: number
 	pitch: number
 	distance: number
+	/** With a walk or the Character View on: the camera it goes back to. */
+	before?: Omit<DocCamera, 'before'>
 }
 
 let nextId = 1

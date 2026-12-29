@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { MouseLookBegin, MouseLookEnd, MouseLookRecenter } from '../wails/App'
 import { LookWarp } from './lookWarp'
+import type { DocCamera } from './MapDocument'
 import { letGo } from './mouseButtons'
 import { moveStep, walkFloor, WALK_HEIGHT, WALK_STEP, type CameraMoveScratch } from './cameraMove'
 import { CAMERA_KEYS } from '../ui/commands'
@@ -194,11 +195,6 @@ export class CameraController {
 		this.jumped = true
 	}
 
-	/** Marks the target as set from outside (a tab switch), so the next update doesn't collide the move there. */
-	jump() {
-		this.jumped = true
-	}
-
 	/** Scratch for `viewOffset`, which the frame's update calls. */
 	private offsetScratch = new THREE.Vector3()
 
@@ -354,12 +350,64 @@ export class CameraController {
 		this.keys.add(e.code)
 	}
 
+	/** Whether the camera walks, or a character is on the map; each frame's settings. From one to the other it goes on from where it is. */
+	setAfoot(walk: boolean, character: boolean) {
+		// The one going on first: it takes over the camera to go back to, which the other going off would restore.
+		if (character) {
+			this.setCharacter(true)
+			this.setWalk(walk)
+		} else {
+			this.setWalk(walk)
+			this.setCharacter(false)
+		}
+	}
+
+	/** The camera a walk or the Character View starting now goes back to: the one before the other of the two, when it takes over from that. */
+	private leaveView() {
+		this.beforeWalk ??= { target: this.target.clone(), yaw: this.yaw, pitch: this.pitch, distance: this.distance, followGround: this.followGround }
+	}
+
+	/** The camera on this map, for its tab to come back to (`arrive`). */
+	leaveMap(): DocCamera {
+		const b = this.beforeWalk
+		const before = b ? { target: b.target.clone(), yaw: b.yaw, pitch: b.pitch, distance: b.distance } : undefined
+		return { target: this.target.clone(), yaw: this.yaw, pitch: this.pitch, distance: this.distance, before }
+	}
+
+	/**
+	 * Shows another map from `c` (what `leaveMap` gave for it), or as set already without one. A walk or the
+	 * Character View goes on there, and goes back to a camera of that map, not to a spot on the one it started on.
+	 */
+	arrive(c?: DocCamera | null) {
+		const b = this.beforeWalk
+		const from = !b && c?.before ? c.before : c
+		if (from) {
+			this.target.copy(from.target)
+			this.yaw = from.yaw
+			this.pitch = from.pitch
+			this.distance = from.distance
+		}
+		this.jumped = true
+		// The character is put down on this map even while the top-down view has it wait.
+		this.paused = false
+		if (!b) return
+		const back = c?.before ?? this
+		b.target.copy(back.target)
+		b.yaw = back.yaw
+		b.pitch = back.pitch
+		b.distance = back.distance
+	}
+
 	/** Starts or ends the walk; ending it puts back the camera the walk started from. */
-	setWalk(on: boolean) {
+	private setWalk(on: boolean) {
 		if (on === this.walk) return
 		this.jumped = true
 		if (on) {
-			this.beforeWalk = { target: this.target.clone(), yaw: this.yaw, pitch: this.pitch, distance: this.distance, followGround: this.followGround }
+			this.leaveView()
+			if (this.character) {
+				this.character = false
+				this.avatar?.leave()
+			}
 			// The eye starts where the camera is (an orbit camera's eye is behind its target), looking level.
 			if (this.followGround) this.target.copy(this.camera.position)
 			this.followGround = false
@@ -387,12 +435,12 @@ export class CameraController {
 	}
 
 	/** Puts the character on the map under the camera (or takes it off, back to the camera it started from). */
-	setCharacter(on: boolean) {
+	private setCharacter(on: boolean) {
 		if (on === this.character || (on && !this.avatar)) return
-		if (on) this.setWalk(false)
 		this.jumped = true
 		if (on) {
-			this.beforeWalk = { target: this.target.clone(), yaw: this.yaw, pitch: this.pitch, distance: this.distance, followGround: this.followGround }
+			this.leaveView()
+			this.walk = false
 			// An orbit's target is on the ground; a flying camera's own spot is dropped from.
 			this.followGround = false
 			this.character = true
@@ -498,6 +546,7 @@ export class CameraController {
 			}
 			if (this.jumped && !this.paused) this.placeCharacter(this.avatar)
 			this.paused = true
+			this.jumpPressed = false
 		}
 		if (held(k, c.camTurnLeft)) this.yaw += dt * 1.6 * this.sensitivity
 		if (held(k, c.camTurnRight)) this.yaw -= dt * 1.6 * this.sensitivity
