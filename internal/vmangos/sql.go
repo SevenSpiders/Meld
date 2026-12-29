@@ -51,6 +51,8 @@ type Spawn struct {
 	EquipItems *[3]int
 	// Path is the creature's waypoints (creature_movement), in point order.
 	Path []PathPoint
+	// PathTaken is WorldSpawn.PathTaken.
+	PathTaken bool
 	// PathScripts are the VMaNGOS scripts its points name (creature_movement_scripts), by id, read
 	// for a core whose database has other scripts under those ids (CMaNGOS, #1041); nil when unknown.
 	PathScripts map[int][]ScriptStep

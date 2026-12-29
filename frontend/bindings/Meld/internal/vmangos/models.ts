@@ -3800,6 +3800,12 @@ export interface WorldSpawn {
     "pathFromTemplate": boolean;
 
     /**
+     * PathTaken says another creature of an AzerothCore database walks the path under the number that would
+     * be this one's (ten times its guid), so an edit gives this one a number of another range (pathOf).
+     */
+    "pathTaken"?: boolean;
+
+    /**
      * Events are the world events the spawn belongs to (game_event_creature, game_event_gameobject):
      * a positive one spawns it only while that event runs, a negative one takes it away while event
      * -n runs. None for an everyday spawn.
