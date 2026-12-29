@@ -269,7 +269,7 @@ export function buildMenus(ctx: MenuContext): Menu[] {
 								kind: 'sub' as const,
 								label: 'Grow Region',
 								items: [
-									{ kind: 'header' as const, label: 'Save first; the map stays square' },
+									{ kind: 'header' as const, label: 'Publish first; the map stays square' },
 									...SIDES.map(([side, name]) => ({
 										kind: 'action' as const,
 										label: `Add the Tiles to the ${name}`,

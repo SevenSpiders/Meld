@@ -211,7 +211,7 @@ export async function writeClient(engine: Engine, region: RegionBlock): Promise<
 	}).length
 	const unchanged = res.tiles - res.changed - leftIn
 	// Tiles outside the block that list a model by its edge are written too (#647).
-	const outside = res.outside ? `, and ${res.outside} ${res.outside === 1 ? 'tile' : 'tiles'} beside it for the models by its edge` : ''
+	const outside = res.outside ? `, and ${res.outside} ${res.outside === 1 ? 'tile' : 'tiles'} beside it for the models and the light along its edge` : ''
 	// A running game holds the patch: the files wait for it to close, since Meld never closes it (#661).
 	const verb = res.waiting ? 'Compiled' : 'Wrote'
 	const wrote = res.building
