@@ -153,6 +153,28 @@ CREATE TABLE `game_event_npcflag` (
 	PRIMARY KEY (`guid`, `eventEntry`)
 );
 
+CREATE TABLE `game_event_npc_vendor` (
+	`eventEntry` SMALLINT NOT NULL,
+	`guid` INT UNSIGNED NOT NULL DEFAULT 0,
+	`slot` SMALLINT NOT NULL DEFAULT 0,
+	`item` INT UNSIGNED NOT NULL DEFAULT 0,
+	`maxcount` INT UNSIGNED NOT NULL DEFAULT 0,
+	`incrtime` INT UNSIGNED NOT NULL DEFAULT 0,
+	`ExtendedCost` INT UNSIGNED NOT NULL DEFAULT 0,
+	PRIMARY KEY (`eventEntry`, `guid`, `item`)
+);
+
+CREATE TABLE `vehicle_accessory` (
+	`guid` INT UNSIGNED NOT NULL DEFAULT 0,
+	`accessory_entry` INT UNSIGNED NOT NULL DEFAULT 0,
+	`seat_id` TINYINT NOT NULL DEFAULT 0,
+	`minion` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+	`description` TEXT NOT NULL,
+	`summontype` TINYINT UNSIGNED NOT NULL DEFAULT 6,
+	`summontimer` INT UNSIGNED NOT NULL DEFAULT 30000,
+	PRIMARY KEY (`guid`, `seat_id`)
+);
+
 CREATE TABLE `game_event_gameobject` (
 	`eventEntry` SMALLINT NOT NULL,
 	`guid` INT UNSIGNED NOT NULL,

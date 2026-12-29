@@ -48,7 +48,7 @@ func acWalks(t *testing.T, db worldDB, less map[int]bool) map[string]string {
 func acTables(t *testing.T, db worldDB) string {
 	t.Helper()
 	var b strings.Builder
-	for _, tb := range []string{"creature", "creature_addon", "gameobject", "gameobject_addon", "waypoint_data", "creature_formations", "creature_equip_template", "pool_creature", "pool_gameobject", "pool_template", "pool_pool", "linked_respawn", "smart_scripts", "spawn_group", "game_event_creature", "game_event_gameobject", "creature_sparring", "creature_movement_override"} {
+	for _, tb := range []string{"creature", "creature_addon", "gameobject", "gameobject_addon", "waypoint_data", "creature_formations", "creature_equip_template", "pool_creature", "pool_gameobject", "pool_template", "pool_pool", "linked_respawn", "smart_scripts", "spawn_group", "game_event_creature", "game_event_gameobject", "creature_sparring", "creature_movement_override", "spawn_entry", "game_event_npc_vendor", "vehicle_accessory"} {
 		raw, err := runSQL(db, "SELECT * FROM `"+tb+"`")
 		if err != nil {
 			t.Fatal(err)
@@ -110,14 +110,21 @@ func spawnsAlike(a, b string) bool {
 func TestACSpawnsRoundTripLive(t *testing.T) {
 	db := liveACWorld(t)
 	root := acServerFolder(t, db)
+	numbers, err := acNumberingOf(db)
+	if err != nil {
+		t.Fatal(err)
+	}
 	store := journal.New(filepath.Join(t.TempDir(), "publishes"))
 	seed, _ := strconv.ParseInt(os.Getenv("MELD_AC_SEED"), 10, 64)
 	rounds, _ := strconv.Atoi(os.Getenv("MELD_AC_ROUNDS"))
 	rng := rand.New(rand.NewSource(seed))
 	for round := 0; round < max(rounds, 4); round++ {
-		// A block round some spawn: half the time a creature whose path number another one walks.
+		// A block round some spawn: sometimes an object that rolls among entries, or a creature whose path number another one walks.
 		pick := "SELECT `map`, `position_x`, `position_y` FROM `creature`"
-		if rng.Intn(2) == 0 {
+		switch rng.Intn(3) {
+		case 0:
+			pick = "SELECT g.`map`, g.`position_x`, g.`position_y` FROM `gameobject` g JOIN `spawn_entry` e ON e.`spawnType` = 1 AND e.`spawnId` = g.`guid`"
+		case 1:
 			pick = "SELECT c.`map`, c.`position_x`, c.`position_y` FROM `creature_addon` a JOIN `creature` c ON c.`guid` = a.`path_id` DIV 10 WHERE a.`path_id` <> 0 AND a.`path_id` MOD 10 = 0 AND a.`path_id` <> a.`guid` * 10"
 		}
 		raw, err := runSQL(db, fmt.Sprintf("%s ORDER BY RAND(%d) LIMIT 1", pick, rng.Int31()))
@@ -186,6 +193,8 @@ func TestACSpawnsRoundTripLive(t *testing.T) {
 			case what == 7 && creature:
 				s.EquipItems = [3]int{25, 143, 0}
 				s.Equipment = ACEquipmentFor(s.EquipItems)
+			case what == 3:
+				s.Entry = 1731 // a copper vein
 			case what == 8:
 				next++
 				s.GUID = next
@@ -277,7 +286,7 @@ func TestACSpawnsRoundTripLive(t *testing.T) {
 			}
 		}
 		tables, walks := acTables(t, db), acWalks(t, db, touched)
-		r := recordScript(t, store, AzerothCore, root, db, acSpawnSQL(mapID, x, y, edits, fixedTime).SQL)
+		r := recordScript(t, store, AzerothCore, root, db, acSpawnSQL(mapID, x, y, edits, fixedTime, numbers).SQL)
 		now := read()
 		off := 0
 		for k, s := range want {
@@ -302,6 +311,17 @@ func TestACSpawnsRoundTripLive(t *testing.T) {
 			if _, ok := want[k]; !ok {
 				t.Errorf("%s: %s came back", where, k)
 			}
+		}
+		// No spawn is missing that a table still names, and none rolls among entries without its own.
+		raw, err = runSQL(db, "SELECT 'creature', `spawnId` FROM `spawn_entry` WHERE `spawnType` = 0 AND `spawnId` NOT IN (SELECT `guid` FROM `creature`) "+
+			"UNION SELECT 'object', `spawnId` FROM `spawn_entry` WHERE `spawnType` = 1 AND `spawnId` NOT IN (SELECT `guid` FROM `gameobject`) "+
+			"UNION SELECT 'entry', g.`guid` FROM `gameobject` g WHERE EXISTS (SELECT 1 FROM `spawn_entry` e WHERE e.`spawnType` = 1 AND e.`spawnId` = g.`guid`) AND NOT EXISTS (SELECT 1 FROM `spawn_entry` e WHERE e.`spawnType` = 1 AND e.`spawnId` = g.`guid` AND e.`entry` = g.`id`) "+
+			"UNION SELECT 'vendor', `guid` FROM `game_event_npc_vendor` WHERE `guid` NOT IN (SELECT `guid` FROM `creature`)")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if s := strings.TrimSpace(string(raw)); s != "" {
+			t.Errorf("%s: left behind: %s", where, s)
 		}
 		if after := acWalks(t, db, touched); !reflect.DeepEqual(walks, after) {
 			for g, p := range walks {
