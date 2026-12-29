@@ -17,6 +17,7 @@ import {
 	noScopedEffects,
 	knownEffects,
 	scatterChunk,
+	standsAt,
 	tuftFade,
 	tuftReach,
 	TUFT_CUT_DEPTH,
@@ -187,4 +188,13 @@ test('tufts are built out to the cut depth at the side edge of the view', () => 
 	// A square 90-degree view: the side edge is at 45 degrees, sqrt(2) times the depth away.
 	assert.ok(Math.abs(tuftReach(90, 1) - TUFT_CUT_DEPTH * Math.SQRT2) < 1e-6)
 	assert.ok(tuftReach(1, 1) - TUFT_CUT_DEPTH < 0.01, 'a narrow view needs barely more than the depth')
+})
+
+test("a building counts as the client's own where its tile places it, moved or turned as the author's", () => {
+	const c = { x: 100, z: 40, rotY: 3.1, scale: 1 }
+	assert.ok(standsAt({ ...c, x: 100.004, rotY: 3.1 - 2 * Math.PI }, c))
+	assert.ok(!standsAt({ ...c, x: 100.5 }, c))
+	assert.ok(!standsAt({ ...c, z: 39 }, c))
+	assert.ok(!standsAt({ ...c, rotY: 3.11 }, c))
+	assert.ok(!standsAt({ ...c, scale: 1.1 }, c))
 })

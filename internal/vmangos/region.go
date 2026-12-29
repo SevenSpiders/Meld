@@ -328,6 +328,47 @@ func ReadBaseRegionEffects(dataDir, mapName string, x, y, size int) ([]ChunkView
 	return chunks, nil
 }
 
+// ReadBaseRegionBuildings reads the buildings (WMOs) the block's tiles place, in the block's coordinates
+// as ReadRegion gives them, as the client has them without Meld's patch: those whose cells without tufts
+// are the client's own to say. A tile only Meld's patch has is left out.
+func ReadBaseRegionBuildings(dataDir, mapName string, x, y, size int) ([]ObjectView, error) {
+	if err := checkRegion(x, y, size); err != nil {
+		return nil, err
+	}
+	set, err := mpq.OpenDataDir(dataDir)
+	if err != nil {
+		return nil, err
+	}
+	defer set.Close()
+	out := []ObjectView{}
+	seen := map[uint32]bool{}
+	for j := 0; j < size; j++ {
+		for i := 0; i < size; i++ {
+			root, err := readUnpatched(set, adt.TilePath(mapName, x+i, y+j, ""))
+			if errors.Is(err, mpq.ErrNotFound) {
+				continue
+			}
+			if err != nil {
+				return nil, err
+			}
+			placed, err := adt.ParsePlacements(root)
+			if err != nil {
+				return nil, fmt.Errorf("tile %d_%d: %w", x+i, y+j, err)
+			}
+			for _, p := range placed {
+				if p.Kind != adt.WMO || seen[p.UID] {
+					continue
+				}
+				if o, ok := objectView(p, x, y); ok {
+					seen[p.UID] = true
+					out = append(out, o)
+				}
+			}
+		}
+	}
+	return out, nil
+}
+
 // errNoGround is eachBaseTile's error for a WMO-only map.
 var errNoGround = errors.New("a single building with no ground to paint")
 

@@ -158,6 +158,7 @@ export const ListScripts: NonNullCall<AppApi['ListScripts']> = (...a) => Promise
 export const ListSpells: Call<AppApi['ListSpells']> = (...a) => api().ListSpells(...a) as never
 export const ListVisualEffects: NonNullCall<AppApi['ListVisualEffects']> = (...a) => Promise.resolve(api().ListVisualEffects(...a)).then((r) => r ?? []) as never
 export const ListWeapons: NonNullCall<AppApi['ListWeapons']> = (...a) => Promise.resolve(api().ListWeapons(...a)).then((r) => r ?? []) as never
+export const LoadBaseRegionBuildings: NonNullCall<AppApi['LoadBaseRegionBuildings']> = (...a) => Promise.resolve(api().LoadBaseRegionBuildings(...a)).then((r) => r ?? []) as never
 export const LoadBaseRegionEffects: NonNullCall<AppApi['LoadBaseRegionEffects']> = (...a) => Promise.resolve(api().LoadBaseRegionEffects(...a)).then((r) => r ?? []) as never
 export const LoadBaseRegionPaint: NonNullCall<AppApi['LoadBaseRegionPaint']> = (...a) => api().LoadBaseRegionPaint(...a) as never
 export const LoadBuildingMap: NonNullCall<AppApi['LoadBuildingMap']> = (...a) => api().LoadBuildingMap(...a) as never

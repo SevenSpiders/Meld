@@ -193,7 +193,7 @@ import { SpawnLinks } from '../world/SpawnLinks'
 import type { SpawnChange } from '../world/formations'
 import { poolMates } from '../world/pools'
 import { selectSpawn, spawnsAdd, type SpawnFields } from '../world/spawnEdits'
-import { AreaTriggers, CheckSpawnIDs, CheckWorldData, Factions, MapEntries, RegionColors, RegionEdges, RegionHorizon, RegionInner, RegionShadows } from '../wails/App'
+import { AreaTriggers, CheckSpawnIDs, CheckWorldData, Factions, LoadBaseRegionBuildings, MapEntries, RegionColors, RegionEdges, RegionHorizon, RegionInner, RegionShadows } from '../wails/App'
 import { base64ToBytes } from '../io/base64'
 import { regionKey as regionKeyOf } from '../io/regionKey'
 import { clampUiScale } from '../ui/uiScale'
@@ -3739,7 +3739,7 @@ export class Engine {
 			looks: looksByIndex(editor.palette, editor.textureLooks),
 			effectAt: hasScopedEffects(editor.scopedEffects) ? this.exportEffectAt() : undefined,
 			ownEffect: this.exportOwnEffect(),
-			noEffect: blockedCells(t, this.objects, new Uint8Array(t.size * t.size)),
+			noEffect: blockedCells(t, this.objects, new Uint8Array(t.size * t.size), this.doc.isClients),
 			// A map saved before the file kept chunk data has none of its own, so the client's zones,
 			// impassable flags and no-tuft cells stay; its holes and baked shadows are still sent (#644).
 			headers: this.doc.chunkDataKnown ? { areaIds: t.areaIds, chunkFlags: t.chunkFlags } : undefined,
@@ -5579,6 +5579,25 @@ export class Engine {
 		return read
 	}
 
+	/** Reads the buildings of region `d` as the client places them (`MapDocument.isClients`), once; a failure is only logged, since without them its own are taken as unmoved. */
+	private readBuildings(d: MapDocument): Promise<void> {
+		const region = d.meta.region
+		if (d.clientBuildings || !region || region.wmoOnly || !wow.loaded) return Promise.resolve()
+		const under = this.buildingReads.get(d)
+		if (under) return under
+		const read = LoadBaseRegionBuildings(region.mapName, region.x, region.y, region.size).then(
+			(list) => {
+				d.clientBuildings = new Map(list.map((b) => [b.uid, b]))
+				// The tufts' key is made again, with them.
+				this.geVersion = -1
+			},
+			(err) => console.warn("the client's buildings not read", err),
+		)
+		this.buildingReads.set(d, read)
+		return read
+	}
+	private readonly buildingReads = new WeakMap<MapDocument, Promise<void>>()
+
 	/**
 	 * Region `d` took a layer the client already holds, so the fingerprint it was opened with follows: it stays
 	 * as unedited as it was. Where that can't be told any more (edited meanwhile, or in another tab), the
@@ -5601,6 +5620,7 @@ export class Engine {
 		if (!d.meta.region || d.meta.region.wmoOnly || !wow.loaded) return ''
 		if (this.shadowsFailed.delete(t)) t.bakedRequested = false
 		if (t.colorState === 'failed') t.colorState = 'none'
+		await this.readBuildings(d)
 		const done = await Promise.allSettled([this.readShadows(d), this.readColors(d)])
 		return done.flatMap((r) => (r.status === 'rejected' ? [r.reason instanceof Error ? r.reason.message : String(r.reason)] : []))[0] ?? ''
 	}
@@ -6099,17 +6119,19 @@ export class Engine {
 				this.scopedFrom = editor.scopedEffects
 				this.scopedKey = JSON.stringify(editor.scopedEffects)
 			}
-			let k = `${density}|${version}|` + editor.palette.join('|')
+			let k = `${density}|${version}|${this.doc.clientBuildings ? 1 : 0}|` + editor.palette.join('|')
 			for (const [tex, id] of Object.entries(editor.textureEffects)) k += `|${tex}=${id}`
 			this.geKey = k + this.scopedKey
 		}
+		void this.readBuildings(this.doc)
 		const key = this.geKey
-		const input = (this.geInput ??= { palette: editor.palette, own: editor.textureEffects, tables, key, objects: this.objects, frill: 0, scoped: editor.scopedEffects, origin: { x: 0, y: 0 }, client: null })
+		const input = (this.geInput ??= { palette: editor.palette, own: editor.textureEffects, tables, key, objects: this.objects, isClients: null, frill: 0, scoped: editor.scopedEffects, origin: { x: 0, y: 0 }, client: null })
 		input.palette = editor.palette
 		input.own = editor.textureEffects
 		input.tables = tables
 		input.key = key
 		input.objects = this.objects
+		input.isClients = this.doc.isClients
 		input.frill = frillDensity(density)
 		input.scoped = editor.scopedEffects
 		input.client = this.doc.clientEffects

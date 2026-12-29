@@ -103,6 +103,17 @@ func (a *App) LoadBaseRegionEffects(mapName string, x, y, size int) ([]vmangos.C
 	return vmangos.ReadBaseRegionEffects(dataDir, mapName, x, y, size)
 }
 
+// LoadBaseRegionBuildings reads the buildings a block's tiles place as the client has them without Meld's
+// patch, in the block's coordinates: the cells without tufts around those are the client's own, and only
+// a building the author placed or moved has the cells under it added.
+func (a *App) LoadBaseRegionBuildings(mapName string, x, y, size int) ([]vmangos.ObjectView, error) {
+	dataDir, err := a.clientDataDir()
+	if err != nil {
+		return nil, err
+	}
+	return vmangos.ReadBaseRegionBuildings(dataDir, mapName, x, y, size)
+}
+
 // handOffAlpha puts a region view's alpha maps in the handoffs for the page to fetch (AlphaURL),
 // since in the reply's JSON they were most of its size (#636).
 func (a *App) handOffAlpha(view *vmangos.RegionView, err error) (*vmangos.RegionView, error) {
