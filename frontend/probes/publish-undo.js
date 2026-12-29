@@ -23,7 +23,9 @@ const lacks = async () => {
 
 const steps = {}
 try {
-	const before = (await App.InGame()).state.files.length
+	// The far horizon may go along with the tile.
+	const inGame = async () => (await App.InGame()).state.files.filter((f) => f.group === 'tile')
+	const before = (await inGame()).length
 	regionIo.openWowRegion(P.e, 'Azeroth', 31, 50, 1)
 	await P.until(() => (editor.regionMap === 'Azeroth' && P.e.activeRegion()?.x === 31) || null, 120000, 'the Azeroth 31_50 tab')
 	const raised = Float32Array.from(P.e.terrain.heights)
@@ -40,7 +42,7 @@ try {
 	;(await P.until(() => box().querySelector('footer button.active:not(:disabled)'), 60000, 'the Publish button')).click()
 	await P.until(() => (!publishRun.running && publishRun.ended) || null, 120000, 'the publish to end')
 	steps.published = !publishRun.error && !(await lacks())
-	const written = (await App.InGame()).state.files
+	const written = await inGame()
 	steps.listed = written.length === before + 1 && written.some((f) => /31_50\.adt$/i.test(f.name))
 	const [entry] = await App.PublishHistory()
 	steps.history = entry.id === publishRun.summary.id && entry.client >= 1 && entry.rows === 0
@@ -49,12 +51,12 @@ try {
 	await says('Azeroth 31_50')
 	await press('Undo')
 	await says('Undone: the game is as it was')
-	steps.undone = (await App.InGame()).state.files.length === before && (await App.PublishHistory())[0].state === 'undone'
+	steps.undone = (await inGame()).length === before && (await App.PublishHistory())[0].state === 'undone'
 	steps.waits = await lacks()
 
 	await press('Put back')
 	await says('is back in the game')
-	const again = (await App.InGame()).state.files
+	const again = await inGame()
 	const tile = (list) => list.find((f) => /31_50\.adt$/i.test(f.name))
 	steps.redone = again.length === before + 1 && tile(again).size === tile(written).size && !(await lacks())
 } finally {
