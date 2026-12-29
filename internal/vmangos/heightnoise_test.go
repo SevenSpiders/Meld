@@ -40,7 +40,7 @@ func TestHeightNoiseFollowsTheChunksBase(t *testing.T) {
 	}
 	got := terrain()
 	patchHeights(got, nil, lattice(SculptedEps))
-	if h := got.Chunks[0].Heights[3*17+4]; h != 0.01+SculptedEps {
+	if h := got.Chunks[0].Heights[3*17+4]; math.Abs(float64(h)-0.01-SculptedEps) > step {
 		t.Errorf("an edit of %g yards was lost: %g", SculptedEps, h)
 	}
 }
@@ -48,7 +48,14 @@ func TestHeightNoiseFollowsTheChunksBase(t *testing.T) {
 // A tile sculpted, saved, opened again and saved as it opened is the same file: its heights come back through
 // each chunk's base, a float step off what was written, and the middles of its sculpted cells with them.
 func TestSculptedTileOpenedAgainIsTheSame(t *testing.T) {
-	rng := rand.New(rand.NewSource(1))
+	for seed := range int64(12) {
+		sculptTwice(t, seed)
+	}
+}
+
+func sculptTwice(t *testing.T, seed int64) {
+	t.Helper()
+	rng := rand.New(rand.NewSource(seed))
 	ground := flatTile(0)
 	for i := range ground {
 		ground[i] = 40 + 30*rng.Float32()
@@ -91,7 +98,7 @@ func TestSculptedTileOpenedAgainIsTheSame(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(again, saved) {
-		t.Error("saving a tile as it opened wrote other heights")
+		t.Errorf("seed %d: saving a tile as it opened wrote other heights or normals", seed)
 	}
 	if without, _ := patchTileHeights(root, nil, view.Heights, nil); bytes.Equal(without, saved) {
 		t.Error("the tile's heights came back to the bit: the test shows nothing")

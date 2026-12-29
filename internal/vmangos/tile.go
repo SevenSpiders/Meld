@@ -183,6 +183,9 @@ func patchHeights(terrain, saved *adt.Terrain, outer []float32) {
 	}
 	for i := range terrain.Chunks {
 		c := &terrain.Chunks[i]
+		// A height as the file gives it back, which holds it from the chunk's base: the normals are made
+		// from these, so they come out the same when the tile is saved again as it opened.
+		stored := func(h float32) float32 { return c.Position[2] + float32(h-c.Position[2]) }
 		// The change at each outer sample. The inner samples sit between four outer ones: an
 		// untouched cell's moves by the (float noise) average change of those four, so an unedited
 		// tile keeps its detail exactly, and a sculpted cell's goes to the four's mean.
@@ -198,7 +201,7 @@ func patchHeights(terrain, saved *adt.Terrain, outer []float32) {
 					continue
 				}
 				delta[r][col] = next - was
-				c.Heights[r*17+col] = next
+				c.Heights[r*17+col] = stored(next)
 			}
 		}
 		for r := 0; r < adt.CellsPerChunk; r++ {
@@ -206,10 +209,12 @@ func patchHeights(terrain, saved *adt.Terrain, outer []float32) {
 				d0, d1, d2, d3 := delta[r][col], delta[r][col+1], delta[r+1][col], delta[r+1][col+1]
 				if sculpted(d0) || sculpted(d1) || sculpted(d2) || sculpted(d3) {
 					h := &c.Heights
-					c.Heights[r*17+9+col] = (h[r*17+col] + h[r*17+col+1] + h[(r+1)*17+col] + h[(r+1)*17+col+1]) / 4
+					c.Heights[r*17+9+col] = stored((h[r*17+col] + h[r*17+col+1] + h[(r+1)*17+col] + h[(r+1)*17+col+1]) / 4)
 					continue
 				}
-				c.Heights[r*17+9+col] += (d0 + d1 + d2 + d3) / 4
+				if d := (d0 + d1 + d2 + d3) / 4; d != 0 {
+					c.Heights[r*17+9+col] = stored(c.Heights[r*17+9+col] + d)
+				}
 			}
 		}
 		if saved == nil || i >= len(saved.Chunks) {
