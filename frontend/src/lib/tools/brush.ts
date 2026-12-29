@@ -224,9 +224,13 @@ export class TerrainStroke {
 		let changed = false
 		for (let cz = Math.floor(r.z0 / per); cz <= Math.floor(r.z1 / per); cz++) {
 			for (let cx = Math.floor(r.x0 / per); cx <= Math.floor(r.x1 / per); cx++) {
+				const chunk = { x0: cx * per, z0: cz * per, x1: cx * per + per - 1, z1: cz * per + per - 1 }
+				// The rect of a slanting stroke has chunks at its corners that it never reached: undo has no copy of
+				// their paint, so they keep the layers they have.
+				if (!this.wBefore!.covers(chunk)) continue
 				// Painting can free or reassign slots anywhere in a chunk, so undo covers each chunk whole.
 				if (compactChunk(side, t.splatRes, t.chunkSlots, t.weights, cz * side + cx)) changed = true
-				grow(r, { x0: cx * per, z0: cz * per, x1: cx * per + per - 1, z1: cz * per + per - 1 })
+				grow(r, chunk)
 			}
 		}
 		if (changed) t.markSplatDirty(r)

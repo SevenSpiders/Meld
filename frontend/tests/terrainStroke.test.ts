@@ -361,3 +361,25 @@ test('a stroke leaves the ground of a tile the map leaves out of its square as i
 	assert.deepEqual(after.weights, start.weights)
 	assert.deepEqual(after.mask, start.mask)
 })
+
+test('a slanting paint stroke leaves the chunks it goes round alone, so its undo gives every chunk back', () => {
+	const t = fakeTerrain()
+	// Chunk 1 is all its second texture, so its first layer is empty, as in many of the client's chunks.
+	for (let z = 0; z < PER; z++) for (let x = PER; x < 2 * PER; x++) t.weights.set([0, 255, 0, 0], (z * RES + x) * SLOTS)
+	const before = snapshot(t)
+	const s = new TerrainStroke(asTerrain(t), 'Paint', { splat: true })
+	// From chunk 0 to chunk 3, past the corners of 1 and 2.
+	for (const [x, z] of [
+		[PER - 1, PER - 1],
+		[PER, PER],
+	]) {
+		const r = { x0: x, z0: z, x1: x, z1: z }
+		s.reserveSplat(r)
+		t.weights.set([100, 155, 0, 0], (z * RES + x) * SLOTS)
+		s.touchSplat(r)
+	}
+	const cmd = s.finish()!
+	assert.deepEqual([...t.chunkSlots.subarray(SLOTS, 2 * SLOTS)], [...before.slots.subarray(SLOTS, 2 * SLOTS)])
+	cmd.undo()
+	assert.deepEqual(snapshot(t), before)
+})
