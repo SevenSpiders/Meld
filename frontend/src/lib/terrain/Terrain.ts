@@ -121,6 +121,8 @@ export class Terrain {
 	readonly shadowSide: number
 	/** Whether the Engine has asked the client for this terrain's baked shadows (once per terrain). */
 	bakedRequested = false
+	/** The client's baked shadows of a region while they are on their way or couldn't be read: until they are in, painted ones would take their place. */
+	shadowsUnread: '' | 'reading' | 'failed' = ''
 	/**
 	 * The ground's vertex colours (MCCV) as terrain/vertexColors.ts lays them, four bytes a colour; null
 	 * while the map has none of its own, which draws as all neutral (a region then keeps the client's).

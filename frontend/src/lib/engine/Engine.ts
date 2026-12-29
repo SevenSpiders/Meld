@@ -82,7 +82,7 @@ import { MapIdentity, fileFrameOffset, tileOrigin } from './MapIdentity'
 import { areaCells, areaShape, objectsInArea, setAreaCells } from '../state/areaSelection'
 import { cellsInRect } from '../terrain/areaShape'
 import { growMask, shrinkMask } from '../terrain/maskSelect'
-import { ShadowStroke } from '../tools/shadowStroke'
+import { ShadowStroke, unreadShadows } from '../tools/shadowStroke'
 import * as ops from './terrainOps'
 import { areaVertexWeights, erodePatch, type ErodeSettings } from '../terrain/erodeArea'
 import { fadeFromEdge, shapePatch, smoothPatch, type SmoothAreaSettings } from '../terrain/smoothArea'
@@ -5544,8 +5544,10 @@ export class Engine {
 		// Already in, or not wanted: the map's own, or a shared session's.
 		if (t.bakedRequested || !region) return this.shadowReads.get(t) ?? Promise.resolve()
 		t.bakedRequested = true
+		t.shadowsUnread = 'reading'
 		const read = RegionShadows(region.mapName, region.x, region.y, region.size).then(
 			(s) => {
+				t.shadowsUnread = ''
 				if (!this.documents.includes(d) || !s?.bits || t.shadow) return
 				t.setBakedShadows(base64ToBytes(s.bits), s.side)
 				this.clientHolds(d)
@@ -5553,14 +5555,20 @@ export class Engine {
 			(err) => {
 				// Asked again by the next write, which needs them.
 				this.shadowReads.delete(t)
-				this.shadowsFailed.add(t)
+				t.shadowsUnread = 'failed'
 				throw err
 			},
 		)
 		this.shadowReads.set(t, read)
 		return read
 	}
-	private readonly shadowsFailed = new WeakSet<Terrain>()
+
+	/** Says so when the client's baked shadows of the map aren't in, so none may be painted, baked or cleared yet. */
+	private refuseUnreadShadows(): boolean {
+		const why = unreadShadows(this.terrain.shadowsUnread)
+		if (why) setStatus(why, 6000)
+		return !!why
+	}
 
 	/** Reads the client's vertex colours of region `d`, once, and says when they are in. */
 	private readColors(d: MapDocument): Promise<void> {
@@ -5623,7 +5631,7 @@ export class Engine {
 		const d = this.doc
 		const t = d.terrain
 		if (!d.meta.region || d.meta.region.wmoOnly || !wow.loaded) return ''
-		if (this.shadowsFailed.delete(t)) t.bakedRequested = false
+		if (t.shadowsUnread === 'failed') t.bakedRequested = false
 		if (t.colorState === 'failed') t.colorState = 'none'
 		await this.readBuildings(d)
 		const done = await Promise.allSettled([this.readShadows(d), this.readColors(d)])
@@ -5661,7 +5669,7 @@ export class Engine {
 	 * so it runs a band of rows at a time between frames, with its progress in the status bar.
 	 */
 	async bakeShadows(groundOnly = false) {
-		if (this.refuseInWorld()) return
+		if (this.refuseInWorld() || this.refuseUnreadShadows()) return
 		if (this.shadowBaking) {
 			setStatus('Shadows are still baking.')
 			return
@@ -6097,6 +6105,7 @@ export class Engine {
 
 	/** Lights the baked shadow texels of a rect (inclusive), as one undo step; `where` names it in the status. */
 	private clearShadowRect(r: Rect, where: string) {
+		if (this.refuseUnreadShadows()) return
 		const t = this.terrain
 		const cleared = ops.clearShadowRect(t, this.history, r, areaShape(t, t.size), `Clear shadows ${where}`)
 		if (cleared === null) setStatus('The map has no baked shadows.')

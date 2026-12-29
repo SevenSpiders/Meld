@@ -7,6 +7,17 @@ import { BlockSnapshot } from './blockSnapshot'
 const BLOCK = 64
 
 /**
+ * Why a region's baked shadows can't be painted yet, or '': the map holds its own from the first stroke on, so one
+ * made before the client's are in (`Terrain.shadowsUnread`) would take the place of all of them on publish.
+ */
+export function unreadShadows(state: Terrain['shadowsUnread']): string {
+	if (!state) return ''
+	return state === 'failed'
+		? "The client's baked shadows of this region could not be read (Help › Log), so changing them would lose them. Open the region again to retry."
+		: "Still reading the client's baked shadows: try again in a moment."
+}
+
+/**
  * Records an edit of the baked shadows for undo (B-057): the texels are saved block by block before
  * they are written (`reserve`), and `finish` keeps the rect that changed, before and after. A map
  * that had no shadows of its own goes back to none on undo.

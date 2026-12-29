@@ -2,7 +2,7 @@
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { TerrainStroke } from '../src/lib/tools/brush.ts'
-import { ShadowStroke } from '../src/lib/tools/shadowStroke.ts'
+import { ShadowStroke, unreadShadows } from '../src/lib/tools/shadowStroke.ts'
 import { NO_TEXTURE, SLOTS } from '../src/lib/terrain/chunkPaint.ts'
 import type { Terrain } from '../src/lib/terrain/Terrain.ts'
 
@@ -382,4 +382,10 @@ test('a slanting paint stroke leaves the chunks it goes round alone, so its undo
 	assert.deepEqual([...t.chunkSlots.subarray(SLOTS, 2 * SLOTS)], [...before.slots.subarray(SLOTS, 2 * SLOTS)])
 	cmd.undo()
 	assert.deepEqual(snapshot(t), before)
+})
+
+test("a region's baked shadows can be changed only once the client's are in", () => {
+	assert.equal(unreadShadows(''), '')
+	assert.match(unreadShadows('reading'), /Still reading/)
+	assert.match(unreadShadows('failed'), /could not be read/)
 })
