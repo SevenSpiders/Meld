@@ -88,7 +88,10 @@ function regionPaint(engine: Engine, size: number) {
 	const tiles = out.tiles
 	const block = (t: { X: number; Y: number }, chunk: number) => (t.Y * TILE_CHUNKS + Math.floor(chunk / TILE_CHUNKS)) * perRow + t.X * TILE_CHUNKS + (chunk % TILE_CHUNKS)
 	return {
-		notes: paintNotes(out),
+		notes: [
+			...paintNotes(out),
+			...(out.emptyChunks ? [`${countOf(out.emptyChunks, 'chunk', 'chunks')} with all textures deleted ${out.emptyChunks === 1 ? 'keeps' : 'keep'} the client's own, since only paint is written: paint over them instead`] : []),
+		],
 		paint: tiles.flatMap((t) => t.Paint.map((p) => ({ chunk: block(t, p.Chunk), textures: p.Textures, weights: p.Weights, effects: p.Effects, ownEffects: p.OwnEffects, flags: p.Flags, noEffect: p.NoEffect ?? undefined }))),
 		// The chunk headers, by block chunk; for a map saved before it kept chunk data, only holes and shadows (#644).
 		headers: tiles.flatMap((t) => (t.Headers ?? []).map((h) => ({ ...h, chunk: block(t, h.chunk) }))),

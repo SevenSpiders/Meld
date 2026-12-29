@@ -173,6 +173,8 @@ export interface ExportOut {
 	colorChunks: number
 	/** Chunks the client has without a texture that were painted in part: what is painted there covers them whole. */
 	bareChunks: number
+	/** Chunks whose textures were all deleted, which are not written: a client tile keeps its own there. */
+	emptyChunks: number
 	/** Models outside the map, or on a tile left out of it, which aren't written. */
 	outside: number
 }
@@ -192,6 +194,7 @@ export function mapToTiles(input: ExportInput, layout?: TileLayout): ExportOut {
 	const tiles: TileOut[] = []
 	let colorChunks = 0
 	let bareChunks = 0
+	let emptyChunks = 0
 
 	// Models, by the tile they stand in.
 	const objectsOf = (tx: number, ty: number): ObjectOut[] =>
@@ -244,7 +247,10 @@ export function mapToTiles(input: ExportInput, layout?: TileLayout): ExportOut {
 						else colors.push(k)
 					}
 					if (colors.length) colorChunks++
-					if (used.length === 0) continue
+					if (used.length === 0) {
+						if (!bare && !colors.length) emptyChunks++
+						continue
+					}
 					if (bare) bareChunks++
 					const names = used.map((k) => input.palette[input.chunkSlots[chunk * SLOTS + k]] ?? '')
 					const effects = used.map((k) => (input.effectAt ? input.effectAt(input.chunkSlots[chunk * SLOTS + k], gx, gz) : (input.effects?.[input.chunkSlots[chunk * SLOTS + k]] ?? 0)))
@@ -312,7 +318,7 @@ export function mapToTiles(input: ExportInput, layout?: TileLayout): ExportOut {
 			tiles.push(tile)
 		}
 	}
-	return { tiles, colorChunks, bareChunks, outside }
+	return { tiles, colorChunks, bareChunks, emptyChunks, outside }
 }
 
 /** What a write leaves out or fills in of the paint, for its status line. */

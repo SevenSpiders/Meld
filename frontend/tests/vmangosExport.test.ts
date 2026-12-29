@@ -91,6 +91,13 @@ test('a chunk the client has no texture on stays out until it is painted, then t
 	assert.deepEqual([...base64ToBytes(Weights).subarray(0, 8)], [153, 102, 0, 0, 255, 0, 0, 0])
 })
 
+test('a chunk with all its textures deleted is not written, and counted', () => {
+	const inp = input(128)
+	inp.chunkSlots[5 * SLOTS] = NO_TEXTURE
+	const out = mapToTiles(inp)
+	assert.deepEqual([out.tiles[0].Paint.length, out.emptyChunks, out.colorChunks, out.bareChunks], [255, 1, 0, 0])
+})
+
 test('a plain colour painted beside a texture is left out, and the texture stays', () => {
 	const inp = input(128, { palette: ['a.blp', '#5d8a2f'] })
 	inp.chunkSlots[1] = 1
