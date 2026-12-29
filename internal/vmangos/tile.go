@@ -155,6 +155,15 @@ func PatchTileHeights(root []byte, outer []float32, edges *adt.Edges) ([]byte, e
 // sample kept or set to its corners' mean. blockEdges runs it on a neighbour in the block too, for the
 // inner samples across a tile's border, so both tiles see the same heights to the bit.
 func patchHeights(terrain *adt.Terrain, outer []float32) {
+	// The largest height or base of the tile, whose float steps any of its samples may be off by.
+	var high float64
+	for i := range terrain.Chunks {
+		c := &terrain.Chunks[i]
+		high = max(high, math.Abs(float64(c.Position[2])))
+		for _, h := range c.Heights {
+			high = max(high, math.Abs(float64(h)))
+		}
+	}
 	for i := range terrain.Chunks {
 		c := &terrain.Chunks[i]
 		// The change at each outer sample. The inner samples sit between four outer ones: an
@@ -168,7 +177,7 @@ func patchHeights(terrain *adt.Terrain, outer []float32) {
 				// A sample two chunks share holds one value in the editor's grid, which differs in its
 				// last bits from one chunk's stored height: that chunk keeps its own, so an untouched
 				// tile comes back byte for byte (#990).
-				if heightNoise(next-was, was) {
+				if heightNoise(next-was, high) {
 					continue
 				}
 				delta[r][col] = next - was
@@ -192,12 +201,13 @@ func patchHeights(terrain *adt.Terrain, outer []float32) {
 // sculpted says a corner's change d moves it off the client's height (#380).
 func sculpted(d float32) bool { return d > SculptedEps || d < -SculptedEps }
 
-// heightNoise says a change d of a sample at height h is float noise rather than an edit (#990): within
-// two float32 steps of h, and never above SculptedEps/100 near zero, so a 1 mm edit (SculptedEps) is kept
-// below 4000 yd, far above any map's ground.
-func heightNoise(d, h float32) bool {
-	tol := max(SculptedEps/100, float32(math.Abs(float64(h)))*0x1p-22)
-	return d <= tol && d >= -tol
+// heightNoise says a change d of a sample is float noise rather than an edit (#990), in a tile whose heights
+// and chunk bases reach high: within two float32 steps of that. Each chunk stores its heights from a base of
+// its own, so the sample two of them share is off by a step of the higher base, however near zero the sample
+// lies (a pit's floor in a chunk that stands high). It is never under SculptedEps/10, for a base in the next
+// tile, and a 1 mm edit (SculptedEps) is kept below 4000 yd, far above any map's ground.
+func heightNoise(d float32, high float64) bool {
+	return math.Abs(float64(d)) <= max(SculptedEps/10, high*0x1p-22)
 }
 
 // BaseTileRoot returns a tile's file as the client has it without Meld's patch (Blizzard's patch.MPQ
