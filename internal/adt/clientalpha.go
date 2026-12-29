@@ -103,7 +103,12 @@ func (p *ChunkPaint) KeepClientAlpha(own TexChunk, weights []byte, perSide int) 
 // layer doesn't come back from a weight as the alpha it was, so a region opened again would be written
 // otherwise than the save before left it, though nothing was painted since.
 func (p *ChunkPaint) KeepPatchedAlpha(patched TexChunk, weights []byte, perSide int) {
-	if !p.ClientAlpha && p.keepAlpha(patched, weights, perSide) && len(p.Layers) == len(patched.Layers) {
+	if len(p.Layers) != len(patched.Layers) {
+		p.keepAlpha(patched, weights, perSide)
+		return
+	}
+	// A dab too faint for the alpha maps may still have turned a cell's dominant texture.
+	if p.keepAlpha(patched, weights, perSide) {
 		p.Predominant = patched.Predominant
 	}
 }
