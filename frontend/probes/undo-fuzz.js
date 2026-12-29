@@ -25,6 +25,7 @@ const snap = () => {
 	const out = {}
 	const data = toMapData(e.snapshot())
 	data.objects = [...data.objects].sort((a, b) => a.id - b.id)
+	Object.defineProperty(out, 'list', { value: data.objects, enumerable: false })
 	for (const [k, v] of Object.entries(data)) {
 		if (v === undefined) continue
 		const s = typeof v === 'string' ? v : JSON.stringify(v)
@@ -34,7 +35,14 @@ const snap = () => {
 	}
 	return out
 }
-const differ = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k])
+/** The models of two snapshots that differ, the first of them in full. */
+const modelsOff = (a, b) => {
+	const by = (l) => new Map(l.map((o) => [o.id, JSON.stringify(o)]))
+	const [x, y] = [by(a), by(b)]
+	const off = [...new Set([...x.keys(), ...y.keys()])].filter((id) => x.get(id) !== y.get(id))
+	return `${off.length} models, first ${x.get(off[0])} now ${y.get(off[0])}`
+}
+const differ = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]).map((k) => (k === 'objects' ? `objects (${modelsOff(a.list, b.list)})` : k))
 
 const V3 = e.controller.target.constructor
 const ws = e.terrain.worldSize
