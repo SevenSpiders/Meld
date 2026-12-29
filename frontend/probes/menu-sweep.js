@@ -52,6 +52,7 @@ const LEAVES =
 const skip = P.env('SKIP', '')
 const titles = () => [...document.querySelectorAll('.menubar .menu > .title')]
 const items = () => [...document.querySelectorAll('.menubar .dropdown [role^="menuitem"]')]
+const drawer = () => [...document.querySelectorAll('.menubar .drawer [role^="menuitem"]')]
 const label = (n) => n.querySelector('.label')?.textContent.trim() ?? n.textContent.trim()
 const esc = () => (document.activeElement ?? window).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }))
 const shut = async () => {
@@ -88,9 +89,7 @@ for (let m = 0; m < titles().length; m++) {
 		if (!top[i].sub) jobs.push([undefined, i, top[i].name])
 		else {
 			await open(i)
-			const all = items()
-			const inside = all.length - top.length
-			for (let k = 0; k < inside; k++) jobs.push([i, i + 1 + k, label(all[i + 1 + k])])
+			drawer().forEach((n, k) => jobs.push([i, k, label(n)]))
 		}
 	}
 	for (const [sub, i, name] of jobs) {
@@ -100,7 +99,7 @@ for (let m = 0; m < titles().length; m++) {
 			continue
 		}
 		await open(sub)
-		const n = items()[i]
+		const n = (sub === undefined ? items() : drawer())[i]
 		if (!n || label(n) !== name) {
 			note('not found again')
 			continue
@@ -108,8 +107,8 @@ for (let m = 0; m < titles().length; m++) {
 		if (n.disabled || n.getAttribute('aria-disabled') === 'true') continue
 		ran++
 		n.click()
-		await P.frames(6)
-		await new Promise((r) => setTimeout(r, 150))
+		await P.frames(4)
+		await new Promise((r) => setTimeout(r, 60))
 		await shut()
 		if (e.activeDocumentId() !== doc) {
 			note('left the map')
