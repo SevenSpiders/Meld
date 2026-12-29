@@ -184,6 +184,8 @@ for (const job of P.env('JOBS', 'Azeroth,31,49,1').split(';')) {
 	r.redone = compare(edited, snap())
 	r.note = (await writeClient(e, e.activeRegion())).note
 	r.writtenPending = await pending()
+	// A building placed or moved bares the grass under it, in the tile and so in the region opened from it.
+	edited.noEffect = e.exportInput().noEffect?.slice() ?? edited.noEffect
 	e.closeDocument(e.activeDocumentId())
 	await open()
 	// Azeroth's alpha maps keep a share in sixteenths.
