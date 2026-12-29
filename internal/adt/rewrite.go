@@ -804,7 +804,9 @@ func rebuildChunk(m []byte, idx int, ch Changes, inMH2O, everyColor bool, texNam
 		if ch.Format.VertexColors && len(h.Colors) == ColorBytes {
 			colors = colorPiece(h.Colors, ownColors)
 		}
-		if h.Shadow != nil {
+		// A chunk without a shadow map stays without one while all of it is lit, as most of Outland's and
+		// Northrend's are: an empty map written into them changed tiles nobody edited.
+		if _, own := raw["MCSH"]; h.Shadow != nil && (own || !allLit(h.Shadow)) {
 			shadow, flags = shadowPiece(h.Shadow, flags)
 			binary.LittleEndian.PutUint32(header[mcnkShadowSize:], ShadowBytes)
 		}

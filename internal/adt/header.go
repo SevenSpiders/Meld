@@ -41,18 +41,27 @@ const (
 	mcnkShadowSize = 0x30
 )
 
+// allLit says a shadow map darkens nothing.
+func allLit(shadow []byte) bool {
+	for _, b := range shadow {
+		if b != 0 {
+			return false
+		}
+	}
+	return true
+}
+
 // shadowPiece is the MCSH payload to write for a chunk's new shadow map, and its header flags. The
-// client's own tiles give every chunk a 512-byte MCSH, even an empty one, and every chunk with a
+// 1.12 client's own tiles give every chunk a 512-byte MCSH, even an empty one, and every chunk with a
 // shadow bit set has the shadow flag (0x1), while many empty ones have it too (a survey of every
-// tile of Azeroth, Kalimdor, the Deadmines and Warsong Gulch). So the map is always written; a bit
-// set sets the flag, and an empty map leaves the flag as the chunk had it.
+// tile of Azeroth, Kalimdor, the Deadmines and Warsong Gulch). So the map is written even when empty,
+// for a chunk that had one (Rewrite asks); a bit set sets the flag, and an empty map leaves the flag as
+// the chunk had it.
 func shadowPiece(shadow []byte, flags uint32) ([]byte, uint32) {
 	out := make([]byte, ShadowBytes)
 	copy(out, shadow)
-	for _, b := range out {
-		if b != 0 {
-			return out, flags | mcnkFlagShadow
-		}
+	if !allLit(out) {
+		flags |= mcnkFlagShadow
 	}
 	return out, flags
 }

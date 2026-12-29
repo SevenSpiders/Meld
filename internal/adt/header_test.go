@@ -152,8 +152,8 @@ func TestRewriteShadowReadsBack(t *testing.T) {
 	if string(c[5].Shadow) != string(shadow) || c[5].Flags&mcnkFlagShadow == 0 {
 		t.Fatalf("chunk 5: flags %#x, shadow read back %v", c[5].Flags, c[5].Shadow != nil)
 	}
-	// An empty map is still written, as the client's tiles have it, and leaves the flag alone.
-	if len(c[6].Shadow) != ShadowBytes || c[6].Flags != c[4].Flags {
+	// An empty map is not written into a chunk without one, as most of Northrend's are.
+	if c[6].Shadow != nil || c[6].Flags != c[4].Flags {
 		t.Fatalf("chunk 6: flags %#x vs %#x, %d bytes", c[6].Flags, c[4].Flags, len(c[6].Shadow))
 	}
 	if c[5].Heights != c[4].Heights {
@@ -167,5 +167,17 @@ func TestRewriteShadowReadsBack(t *testing.T) {
 	}
 	if terrain, err = ParseTerrain(again); err != nil || string(terrain.Chunks[5].Shadow) != string(shadow) {
 		t.Fatalf("not kept: %v", err)
+	}
+
+	// An empty one replaces a chunk's own, as the 1.12 client's tiles have it, and leaves the flag alone.
+	lit, err := Rewrite(out, Changes{TileX: 32, TileY: 48, Headers: map[int]ChunkHeader{5: {Shadow: make([]byte, ShadowBytes)}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if terrain, err = ParseTerrain(lit); err != nil {
+		t.Fatal(err)
+	}
+	if s := terrain.Chunks[5].Shadow; len(s) != ShadowBytes || !allLit(s) || terrain.Chunks[5].Flags != c[5].Flags {
+		t.Fatalf("not cleared: %d bytes, flags %#x", len(s), terrain.Chunks[5].Flags)
 	}
 }
