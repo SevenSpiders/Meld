@@ -3,7 +3,7 @@
 // bytes, laid out as a map's are. Kept apart from the clipboard module, which pulls in the terrain
 // stroke, so it can be tested on its own under node.
 import type { Rect } from '../tools/brush'
-import { colorWidth } from '../terrain/vertexColors'
+import { allNeutral, colorWidth } from '../terrain/vertexColors'
 
 /** Where a paste's colours are saved for undo, moved and reported (a ColorStroke). */
 export interface ColorWriter {
@@ -15,7 +15,8 @@ export interface ColorWriter {
 /** The colours over the cell rect (inclusive vertex corners); undefined when the map has none of its own, so a paste leaves the target's alone. */
 export function copyColors(terrain: { size: number; colors: Uint8Array | null }, r: Rect): Uint8Array | undefined {
 	const src = terrain.colors
-	if (!src) return undefined
+	// All neutral is none too: what an undone stroke leaves.
+	if (!src || allNeutral(src)) return undefined
 	const from = colorWidth(terrain.size) * 4
 	const w = (r.x1 - r.x0 + 1) * 4
 	const rows = 2 * (r.z1 - r.z0) + 1

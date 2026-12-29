@@ -3,6 +3,7 @@
 // some of its edits. Spawns are not in it, since they go to the server's database, not the tiles.
 
 import type { RegionObject } from '../engine/Engine'
+import { allNeutral } from '../terrain/vertexColors'
 import { liquidsToAdt, type LiquidMap } from '../water/liquids'
 import type { ScopedEffects, TextureEffects } from '../world/groundEffects'
 import type { TextureLooks } from '../world/textureLooks'
@@ -38,12 +39,28 @@ export interface RegionKeyInput {
 	liquids: LiquidMap
 }
 
-/** The region's fingerprint: every part of `input`, so any edit Compile would write changes it. */
+/**
+ * The region's fingerprint: every part of `input`, so any edit Compile would write changes it. Shadows that
+ * darken nothing and colours that are all neutral count as none, as they are written.
+ */
 export function regionKey(input: RegionKeyInput): string {
 	const t = input.terrain
 	const s = input.settings
 	const settings = [s.palette, s.textureEffects, s.textureLooks, s.scopedEffects, s.chunkDataKnown, s.liquidsKnown, s.holesKnown]
-	return contentKey([t.heights, t.weights, t.chunkSlots, t.holes, t.noEffect, t.areaIds, t.chunkFlags, t.shadow, t.colors, JSON.stringify(settings), JSON.stringify(input.objects), JSON.stringify(liquidsToAdt(input.liquids))])
+	return contentKey([
+		t.heights,
+		t.weights,
+		t.chunkSlots,
+		t.holes,
+		t.noEffect,
+		t.areaIds,
+		t.chunkFlags,
+		t.shadow?.some((v) => v !== 0) ? t.shadow : null,
+		t.colors && !allNeutral(t.colors) ? t.colors : null,
+		JSON.stringify(settings),
+		JSON.stringify(input.objects),
+		JSON.stringify(liquidsToAdt(input.liquids)),
+	])
 }
 
 /** A part of the fingerprint: a typed array's bytes, a string, or nothing (an absent array). */

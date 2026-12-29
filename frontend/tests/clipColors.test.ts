@@ -86,3 +86,7 @@ test('colours turn and mirror with the ground', () => {
 	assert.deepEqual([...mirrorColors(c, 3, 2, 'x').subarray(0, 3)], [4, 1, 7])
 	assert.deepEqual([...mirrorColors(c, 3, 2, 'z').subarray(0, 3)], [1, 5, 7])
 })
+
+test('ground whose colours are all neutral copies none, so a paste leaves the colours of the target', () => {
+	assert.equal(copyColors({ size: SIZE, colors: neutralColors(SIZE) }, { x0: 2, z0: 3, x1: 5, z1: 5 }), undefined)
+})

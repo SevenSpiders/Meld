@@ -3,6 +3,7 @@ import { test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { cachedPending, contentKey, regionKey, type PendingAnswer, type RegionKeyInput } from '../src/lib/io/regionKey.ts'
 import type { ExportInput } from '../src/lib/io/vmangosExport.ts'
+import { neutralColors } from '../src/lib/terrain/vertexColors.ts'
 import { LIQUID_WATER, LiquidMap, newLayer } from '../src/lib/water/liquids.ts'
 
 test('the same content gives the same key, and any changed byte another', () => {
@@ -199,4 +200,15 @@ test('every key of exportInput is built from a part of the region that changes t
 			assert.notEqual(regionKey(input), base, `exportInput.${key}, edit ${n + 1}: the key stayed as it was`)
 		})
 	}
+})
+
+test('shadows that darken nothing and neutral colours are as none, since the tiles are written the same', () => {
+	const bare = region()
+	bare.terrain.shadow = bare.terrain.colors = null
+	const blank = region()
+	blank.terrain.shadow = new Uint8Array(blank.terrain.shadow!.length)
+	blank.terrain.colors = neutralColors(8)
+	assert.equal(regionKey(blank), regionKey(bare))
+	blank.terrain.colors[0]++
+	assert.notEqual(regionKey(blank), regionKey(bare))
 })

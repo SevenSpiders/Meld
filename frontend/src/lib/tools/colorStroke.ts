@@ -15,7 +15,9 @@ export type ColorGround = Pick<Terrain, 'size' | 'cellSize' | 'colors' | 'tileMa
  * Records and lays a stroke of the Vertex Colors tool. `blend` moves a vertex's colour part of the way
  * to another; the way it has come is kept in fractions while the stroke runs, since a soft brush moves it
  * less than one of the 255 steps a frame, which would round away. `finish` keeps, for undo, the colours
- * that differ (BlockSnapshot.diff). A map that had none of its own goes back to none on undo.
+ * that differ (BlockSnapshot.diff). A map that had none of its own keeps neutral ones on undo, not none: a
+ * publish in between laid the stroke's colours along the edges of the tiles beside the region too, and only
+ * a map that sends its colours takes them off there again.
  */
 export class ColorStroke {
 	private readonly had: boolean
@@ -98,17 +100,14 @@ export class ColorStroke {
 		this.lastBlock = null
 		const rect = patch?.rect
 		if (!patch || !rect) {
-			// Nothing changed: a map that had no colours of its own still has none.
-			if (!this.had) g.setColors(null)
+			// Nothing changed: a map that had no colours of its own still has none, but for what another member of a shared session painted meanwhile.
+			if (!this.had && g.colors && allNeutral(g.colors)) g.setColors(null)
 			return null
 		}
-		const had = this.had
 		const apply = (undo: boolean) => {
 			const colors = g.ensureColors()
 			patch.apply(colors, undo)
 			g.touchColors(rect)
-			// Back to none, but not where another member of a shared session has painted since.
-			if (undo && !had && allNeutral(colors)) g.setColors(null)
 		}
 		return { label: this.label, bytes: patch.bytes, undo: () => apply(true), redo: () => apply(false) }
 	}

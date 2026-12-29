@@ -106,13 +106,13 @@ describe('a stroke', () => {
 		expect(at(g, 8, 16)).toEqual([130, 120, NEUTRAL, 255])
 	})
 
-	test('undo gives a map without colours none back, and redo the same ones', () => {
+	test('undo leaves a map without colours neutral ones, which a publish takes off the tiles beside it with, and redo gives the same ones', () => {
 		const { g } = ground()
 		const cmd = paint(g, 10, 10, 6, 0.5, [10, 20, 30], 0.5, 3)!
 		const after = g.colors!.slice()
 		expect(cmd.bytes).toBeGreaterThan(0)
 		cmd.undo()
-		expect(g.colors).toBeNull()
+		expect(g.colors).toEqual(neutralColors(g.size))
 		cmd.redo()
 		expect(g.colors).toEqual(after)
 	})
