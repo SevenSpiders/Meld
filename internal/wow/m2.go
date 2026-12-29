@@ -45,11 +45,11 @@ func (r reader) cstr(off, n int) string {
 // M2Array at 0x13C.
 const m2HeaderSize = 0x144
 
-// ErrNothingToDraw is what ParseM2 returns for a model the client draws nothing of: no batch it
+// ErrNothingToDraw is what ParseM2 (and wmoMesh, for a building of collision faces alone) returns for a model the client draws nothing of: no batch it
 // shows, and no light, emitter or ribbon, such as an open door's collision blocker or an
 // invisible trigger. It is a known, permanent state, not a broken model (#333): Client.Model
 // answers such a model with its collision hull and no groups, which the editor draws as a marker.
-var ErrNothingToDraw = errors.New("m2: no renderable batches")
+var ErrNothingToDraw = errors.New("nothing of the model is drawn")
 
 // ParseM2 parses a pre-WotLK (version 256-263) M2 model using the first
 // (highest detail) view. Geometry is the bind pose; the idle animation,
