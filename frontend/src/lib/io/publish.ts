@@ -1,7 +1,7 @@
 // A map made for the client (File › New World): what a publish of it sends, and that publish.
 import { PublishAzerothCoreMap, PublishCMaNGOSMap, PublishVmangosMap } from '../wails/App'
 import type { Engine } from '../engine/Engine'
-import { mapToTiles, type ExportObject } from './vmangosExport'
+import { mapToTiles, paintNotes, type ExportObject } from './vmangosExport'
 import { TILE_SIZE, teleportCommand, wmoOnlyTiles } from './portCoords'
 import { maskBytes } from '../terrain/tileMask'
 import { TILE_CELLS } from '../wow/format'
@@ -26,8 +26,7 @@ export function publishInput(engine: Engine): PublishInput | string {
 	const tx0 = ref.tileX ?? 0
 	const ty0 = ref.tileY ?? 0
 	const out = mapToTiles(input, { x: tx0, y: ty0, present })
-	const notes: string[] = []
-	if (out.colorChunks) notes.push(`${out.colorChunks} chunks painted with a colour were left out`)
+	const notes = paintNotes(out)
 	if (out.outside) notes.push(`${out.outside} models outside the map were left out`)
 	// A WMO-only map is its first building: the WDT places it, and the map has no tiles.
 	let global: ExportObject | undefined

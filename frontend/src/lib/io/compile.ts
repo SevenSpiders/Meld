@@ -9,7 +9,7 @@ import type { Engine } from '../engine/Engine'
 import { editor, prefs, setStatus } from '../state/editor.svelte'
 import { cachedPending } from './regionKey'
 import { floatsToBase64 } from './base64'
-import { mapToTiles } from './vmangosExport'
+import { mapToTiles, paintNotes } from './vmangosExport'
 import { TILE_CHUNKS } from '../wow/format'
 import { vmangos } from '../wails/models'
 import { EventsOn } from '../wails/runtime'
@@ -84,9 +84,11 @@ export function exportSpawnSql(engine: Engine) {
  */
 function regionPaint(engine: Engine, size: number) {
 	const perRow = TILE_CHUNKS * size
-	const tiles = mapToTiles(engine.exportInput()).tiles
+	const out = mapToTiles(engine.exportInput())
+	const tiles = out.tiles
 	const block = (t: { X: number; Y: number }, chunk: number) => (t.Y * TILE_CHUNKS + Math.floor(chunk / TILE_CHUNKS)) * perRow + t.X * TILE_CHUNKS + (chunk % TILE_CHUNKS)
 	return {
+		notes: paintNotes(out),
 		paint: tiles.flatMap((t) => t.Paint.map((p) => ({ chunk: block(t, p.Chunk), textures: p.Textures, weights: p.Weights, effects: p.Effects, ownEffects: p.OwnEffects, flags: p.Flags, noEffect: p.NoEffect ?? undefined }))),
 		// The chunk headers, by block chunk; for a map saved before it kept chunk data, only holes and shadows (#644).
 		headers: tiles.flatMap((t) => (t.Headers ?? []).map((h) => ({ ...h, chunk: block(t, h.chunk) }))),
@@ -96,10 +98,11 @@ function regionPaint(engine: Engine, size: number) {
 /** A region as the compile names and builds it. */
 type RegionBlock = { mapName: string; x: number; y: number; size: number }
 
-/** The active region's edit as the region save takes it (and the Publish window's list, #959). */
-export function regionEdit(engine: Engine, region: RegionBlock) {
+/** The active region's edit as the region save takes it (and the Publish window's list, #959). `notes` gets what it leaves out of the paint. */
+export function regionEdit(engine: Engine, region: RegionBlock, notes?: string[]) {
 	const water = engine.regionLiquids()
-	const { paint, headers } = regionPaint(engine, region.size)
+	const { paint, headers, notes: left } = regionPaint(engine, region.size)
+	notes?.push(...left.map((n) => `${n[0].toUpperCase()}${n.slice(1)}.`))
 	const heights = engine.outerHeights()
 	return {
 		mapName: region.mapName,
@@ -187,7 +190,8 @@ export async function writeClient(engine: Engine, region: RegionBlock): Promise<
 	if (engine.activeDocument() !== d) throw new Error(`${name} was closed before it was written`)
 	const compiled = { key: engine.regionKey(), changes: d.history.changes }
 	const skip = skippedTiles(d.leftOut)
-	const res = await saveRegion({ ...regionEdit(engine, region), skip })
+	const paintLeft: string[] = []
+	const res = await saveRegion({ ...regionEdit(engine, region, paintLeft), skip })
 	const left = res.skipped ?? []
 	if (left.length) {
 		// The patch still lacks the left-out tiles' edits: whether it does is asked of the Go side again.
@@ -213,7 +217,7 @@ export async function writeClient(engine: Engine, region: RegionBlock): Promise<
 	const wrote = res.building
 		? `${verb} ${region.mapName}'s building (its WDT) for ${res.patch}.`
 		: `${verb} ${res.changed} of ${res.tiles} tiles of ${name} for the client (${res.patch})${unchanged ? `, ${unchanged} unchanged` : ''}${outside}.`
-	return { ...out, note: wrote + leftTiles + applyNote(res) }
+	return { ...out, note: [wrote, ...paintLeft].join(' ') + leftTiles + applyNote(res) }
 }
 
 /** The region's tiles, "x_y". */

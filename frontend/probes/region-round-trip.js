@@ -19,7 +19,7 @@ const rnd = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967
 /** All a region save writes, as plain values to compare. */
 const snap = () => {
 	const t = e.terrain
-	const L = e.doc.liquids
+	const L = e.debug.doc.liquids
 	const liquids = []
 	for (let c = 0; c < L.side * L.side; c++) {
 		for (const l of L.layers(c)) {

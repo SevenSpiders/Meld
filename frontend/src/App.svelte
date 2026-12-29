@@ -59,7 +59,7 @@
 	import { refreshGameClient } from './lib/io/game'
 	import { initWow } from './lib/wow/api'
 	import { defaultLayerTextures } from './lib/wow/defaults'
-	import { LAYERS } from './lib/terrain/layers'
+	import { BARE_SWATCH, LAYERS } from './lib/terrain/layers'
 	import { docs, editor, prefs, ui, wow } from './lib/state/editor.svelte'
 	import { applyUiScale } from './lib/ui/uiScale'
 	import { bindKeymap, commandFor, syncKeymap } from './lib/ui/commands'
@@ -146,12 +146,14 @@
 	// The effect is keyed on `wantsDefaultPalette` alone (#598), so an edit or a palette change that
 	// keeps it true doesn't fetch again; a result equal to the palette (a client with none of the
 	// tilesets) is not written, since the new array would set it off once more.
-	const isDefaultPalette = (palette: string[]) => palette.every((p) => LAYERS.some((l) => l.swatch === p))
+	const isDefaultPalette = (palette: string[]) => palette.every((p) => p === BARE_SWATCH || LAYERS.some((l) => l.swatch === p))
 	const wantsDefaultPalette = $derived(wow.loaded && isDefaultPalette(editor.palette))
 	$effect(() => {
 		if (!wantsDefaultPalette) return
-		defaultLayerTextures().then((t) => {
+		defaultLayerTextures().then((defaults) => {
 			const cur = editor.palette
+			// A dungeon's ground keeps the entry of its chunks without textures, after the default ones.
+			const t = [...defaults, ...cur.slice(defaults.length)]
 			if (!isDefaultPalette(cur) || (t.length === cur.length && t.every((p, i) => p === cur[i]))) return
 			editor.palette = t
 		})

@@ -1,7 +1,8 @@
-import { CHUNK_CELLS, NO_TEXTURE, SLOTS, SPLAT_PER_CELL } from '../terrain/chunkPaint'
+import { CHUNK_CELLS, NO_TEXTURE, SLOTS, SPLAT_PER_CELL, normalizeTexel } from '../terrain/chunkPaint'
 import { liquidsToAdt, type AdtLiquid, type LiquidMap } from '../water/liquids'
 import { chunkNoEffect } from '../world/groundEffects'
 import { CHUNK_IMPASSABLE } from '../terrain/chunkFlags'
+import { BARE_SWATCH } from '../terrain/layers'
 import { SHADOW_PER_CELL, chunkShadowBits } from '../terrain/bakedShadows'
 import { chunkColors } from '../terrain/vertexColors'
 import { bytesToBase64, floatsToBase64 } from './base64'
@@ -168,8 +169,10 @@ export interface TileLayout {
 
 export interface ExportOut {
 	tiles: TileOut[]
-	/** Chunks whose paint uses a colour rather than a texture, which the client can't show, so it isn't written. */
+	/** Chunks painted with a colour rather than a texture somewhere: the client can't show it, so that part isn't written. */
 	colorChunks: number
+	/** Chunks the client has without a texture that were painted in part: what is painted there covers them whole. */
+	bareChunks: number
 	/** Models outside the map, or on a tile left out of it, which aren't written. */
 	outside: number
 }
@@ -188,6 +191,7 @@ export function mapToTiles(input: ExportInput, layout?: TileLayout): ExportOut {
 	const paintSide = input.size / CHUNK_CELLS
 	const tiles: TileOut[] = []
 	let colorChunks = 0
+	let bareChunks = 0
 
 	// Models, by the tile they stand in.
 	const objectsOf = (tx: number, ty: number): ObjectOut[] =>
@@ -226,19 +230,24 @@ export function mapToTiles(input: ExportInput, layout?: TileLayout): ExportOut {
 					const gx = tx * CHUNKS_PER_TILE + cx
 					const gz = ty * CHUNKS_PER_TILE + cy
 					const chunk = gz * paintSide + gx
-					// The chunk's textures that are in use, in slot order. A slot without one is dropped.
+					// The chunk's textures that are in use, in slot order. A slot without one is dropped, and so is a
+					// colour, whose texels go to the chunk's textures; a chunk of colours alone has nothing to write.
 					const used: number[] = []
+					const colors: number[] = []
+					let bare = false
 					for (let k = 0; k < SLOTS; k++) {
 						const i = input.chunkSlots[chunk * SLOTS + k]
-						if (i !== NO_TEXTURE) used.push(k)
+						if (i === NO_TEXTURE) continue
+						const name = input.palette[i] ?? ''
+						if (name && !isColor(name)) used.push(k)
+						else if (name === BARE_SWATCH) bare = true
+						else colors.push(k)
 					}
+					if (colors.length) colorChunks++
 					if (used.length === 0) continue
+					if (bare) bareChunks++
 					const names = used.map((k) => input.palette[input.chunkSlots[chunk * SLOTS + k]] ?? '')
 					const effects = used.map((k) => (input.effectAt ? input.effectAt(input.chunkSlots[chunk * SLOTS + k], gx, gz) : (input.effects?.[input.chunkSlots[chunk * SLOTS + k]] ?? 0)))
-					if (names.some((n) => !n || isColor(n))) {
-						colorChunks++
-						continue
-					}
 					// Four weights per texel, in the used slots' order.
 					const weights = new Uint8Array(TEXELS_PER_CHUNK * TEXELS_PER_CHUNK * SLOTS)
 					for (let v = 0; v < TEXELS_PER_CHUNK; v++) {
@@ -248,6 +257,7 @@ export function mapToTiles(input: ExportInput, layout?: TileLayout): ExportOut {
 							const src = (z * splatRes + x) * SLOTS
 							const dst = (v * TEXELS_PER_CHUNK + u) * SLOTS
 							used.forEach((k, j) => (weights[dst + j] = input.weights[src + k]))
+							if (bare || colors.length) normalizeTexel(weights, dst)
 						}
 					}
 					const out: PaintOut = { Chunk: cy * CHUNKS_PER_TILE + cx, Textures: names, Weights: bytesToBase64(weights), Effects: effects }
@@ -302,5 +312,14 @@ export function mapToTiles(input: ExportInput, layout?: TileLayout): ExportOut {
 			tiles.push(tile)
 		}
 	}
-	return { tiles, colorChunks, outside }
+	return { tiles, colorChunks, bareChunks, outside }
+}
+
+/** What a write leaves out or fills in of the paint, for its status line. */
+export function paintNotes(out: Pick<ExportOut, 'colorChunks' | 'bareChunks'>): string[] {
+	const notes: string[] = []
+	const chunks = (n: number) => `${n} ${n === 1 ? 'chunk' : 'chunks'}`
+	if (out.colorChunks) notes.push(`the plain colours painted in ${chunks(out.colorChunks)} were left out, since the client shows only textures`)
+	if (out.bareChunks) notes.push(`${chunks(out.bareChunks)} without a texture in the client ${out.bareChunks === 1 ? 'takes' : 'take'} the texture painted there all over`)
+	return notes
 }

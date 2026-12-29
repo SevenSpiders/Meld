@@ -49,7 +49,7 @@ export async function loadChanges(engine: Engine): Promise<ChangesView> {
 	if (region) {
 		view = empty(regionName(region))
 		view.tickable = true
-		const res = await regionPending(regionEdit(engine, region))
+		const res = await regionPending(regionEdit(engine, region, view.notes))
 		view.files = res.list ?? []
 		view.tiles = res.tiles
 		await addSpawns(engine, view)

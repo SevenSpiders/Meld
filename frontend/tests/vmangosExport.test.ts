@@ -2,6 +2,7 @@
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { NO_TEXTURE, SLOTS, SPLAT_PER_CELL } from '../src/lib/terrain/chunkPaint.ts'
+import { BARE_SWATCH } from '../src/lib/terrain/layers.ts'
 import { mapToTiles, TILE_CELLS, type ExportInput } from '../src/lib/io/vmangosExport.ts'
 import { base64ToBytes, base64ToFloats } from '../src/lib/io/base64.ts'
 import { colorWidth, neutralColors } from '../src/lib/terrain/vertexColors.ts'
@@ -73,6 +74,31 @@ test('a chunk painted with a colour is left out and counted', () => {
 	const out = mapToTiles(inp)
 	assert.equal(out.tiles[0].Paint.length, 0)
 	assert.equal(out.colorChunks, 256)
+})
+
+test('a chunk the client has no texture on stays out until it is painted, then takes the paint all over', () => {
+	const inp = input(128, { palette: ['a.blp', 'b.blp', BARE_SWATCH] })
+	for (let c = 0; c < 256; c++) inp.chunkSlots[c * SLOTS] = 2
+	let out = mapToTiles(inp)
+	assert.deepEqual([out.tiles[0].Paint.length, out.colorChunks, out.bareChunks], [0, 0, 0])
+	// A dab of both textures on chunk 0's first texel.
+	inp.chunkSlots.set([2, 1, 0], 0)
+	inp.weights.set([155, 60, 40, 0], 0)
+	out = mapToTiles(inp)
+	assert.deepEqual([out.tiles[0].Paint.length, out.colorChunks, out.bareChunks], [1, 0, 1])
+	const { Textures, Weights } = out.tiles[0].Paint[0]
+	assert.deepEqual(Textures, ['b.blp', 'a.blp'])
+	assert.deepEqual([...base64ToBytes(Weights).subarray(0, 8)], [153, 102, 0, 0, 255, 0, 0, 0])
+})
+
+test('a plain colour painted beside a texture is left out, and the texture stays', () => {
+	const inp = input(128, { palette: ['a.blp', '#5d8a2f'] })
+	inp.chunkSlots[1] = 1
+	inp.weights.set([55, 200, 0, 0], 0)
+	const out = mapToTiles(inp)
+	assert.deepEqual([out.tiles[0].Paint.length, out.colorChunks], [256, 1])
+	assert.deepEqual(out.tiles[0].Paint[0].Textures, ['a.blp'])
+	assert.equal(base64ToBytes(out.tiles[0].Paint[0].Weights)[0], 255)
 })
 
 test("a model goes to the tile it stands in, in that tile's own coordinates", () => {
