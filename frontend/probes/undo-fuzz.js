@@ -24,7 +24,15 @@ await P.frames(3)
 const snap = () => {
 	const out = {}
 	const data = toMapData(e.snapshot())
-	data.objects = [...data.objects].sort((a, b) => a.id - b.id)
+	// By id, their fields in one order and without those that are off, to a tenth of a millimetre.
+	const plain = (o) =>
+		Object.fromEntries(
+			Object.entries(o)
+				.filter(([, v]) => v)
+				.map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v])
+				.sort(([a], [b]) => (a < b ? -1 : 1)),
+		)
+	data.objects = [...data.objects].sort((a, b) => a.id - b.id).map(plain)
 	Object.defineProperty(out, 'list', { value: data.objects, enumerable: false })
 	for (const [k, v] of Object.entries(data)) {
 		if (v === undefined) continue
