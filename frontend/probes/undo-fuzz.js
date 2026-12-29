@@ -23,6 +23,8 @@ await P.frames(3)
 /** A hash of each part of the map file. */
 const snap = () => {
 	const out = {}
+	// Neutral colours all over are none: an undone first stroke leaves them, so that a publish clears an earlier one's.
+	const plainColors = e.terrain.colors?.every((v, i) => i % 4 === 3 || v === 0x7f)
 	const data = toMapData(e.snapshot())
 	// By id, their fields in one order and without those that are off, to a tenth of a millimetre.
 	const plain = (o) =>
@@ -35,7 +37,7 @@ const snap = () => {
 	data.objects = [...data.objects].sort((a, b) => a.id - b.id).map(plain)
 	Object.defineProperty(out, 'list', { value: data.objects, enumerable: false })
 	for (const [k, v] of Object.entries(data)) {
-		if (v === undefined) continue
+		if (v === undefined || (k === 'colors' && plainColors)) continue
 		const s = typeof v === 'string' ? v : JSON.stringify(v)
 		let h = 5381
 		for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) | 0
