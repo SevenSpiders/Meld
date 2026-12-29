@@ -92,12 +92,7 @@ func normalizeTexel(w []byte) {
 // alpha bytes, layer records and predominant texture map, so an unpainted chunk is written as the
 // client has it.
 func (p *ChunkPaint) KeepClientAlpha(own TexChunk, weights []byte, perSide int) {
-	p.keepAlpha(own, weights, perSide, nil)
-	kept := p.kept != nil
-	for _, k := range p.kept {
-		kept = kept && k
-	}
-	if kept && len(p.Layers) == len(own.Layers) {
+	if p.keepAlpha(own, weights, perSide) && len(p.Layers) == len(own.Layers) {
 		p.ClientAlpha = true
 		p.Predominant = nil
 	}
@@ -108,35 +103,30 @@ func (p *ChunkPaint) KeepClientAlpha(own TexChunk, weights []byte, perSide int) 
 // layer doesn't come back from a weight as the alpha it was, so a region opened again would be written
 // otherwise than the save before left it, though nothing was painted since.
 func (p *ChunkPaint) KeepPatchedAlpha(patched TexChunk, weights []byte, perSide int) {
-	if !p.ClientAlpha {
-		p.keepAlpha(patched, weights, perSide, p.kept)
+	if !p.ClientAlpha && p.keepAlpha(patched, weights, perSide) && len(p.Layers) == len(patched.Layers) {
+		p.Predominant = patched.Predominant
 	}
 }
 
-// keepAlpha is KeepClientAlpha's work on the texels skip doesn't name, and leaves those it kept, and skip's,
-// in p.kept.
-func (p *ChunkPaint) keepAlpha(own TexChunk, weights []byte, perSide int, skip []bool) {
+// keepAlpha is KeepClientAlpha's work on p's layers, and says whether every texel was kept.
+func (p *ChunkPaint) keepAlpha(own TexChunk, weights []byte, perSide int) bool {
 	n := len(own.Layers)
 	if n == 0 || n > 4 || n > len(p.Layers) || len(own.Alpha) < n-1 || perSide <= 0 || AlphaSize%perSide != 0 ||
 		len(weights) != perSide*perSide*4 {
-		return
+		return false
 	}
 	for k := range p.Layers {
 		if k < n && !strings.EqualFold(p.Layers[k].Texture, own.Layers[k].Texture) {
-			return
+			return false
 		}
 		if k > 0 && len(p.Layers[k].Alpha) != AlphaSize*AlphaSize {
-			return
+			return false
 		}
 	}
-	p.kept = make([]bool, perSide*perSide)
-	copy(p.kept, skip)
 	client := ClientWeights(own, perSide)
 	step := AlphaSize / perSide
+	all := true
 	for t := 0; t < perSide*perSide; t++ {
-		if p.kept[t] {
-			continue
-		}
 		same := true
 		for k := range p.Layers {
 			want := byte(0)
@@ -149,9 +139,9 @@ func (p *ChunkPaint) keepAlpha(own TexChunk, weights []byte, perSide int, skip [
 			}
 		}
 		if !same {
+			all = false
 			continue
 		}
-		p.kept[t] = true
 		u, v := t%perSide, t/perSide
 		for by := 0; by < step; by++ {
 			row := (v*step+by)*AlphaSize + u*step
@@ -166,6 +156,7 @@ func (p *ChunkPaint) keepAlpha(own TexChunk, weights []byte, perSide int, skip [
 			}
 		}
 	}
+	return all
 }
 
 // ownLayers is a chunk's own MCLY (raw: its sub-chunk header and records) with the effects and look

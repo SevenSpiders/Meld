@@ -48,8 +48,6 @@ type ChunkPaint struct {
 	// ClientAlpha says Layers are the chunk's own, unpainted (KeepClientAlpha): its layer records and
 	// alpha bytes stay as they are, but for a layer's Effect (when not 0 or OwnEffect) and Flags (when set).
 	ClientAlpha bool
-	// kept marks the texels whose alpha is the chunk's own (keepAlpha), a block of the weights each.
-	kept []bool
 }
 
 // Object is a model to place on the tile, in the file's own space: X east, Y up, Z south, with a

@@ -195,7 +195,7 @@ func TestPaintedChunkReadsBackTheSame(t *testing.T) {
 		}
 		names = append(names[:2:2], names[2], `Tileset\Elwynn\ElwynnFlowers.blp`)
 		save := func(weights []byte, before *TexChunk) []byte {
-			p := ChunkPaint{Layers: LayersFromWeights(names, weights, 32)}
+			p := ChunkPaint{Layers: LayersFromWeights(names, weights, 32), Predominant: PredominantFromWeights(4, weights, 32)}
 			p.KeepClientAlpha(read(root), weights, 32)
 			if before != nil {
 				p.KeepPatchedAlpha(*before, weights, 32)

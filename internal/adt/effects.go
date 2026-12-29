@@ -147,6 +147,19 @@ func writeNoEffect(header []byte, bits []uint8) {
 	}
 }
 
+// readPredominant unpacks a chunk's per-cell layer indices from its header's two-bit map, as
+// writePredominant packs them; nil for a chunk without a header.
+func readPredominant(m []byte) []uint8 {
+	if len(m) < mcnkHeaderLen {
+		return nil
+	}
+	pred := make([]uint8, CellsPerChunk*CellsPerChunk)
+	for i := range pred {
+		pred[i] = m[mcnkPredTex+i/4] >> (2 * (i % 4)) & 3
+	}
+	return pred
+}
+
 // writePredominant packs a chunk's per-cell layer indices into the header's two-bit map.
 func writePredominant(header []byte, pred []uint8) {
 	if len(pred) != CellsPerChunk*CellsPerChunk {

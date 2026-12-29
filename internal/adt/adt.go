@@ -92,6 +92,8 @@ type TexLayer struct {
 type TexChunk struct {
 	Layers []TexLayer
 	Alpha  [][]byte
+	// Predominant is the layer the game grows ground effects by in each of the 64 cells (row-major).
+	Predominant []uint8
 }
 
 // Textures is the texture data of one tile.
@@ -347,6 +349,7 @@ func parseTexChunk(data []byte, names []string, c chunk, bigAlpha, fix bool) (Te
 	var tc TexChunk
 	var alphaOffsets []uint32
 	h := c.start
+	tc.Predominant = readPredominant(data[h:c.end])
 	if mcly, ok := subChunk(data, h, c.end, u32(data, h+0x1c), "MCLY"); ok {
 		for o := mcly.start; o+16 <= mcly.end; o += 16 {
 			id := int(u32(data, o))
