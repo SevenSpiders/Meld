@@ -194,6 +194,9 @@ func TestACSpawnsRoundTripLive(t *testing.T) {
 					// A new spawn in the usual pose has its template's.
 					s.StandState = 7
 				}
+				if s.RespawnSecs == 0 {
+					s.RespawnSecs = RespawnSeconds // the editor's default for a new spawn without a time
+				}
 				s.Pool, s.PoolLimit, s.PoolChance, s.MotherPool, s.Leader, s.FollowDist, s.FollowAngle, s.GroupFlags, s.Events = 0, 0, 0, 0, 0, 0, 0, 0, nil
 				edits = append(edits, SpawnEdit{Spawn: s, Created: true})
 				want[k[:1]+strconv.Itoa(next)] = s
@@ -211,6 +214,57 @@ func TestACSpawnsRoundTripLive(t *testing.T) {
 			}
 			did = append(did, fmt.Sprintf("edit %d %s", what, k))
 			edits = append(edits, SpawnEdit{Spawn: s, Original: &o})
+		}
+		// A formation of up to three creatures in none, and a pool of up to three spawns of one kind in none,
+		// each perhaps in a master pool.
+		edited := map[string]bool{}
+		for _, e := range edits {
+			k := "c"
+			if e.Spawn.Kind == KindObject {
+				k = "o"
+			}
+			edited[k+strconv.Itoa(e.Spawn.GUID)] = true
+		}
+		change := func(k string, f func(*WorldSpawn)) {
+			s, o := want[k], was[k]
+			f(&s)
+			want[k], edited[k] = s, true
+			touched[s.GUID] = touched[s.GUID] || s.Kind != KindObject
+			edits = append(edits, SpawnEdit{Spawn: s, Original: &o})
+		}
+		free := func(kind string, ok func(WorldSpawn) bool) []string {
+			var out []string
+			for k, s := range was {
+				if len(out) < 3 && k[:1] == kind && !edited[k] && ok(s) {
+					out = append(out, k)
+				}
+			}
+			return out
+		}
+		if g := free("c", func(s WorldSpawn) bool { return s.Leader == 0 }); len(g) > 1 {
+			leader := want[g[0]].GUID
+			for i, k := range g {
+				change(k, func(s *WorldSpawn) {
+					s.Leader, s.GroupFlags = leader, FormationMove|FormationAggro
+					if i > 0 {
+						s.FollowDist, s.FollowAngle = float32(3+i), 1.5
+					}
+				})
+			}
+			did = append(did, fmt.Sprint("formation ", g))
+		}
+		kind := []string{"c", "o"}[rng.Intn(2)]
+		if g := free(kind, func(s WorldSpawn) bool { return s.Pool == 0 }); len(g) > 1 {
+			mother := rng.Intn(2) * 100000900
+			for i, k := range g {
+				change(k, func(s *WorldSpawn) {
+					s.Pool, s.PoolLimit, s.PoolName, s.PoolChance = 100000800, 1, "Probe's pool", float32(i*10)
+					if mother != 0 {
+						s.MotherPool, s.MotherLimit = mother, 2
+					}
+				})
+			}
+			did = append(did, fmt.Sprint("pool ", g))
 		}
 		if len(edits) == 0 {
 			continue
