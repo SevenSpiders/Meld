@@ -1,4 +1,4 @@
-// Random edits of client regions there and back, in a throwaway client: an unedited block has nothing to publish, undoing every edit gives the block back with nothing to publish, redoing them the edits, and the block published and opened again holds what was edited. PROBE_JOBS lists the blocks (map,x,y,size;…), PROBE_SEED the edits, PROBE_DO their kinds.
+// Random edits of client regions there and back, in a throwaway client: an unedited block has nothing to publish, undoing every edit gives the block back with nothing to publish, redoing them the edits, and the block published and opened again holds what was edited. PROBE_JOBS lists the blocks (map,x,y,size;…), PROBE_SEED the edits, PROBE_DO their kinds, PROBE_ROUNDS how often each block is edited, published and opened again, and PROBE_FILE=1 publishes it from its saved map file.
 // touches: internal/vmangos/region.go, internal/vmangos/tile.go, internal/vmangos/export.go, internal/adt/rewrite.go, internal/adt/mh2owrite.go, frontend/src/lib/io/compile.ts, frontend/src/lib/io/vmangosExport.ts, frontend/src/lib/io/region.ts
 // tier: manual
 // timeout: 900
@@ -8,6 +8,8 @@ await P.until(() => wow.loaded || null, 60000, 'the client')
 await P.sandboxClient()
 const { openWowRegion } = await P.app('/src/lib/io/region.ts')
 const { regionEdit, regionPending, writeClient } = await P.app('/src/lib/io/compile.ts')
+const { toMapData, fromMapData } = await P.app('/src/lib/io/mapData.ts')
+const App = window.go.main.App
 const { selectObjects } = await P.app('/src/lib/state/selection.ts')
 let seed = P.env('SEED', 1)
 // Nothing here is looked at: the camera is high up with its back to the ground, so a frame draws little.
@@ -120,78 +122,91 @@ for (const job of P.env('JOBS', 'Azeroth,31,49,1').split(';')) {
 		await e.clientLayers()
 		await P.frames(3)
 	}
+	const good = () => [r.opened, r.undone, r.undonePending, r.redone, r.file ?? {}, r.writtenPending, r.reopened, r.reopenedPending].every(empty)
 	await open()
 	r.opened = await pending()
-	const start = snap()
-	const steps = e.history.position
-	const ws = e.terrain.worldSize
-	const V3 = e.controller.target.constructor
-	const event = { altKey: false, ctrlKey: false, shiftKey: false, button: 0 }
-	r.without = []
-	for (const what of P.env('DO', 'sculpt,paint,water,vertex,area,impassable,noTufts,shadow,hole,move,turn,delete,copy').split(',')) {
-		const p = { x: 10 + rnd() * (ws - 20), z: 10 + rnd() * (ws - 20) }
-		const q = { x: Math.min(ws - 1, Math.max(1, p.x + (rnd() - 0.5) * 60)), z: Math.min(ws - 1, Math.max(1, p.z + (rnd() - 0.5) * 60)) }
-		const was = e.history.position
-		editor.brush.radius = 18
-		editor.brush.strength = 1
-		editor.brush.falloff = 0.5
-		const tool = ['sculpt', 'paint', 'water', 'vertex'].includes(what) ? what : ['area', 'impassable', 'noTufts', 'shadow'].includes(what) ? 'mapdata' : 'select'
-		editor.tool = tool
-		const textures = editor.palette.flatMap((p, i) => (p.startsWith('#') ? [] : [i]))
-		editor.paintLayer = textures.length ? textures[Math.floor(rnd() * textures.length)] : 0
-		editor.waterMode = 'paint'
-		editor.vertexColor = '#405060'
-		editor.mapDataArea = 12
-		if (tool === 'mapdata') editor.mapDataMode = what
-		await P.frames(1)
-		if (tool !== 'select') {
-			const t = e.debug.tools[tool]
-			const hit = (s) => new V3(s.x, e.terrain.heightAt(s.x, s.z), s.z)
-			t.onDown(e.debug.ctx, hit(p), event)
-			for (let i = 0; i < 8; i++) {
-				t.tick?.(e.debug.ctx, 0.05, hit({ x: p.x + ((q.x - p.x) * i) / 7, z: p.z + ((q.z - p.z) * i) / 7 }))
-				await P.frames(1)
+	const rounds = P.env('ROUNDS', 1)
+	for (let round = 0; round < rounds; round++) {
+		if (round) r.earlier = [...(r.earlier ?? []), good() ? 'ok' : JSON.stringify(r)]
+		const start = snap()
+		const steps = e.history.position
+		const ws = e.terrain.worldSize
+		const V3 = e.controller.target.constructor
+		const event = { altKey: false, ctrlKey: false, shiftKey: false, button: 0 }
+		r.without = []
+		for (const what of P.env('DO', 'sculpt,paint,water,vertex,area,impassable,noTufts,shadow,hole,move,turn,delete,copy').split(',')) {
+			const p = { x: 10 + rnd() * (ws - 20), z: 10 + rnd() * (ws - 20) }
+			const q = { x: Math.min(ws - 1, Math.max(1, p.x + (rnd() - 0.5) * 60)), z: Math.min(ws - 1, Math.max(1, p.z + (rnd() - 0.5) * 60)) }
+			const was = e.history.position
+			editor.brush.radius = 18
+			editor.brush.strength = 1
+			editor.brush.falloff = 0.5
+			const tool = ['sculpt', 'paint', 'water', 'vertex'].includes(what) ? what : ['area', 'impassable', 'noTufts', 'shadow'].includes(what) ? 'mapdata' : 'select'
+			editor.tool = tool
+			const textures = editor.palette.flatMap((p, i) => (p.startsWith('#') ? [] : [i]))
+			editor.paintLayer = textures.length ? textures[Math.floor(rnd() * textures.length)] : 0
+			editor.waterMode = 'paint'
+			editor.vertexColor = '#405060'
+			editor.mapDataArea = 12
+			if (tool === 'mapdata') editor.mapDataMode = what
+			await P.frames(1)
+			if (tool !== 'select') {
+				const t = e.debug.tools[tool]
+				const hit = (s) => new V3(s.x, e.terrain.heightAt(s.x, s.z), s.z)
+				t.onDown(e.debug.ctx, hit(p), event)
+				for (let i = 0; i < 8; i++) {
+					t.tick?.(e.debug.ctx, 0.05, hit({ x: p.x + ((q.x - p.x) * i) / 7, z: p.z + ((q.z - p.z) * i) / 7 }))
+					await P.frames(1)
+				}
+				t.onUp(e.debug.ctx, hit(q), event)
+			} else if (what === 'hole') {
+				const [cx, cz] = [p.x, p.z].map((v) => Math.floor(v / e.terrain.cellSize) & ~1)
+				editor.selection = { x0: cx, z0: cz, x1: cx + 4, z1: cz + 4 }
+				e.setHoleInSelection(true)
+				editor.selection = null
+			} else {
+				const roots = e.objects.list().filter((o) => !o.parent)
+				if (roots.length) {
+					const o = roots[Math.floor(rnd() * roots.length)]
+					selectObjects(e.objects, [o.id])
+					if (what === 'delete') e.deleteSelected()
+					if (what === 'copy') e.duplicateSelected()
+					if (what === 'move') e.nudgeSelected(3, 2, 0, 0)
+					if (what === 'turn') e.nudgeSelected(0, 0, 0, 0.7)
+					selectObjects(e.objects, [])
+				}
 			}
-			t.onUp(e.debug.ctx, hit(q), event)
-		} else if (what === 'hole') {
-			const [cx, cz] = [p.x, p.z].map((v) => Math.floor(v / e.terrain.cellSize) & ~1)
-			editor.selection = { x0: cx, z0: cz, x1: cx + 4, z1: cz + 4 }
-			e.setHoleInSelection(true)
-			editor.selection = null
-		} else {
-			const roots = e.objects.list().filter((o) => !o.parent)
-			if (roots.length) {
-				const o = roots[Math.floor(rnd() * roots.length)]
-				selectObjects(e.objects, [o.id])
-				if (what === 'delete') e.deleteSelected()
-				if (what === 'copy') e.duplicateSelected()
-				if (what === 'move') e.nudgeSelected(3, 2, 0, 0)
-				if (what === 'turn') e.nudgeSelected(0, 0, 0, 0.7)
-				selectObjects(e.objects, [])
-			}
+			await P.frames(1)
+			if (e.history.position === was) r.without.push(what)
 		}
-		await P.frames(1)
-		if (e.history.position === was) r.without.push(what)
+		const edited = snap()
+		const n = e.history.position - steps
+		for (let i = 0; i < n; i++) e.history.undo()
+		await P.frames(2)
+		r.undone = compare(start, snap())
+		r.undonePending = await pending()
+		for (let i = 0; i < n; i++) e.history.redo()
+		await P.frames(2)
+		r.redone = compare(edited, snap())
+		if (P.env('FILE', 0)) {
+			const file = fromMapData(await App.LoadMap(await App.SaveSceneMap(toMapData(e.snapshot()))))
+			e.closeDocument(e.activeDocumentId())
+			e.openDocument(file, '')
+			await e.clientLayers()
+			await P.frames(3)
+			r.file = compare(edited, snap())
+		}
+		r.note = (await writeClient(e, e.activeRegion())).note
+		r.writtenPending = await pending()
+		// A building placed or moved bares the grass under it, in the tile and so in the region opened from it.
+		edited.noEffect = e.exportInput().noEffect?.slice() ?? edited.noEffect
+		e.closeDocument(e.activeDocumentId())
+		await open()
+		// Azeroth's alpha maps keep a share in sixteenths.
+		r.reopened = compare(edited, snap(), 20)
+		r.reopenedPending = await pending()
 	}
-	const edited = snap()
-	const n = e.history.position - steps
-	for (let i = 0; i < n; i++) e.history.undo()
-	await P.frames(2)
-	r.undone = compare(start, snap())
-	r.undonePending = await pending()
-	for (let i = 0; i < n; i++) e.history.redo()
-	await P.frames(2)
-	r.redone = compare(edited, snap())
-	r.note = (await writeClient(e, e.activeRegion())).note
-	r.writtenPending = await pending()
-	// A building placed or moved bares the grass under it, in the tile and so in the region opened from it.
-	edited.noEffect = e.exportInput().noEffect?.slice() ?? edited.noEffect
 	e.closeDocument(e.activeDocumentId())
-	await open()
-	// Azeroth's alpha maps keep a share in sixteenths.
-	r.reopened = compare(edited, snap(), 20)
-	r.reopenedPending = await pending()
-	e.closeDocument(e.activeDocumentId())
-	r.ok = [r.opened, r.undone, r.undonePending, r.redone, r.writtenPending, r.reopened, r.reopenedPending].every(empty)
+	r.ok = good() && (r.earlier ?? []).every((v) => v === 'ok')
 }
 return { ok: results.every((r) => r.ok), results: results.map((r) => (r.ok ? `${r.job}: ok` : JSON.stringify(r))) }
