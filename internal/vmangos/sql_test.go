@@ -158,3 +158,17 @@ func TestExportChangesAnObjectsEntry(t *testing.T) {
 		t.Fatalf("created object of another entry:\n%s", res.SQL)
 	}
 }
+
+// A new spawn gets the default respawn time when it has none, but a copy of a game object the server doesn't
+// spawn by itself (a time below 0) stays one.
+func TestRespawnOfNewSpawns(t *testing.T) {
+	for _, c := range []struct {
+		kind     Kind
+		min, max int
+		want     int
+	}{{Creature, 0, 0, RespawnSeconds}, {GameObject, 0, 0, RespawnSeconds}, {Creature, 40, 40, 40}, {GameObject, -600, -600, -600}} {
+		if lo, hi := respawn(Spawn{Kind: c.kind, RespawnMin: c.min, RespawnMax: c.max}, nil); lo != c.want || hi != c.want {
+			t.Errorf("%v with %d: %d to %d, want %d", c.kind, c.min, lo, hi, c.want)
+		}
+	}
+}

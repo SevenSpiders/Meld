@@ -184,7 +184,7 @@ func quaternion(s Spawn) [4]float64 {
 }
 
 // respawn is the spawn's respawn range; orig is the database's row of it, nil for a spawn it doesn't have,
-// which gets the editor's default when it has none. A row's own time goes back as it is when it wasn't
+// which gets the editor's default when it has none, but for one copied from an object below 0. A row's own time goes back as it is when it wasn't
 // changed: 0, or for a game object below 0, which is one the server doesn't spawn by itself (an event's or
 // a script's chest).
 func respawn(s Spawn, orig *Spawn) (int, int) {
@@ -192,7 +192,8 @@ func respawn(s Spawn, orig *Spawn) (int, int) {
 	if orig != nil && lo == orig.RespawnMin && hi == orig.RespawnMax {
 		return lo, hi
 	}
-	if orig == nil && lo <= 0 {
+	// A copy of a game object the server doesn't spawn by itself is another one.
+	if orig == nil && (lo == 0 || lo < 0 && s.Kind != GameObject) {
 		lo = RespawnSeconds
 	}
 	if hi < lo {
