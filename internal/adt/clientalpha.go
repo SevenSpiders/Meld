@@ -129,6 +129,15 @@ func (p *ChunkPaint) keepAlpha(own TexChunk, weights []byte, perSide int) bool {
 		}
 	}
 	client := ClientWeights(own, perSide)
+	// An 8-bit map's own bytes, since Alpha turned back into them can be one off.
+	exact := len(own.Shares) >= n-1 && own.Shares != nil
+	if exact && p.kept == nil {
+		p.kept = make([]bool, AlphaSize*AlphaSize)
+		p.shares = make([][]byte, len(p.Layers)-1)
+		for l := range p.shares {
+			p.shares[l] = make([]byte, AlphaSize*AlphaSize)
+		}
+	}
 	step := AlphaSize / perSide
 	all := true
 	for t := 0; t < perSide*perSide; t++ {
@@ -157,6 +166,15 @@ func (p *ChunkPaint) keepAlpha(own TexChunk, weights []byte, perSide int) bool {
 						a = own.Alpha[k-1][row+bx]
 					}
 					p.Layers[k].Alpha[row+bx] = a
+					if exact {
+						p.shares[k-1][row+bx] = 0
+						if k < n {
+							p.shares[k-1][row+bx] = own.Shares[k-1][row+bx]
+						}
+					}
+				}
+				if exact {
+					p.kept[row+bx] = true
 				}
 			}
 		}

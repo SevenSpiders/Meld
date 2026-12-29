@@ -48,6 +48,10 @@ type ChunkPaint struct {
 	// ClientAlpha says Layers are the chunk's own, unpainted (KeepClientAlpha): its layer records and
 	// alpha bytes stay as they are, but for a layer's Effect (when not 0 or OwnEffect) and Flags (when set).
 	ClientAlpha bool
+	// kept marks the texels (64x64) whose alpha is a chunk's own, and shares what that chunk's file stores
+	// there for each layer past the base (TexChunk.Shares), as it is written again on a map of 8-bit alpha maps.
+	kept   []bool
+	shares [][]byte
 }
 
 // Object is a model to place on the tile, in the file's own space: X east, Y up, Z south, with a
@@ -697,6 +701,14 @@ func rebuildChunk(m []byte, idx int, ch Changes, inMH2O, everyColor bool, texNam
 			}
 			if len(seq) == len(paint.Layers)-1 {
 				shares = WeightAlpha(seq)
+				for t, kept := range paint.kept {
+					if !kept {
+						continue
+					}
+					for l := range shares {
+						shares[l][t] = paint.shares[l][t]
+					}
+				}
 			}
 		}
 		for l, layer := range paint.Layers {

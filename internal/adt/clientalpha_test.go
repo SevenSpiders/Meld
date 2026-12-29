@@ -231,3 +231,51 @@ func TestPaintedChunkReadsBackTheSame(t *testing.T) {
 		}
 	}
 }
+
+// TestUnpaintedTexelsKeepTheirBytes: on a map of 8-bit alpha maps the unpainted texels of a painted chunk keep
+// the bytes the file has. Alpha is those turned to what the game blends in order, rounded, and turning it back
+// is one off here and there.
+func TestUnpaintedTexelsKeepTheirBytes(t *testing.T) {
+	format := Format{MH2O: true, BigAlpha: true}
+	_, names := smoothTile(t)
+	r := rand.New(rand.NewSource(9))
+	layers := []Layer{{Texture: names[0]}}
+	for _, n := range append(names[1:3:3], `Tileset\Elwynn\ElwynnFlowers.blp`) {
+		a := make([]byte, AlphaSize*AlphaSize)
+		for i := range a {
+			a[i] = byte(r.Intn(256))
+		}
+		layers = append(layers, Layer{Texture: n, Alpha: a})
+	}
+	root, err := BuildTile(hills(), Ring{}, Changes{TileX: 3, TileY: 4, Format: format, Paint: map[int]ChunkPaint{5: {Layers: layers}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := func(b []byte) TexChunk {
+		tex, err := ParseTextures(b, true, mustTerrain(t, b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tex.Chunks[5]
+	}
+	own := read(root)
+	weights := ClientWeights(own, 32)
+	copy(weights, []byte{0, 0, 0, 255})
+	p := ChunkPaint{Layers: LayersFromWeights([]string{layers[0].Texture, layers[1].Texture, layers[2].Texture, layers[3].Texture}, weights, 32)}
+	p.KeepClientAlpha(own, weights, 32)
+	out, err := Rewrite(root, Changes{TileX: 3, TileY: 4, Format: format, Paint: map[int]ChunkPaint{5: p}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, off := read(out), 0
+	for l := range own.Shares {
+		for i, v := range own.Shares[l] {
+			if painted := i%AlphaSize < 2 && i/AlphaSize < 2; !painted && got.Shares[l][i] != v {
+				off++
+			}
+		}
+	}
+	if off > 0 {
+		t.Errorf("%d bytes of texels nobody painted changed", off)
+	}
+}

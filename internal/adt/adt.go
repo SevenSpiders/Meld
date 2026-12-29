@@ -92,6 +92,9 @@ type TexLayer struct {
 type TexChunk struct {
 	Layers []TexLayer
 	Alpha  [][]byte
+	// Shares is, on a map of 8-bit alpha maps, what the file stores for each layer of Alpha, which was turned
+	// into Alpha to within a byte's rounding; nil on a 4-bit one.
+	Shares [][]byte
 	// Predominant is the layer the game grows ground effects by in each of the 64 cells (row-major).
 	Predominant []uint8
 }
@@ -393,7 +396,7 @@ func parseTexChunk(data []byte, names []string, c chunk, bigAlpha, fix bool) (Te
 		// rest (WeightAlpha), where a 4-bit one is what the layer shows of those below it. The
 		// reader hands out the second kind for both, which is what the editor's paint and
 		// KeepClientAlpha reckon with; the writer turns it back.
-		tc.Alpha = SequentialAlpha(tc.Alpha)
+		tc.Shares, tc.Alpha = tc.Alpha, SequentialAlpha(tc.Alpha)
 	}
 	return tc, nil
 }
