@@ -26,7 +26,7 @@ export const SWIM_DEPTH = 0.75
 const STAND_DEPTH = 0.7
 /** How fast ground too steep to stand on carries the body down (yd/s). */
 const SLIDE_SPEED = 9
-/** A fall longer than this (s) with nothing below ends where the body last stood. */
+/** A fall longer than this (s) ends where the body last stood, with nothing below to land on. */
 const LOST_FALL = 4
 
 /** What the body moves through. */
@@ -329,7 +329,8 @@ export function stepBody(b: AvatarBody, input: AvatarInput, w: AvatarWorld, dt: 
 		jump = false
 	}
 	b.speed = Math.hypot(b.x - x0, b.mode === 'swim' ? b.y - y0 : 0, b.z - z0) / dt
-	if (b.mode === 'air' && !(b.airTime < LOST_FALL)) placeBody(b, w, b.safe[0], b.safe[1], b.safe[2])
+	// Off a high cliff or a flying city it falls as long as that takes, while there is ground to land on.
+	if (b.mode === 'air' && !(b.airTime < LOST_FALL) && findFloor(w, b.x, b.z, b.y + AIR_STEP).y === -Infinity) placeBody(b, w, b.safe[0], b.safe[1], b.safe[2])
 }
 
 /** The asked-for direction over the ground into `dir`, at most 1 long. */

@@ -225,6 +225,15 @@ describe('in the air', () => {
 		run(b, w, 2, {})
 		expect([b.mode, b.y]).toEqual(['ground', -20])
 	})
+	test('however long the fall, it ends on the ground below', () => {
+		// Dalaran floats some 600 yards over Crystalsong Forest.
+		const w = world({ ground: () => -600, faces: box(-5, -1, -2, 5, 0, 5) })
+		const b = at(w)
+		run(b, w, 0.6)
+		expect(b.mode).toBe('air')
+		run(b, w, 15, {})
+		expect([b.mode, b.y]).toEqual(['ground', -600])
+	})
 })
 
 describe('in the water', () => {
