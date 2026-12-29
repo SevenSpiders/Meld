@@ -3,13 +3,17 @@
 // tier: manual
 // timeout: 900
 const e = P.e
-const { editor, wow } = await P.state()
+const { editor, prefs, wow } = await P.state()
 await P.until(() => wow.loaded || null, 60000, 'the client')
 await P.sandboxClient()
 const { openWowRegion } = await P.app('/src/lib/io/region.ts')
 const { regionEdit, regionPending, writeClient } = await P.app('/src/lib/io/compile.ts')
 const { selectObjects } = await P.app('/src/lib/state/selection.ts')
 let seed = P.env('SEED', 1)
+// Nothing here is looked at: the camera is high up with its back to the ground, so a frame draws little.
+prefs.worldAround = false
+prefs.shadows = 'off'
+prefs.cameraFollowGround = false
 const rnd = () => (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296
 
 /** All a region save writes, as plain values to compare. */
@@ -112,6 +116,7 @@ for (const job of P.env('JOBS', 'Azeroth,31,49,1').split(';')) {
 	results.push(r)
 	const open = async () => {
 		await openWowRegion(e, map, x, y, size)
+		e.controller.setView(0, 4000, 0, 0, -1.4, 10)
 		await e.clientLayers()
 		await P.frames(3)
 	}
