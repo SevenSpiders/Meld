@@ -137,7 +137,8 @@ for (const job of P.env('JOBS', 'Azeroth,31,49,1').split(';')) {
 		editor.brush.falloff = 0.5
 		const tool = ['sculpt', 'paint', 'water', 'vertex'].includes(what) ? what : ['area', 'impassable', 'noTufts', 'shadow'].includes(what) ? 'mapdata' : 'select'
 		editor.tool = tool
-		editor.paintLayer = Math.floor(rnd() * editor.palette.length)
+		const textures = editor.palette.flatMap((p, i) => (p.startsWith("#") ? [] : [i]))
+		editor.paintLayer = textures.length ? textures[Math.floor(rnd() * textures.length)] : 0
 		editor.waterMode = 'paint'
 		editor.vertexColor = '#405060'
 		editor.mapDataArea = 12

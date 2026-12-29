@@ -902,11 +902,11 @@ func BuildRegion(dataDir string, e RegionEdit) ([]mpq.File, error) {
 
 	// The normals on each tile's border read the heights across it: the next tile's in the block, the
 	// client's beyond it (#492).
-	roots := make([][]byte, len(tiles))
+	roots, saved := make([][]byte, len(tiles)), make([][]byte, len(tiles))
 	for k := range tiles {
-		roots[k] = tiles[k].root
+		roots[k], saved[k] = tiles[k].root, tiles[k].patchedRoot
 	}
-	edges, beside, err := blockEdges(set, e.MapName, e.X, e.Y, e.Size, heights, roots)
+	edges, beside, err := blockEdges(set, e.MapName, e.X, e.Y, e.Size, heights, roots, saved)
 	if err != nil {
 		return nil, err
 	}
@@ -932,7 +932,7 @@ func BuildRegion(dataDir string, e RegionEdit) ([]mpq.File, error) {
 	for k := range tiles {
 		t := &tiles[k]
 		i, j := k%e.Size, k/e.Size
-		patched, err := PatchTileHeights(t.root, blockTile(heights, side, i, j), &edges[k])
+		patched, err := patchTileHeights(t.root, t.patchedRoot, blockTile(heights, side, i, j), &edges[k])
 		if err != nil {
 			return nil, err
 		}

@@ -143,26 +143,43 @@ func PatchTileHeights(root []byte, outer []float32, edges *adt.Edges) ([]byte, e
 	if len(outer) != LatticeSize*LatticeSize {
 		return nil, fmt.Errorf("vmangos: %d heights for a tile, want %d", len(outer), LatticeSize*LatticeSize)
 	}
+	return patchTileHeights(root, nil, outer, edges)
+}
+
+// patchTileHeights is PatchTileHeights for a tile an earlier save wrote: patched is its file in Meld's patch
+// (nil when it isn't there), whose own heights stay wherever outer moves them by float noise alone.
+func patchTileHeights(root, patched []byte, outer []float32, edges *adt.Edges) ([]byte, error) {
 	terrain, err := adt.ParseTerrain(root)
 	if err != nil {
 		return nil, err
 	}
-	patchHeights(terrain, outer)
+	saved, err := savedTerrain(patched)
+	if err != nil {
+		return nil, err
+	}
+	patchHeights(terrain, saved, outer)
 	return adt.WriteHeights(root, terrain, edges)
+}
+
+// savedTerrain is the terrain of a tile's file in Meld's patch, or nil without one.
+func savedTerrain(patched []byte) (*adt.Terrain, error) {
+	if patched == nil {
+		return nil, nil
+	}
+	return adt.ParseTerrain(patched)
 }
 
 // patchHeights puts outer into terrain's chunks as PatchTileHeights writes them, with each cell's inner
 // sample kept or set to its corners' mean. blockEdges runs it on a neighbour in the block too, for the
 // inner samples across a tile's border, so both tiles see the same heights to the bit.
-func patchHeights(terrain *adt.Terrain, outer []float32) {
-	// The largest height or base of the tile, whose float steps any of its samples may be off by.
-	var high float64
-	for i := range terrain.Chunks {
-		c := &terrain.Chunks[i]
-		high = max(high, math.Abs(float64(c.Position[2])))
-		for _, h := range c.Heights {
-			high = max(high, math.Abs(float64(h)))
-		}
+//
+// saved is the tile as Meld's patch has it, or nil. A height written there came back to the editor through its
+// chunk's base, a float step off what was written, and a sculpted cell's mean with it: a sample within noise of
+// saved's takes saved's, so a region published and opened again is written as it was.
+func patchHeights(terrain, saved *adt.Terrain, outer []float32) {
+	high := highest(terrain)
+	if saved != nil {
+		high = max(high, highest(saved))
 	}
 	for i := range terrain.Chunks {
 		c := &terrain.Chunks[i]
@@ -195,7 +212,29 @@ func patchHeights(terrain *adt.Terrain, outer []float32) {
 				c.Heights[r*17+9+col] += (d0 + d1 + d2 + d3) / 4
 			}
 		}
+		if saved == nil || i >= len(saved.Chunks) {
+			continue
+		}
+		for s, h := range saved.Chunks[i].Heights {
+			if heightNoise(h-c.Heights[s], high) {
+				c.Heights[s] = h
+			}
+		}
 	}
+}
+
+// highest is the largest height or base of a tile, either way from 0, whose float steps any of its samples may
+// be off by.
+func highest(terrain *adt.Terrain) float64 {
+	var high float64
+	for i := range terrain.Chunks {
+		c := &terrain.Chunks[i]
+		high = max(high, math.Abs(float64(c.Position[2])))
+		for _, h := range c.Heights {
+			high = max(high, math.Abs(float64(h)))
+		}
+	}
+	return high
 }
 
 // sculpted says a corner's change d moves it off the client's height (#380).

@@ -173,7 +173,7 @@ func sameFloats(a, b []float32) bool {
 // block's order (row by row, rows running south). Inside the block, Now comes from heights (the
 // block's, side squared, side = size*tileCells+1) put into the neighbour as PatchTileHeights will
 // (its inner samples kept or set to their corners' mean), and Was from roots, the tiles the save
-// starts from. At the block's border both come from the client's tiles beyond: Now as the client
+// starts from (patched is the same tiles in Meld's patch, nil for one it lacks). At the block's border both come from the client's tiles beyond: Now as the client
 // reads them now, Was without Meld's patch, as the client's own normals were made against. A side off
 // the map, or toward a tile the map doesn't have, stays empty and its normals one-sided.
 //
@@ -183,7 +183,7 @@ func sameFloats(a, b []float32) bool {
 // made against. That is the tile as the client reads it now when Meld's patch holds the outside tile
 // (an earlier compile wrote it, and its border normals with it), and the tile without Meld's patch
 // when the outside tile is still the client's own. An unedited save gives none.
-func blockEdges(set *mpq.Set, mapName string, x, y, size int, heights []float32, roots [][]byte) ([]adt.Edges, []besideTile, error) {
+func blockEdges(set *mpq.Set, mapName string, x, y, size int, heights []float32, roots, patched [][]byte) ([]adt.Edges, []besideTile, error) {
 	side := size*tileCells + 1
 	// inside holds a tile of the block as the save starts from it (was) and as it will be (now).
 	type both struct{ now, was tileGrids }
@@ -195,7 +195,11 @@ func blockEdges(set *mpq.Set, mapName string, x, y, size int, heights []float32,
 				return nil, fmt.Errorf("tile %d_%d: %w", x+k%size, y+k/size, err)
 			}
 			b := &both{was: grids(terrain)}
-			patchHeights(terrain, blockTile(heights, side, k%size, k/size))
+			saved, err := savedTerrain(patched[k])
+			if err != nil {
+				return nil, fmt.Errorf("tile %d_%d in Meld's patch: %w", x+k%size, y+k/size, err)
+			}
+			patchHeights(terrain, saved, blockTile(heights, side, k%size, k/size))
 			b.now = grids(terrain)
 			inside[k] = b
 		}
