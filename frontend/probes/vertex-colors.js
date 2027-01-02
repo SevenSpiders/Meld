@@ -81,7 +81,8 @@ await P.frames(1)
 const eraseUndone = t.colors.every((v, i) => v === strokeOne[i])
 e.history.undo()
 await P.frames(1)
-const undoneToNone = t.colors === null
+// None, as neutral colours: a publish then takes an earlier one's off the tiles beside the region.
+const undoneToNone = !t.colors || t.colors.every((v, i) => i % 4 === 3 || v === 127)
 e.history.redo()
 await P.frames(1)
 const redone = !!t.colors && t.colors.every((v, i) => v === strokeOne[i])

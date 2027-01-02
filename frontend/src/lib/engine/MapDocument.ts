@@ -2,7 +2,7 @@ import type { vmangos } from '../wails/models'
 import type { SymmetryMode } from '../tools/symmetry'
 import { noRoles, type TextureRoles } from '../terrain/roles'
 import { GroundEffectLayer } from '../world/GroundEffectLayer'
-import { noScopedEffects, type ClientEffects, type ScopedEffects, type TextureEffects } from '../world/groundEffects'
+import { noScopedEffects, standsAt, type ClientBuilding, type ClientEffects, type ScopedEffects, type TextureEffects } from '../world/groundEffects'
 import type { TextureLooks } from '../world/textureLooks'
 import type { ReferenceImage } from '../terrain/referenceImage'
 import type { LoadedReference } from '../io/referenceLoad'
@@ -14,7 +14,7 @@ import { CELL_SIZE, Terrain } from '../terrain/Terrain'
 import { Water } from '../water/Water'
 import { LiquidMap } from '../water/liquids'
 import { LiquidRenderer } from '../water/LiquidRenderer'
-import { ObjectLayer } from '../world/ObjectLayer'
+import { ObjectLayer, type WorldObject } from '../world/ObjectLayer'
 import { SpawnLayer } from '../world/SpawnLayer'
 import type { WorldStream } from '../world/WorldStream'
 import { History } from '../state/history'
@@ -128,6 +128,8 @@ export interface DocCamera {
 	yaw: number
 	pitch: number
 	distance: number
+	/** With a walk or the Character View on: the camera it goes back to. */
+	before?: Omit<DocCamera, 'before'>
 }
 
 let nextId = 1
@@ -176,6 +178,19 @@ export class MapDocument {
 	 * has no choice of its own, as the compile keeps them.
 	 */
 	clientEffects: ClientEffects | null = null
+	/** The buildings of the region's tiles as the client places them without Meld's patch, by unique ID (`Engine.readBuildings`); null for a map of its own, or until read. */
+	clientBuildings: ReadonlyMap<number, ClientBuilding> | null = null
+	/**
+	 * Whether building `o` stands where the client's own tiles place it, which then say themselves what grows
+	 * around it. Until they are read, any that came from the client is taken to.
+	 */
+	readonly isClients = (o: WorldObject): boolean => {
+		const uid = this.meta.region?.uids.get(o.id)
+		if (!uid) return false
+		if (!this.clientBuildings) return true
+		const c = this.clientBuildings.get(uid)
+		return !!c && standsAt(o, c)
+	}
 	/**
 	 * The tab is a shared session's map (#1007, set by lib/session/shared.svelte.ts): it is never replaced
 	 * by another document (`Engine.openDocument` refuses), since the session's sync is bound to this one.

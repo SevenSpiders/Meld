@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"math"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -909,5 +910,38 @@ func TestMovedPlacementKeepsFlags(t *testing.T) {
 	wall := adt.Placement{Kind: adt.WMO, Name: "Wall.wmo", Flags: 1}
 	if obj, err := placementFromView(ObjectView{Type: adt.ModelType(adt.M2, "Tree.m2", 0)}, RegionEdit{Size: 1}, &wall); err != nil || obj.Flags != 0 {
 		t.Errorf("a building turned into a doodad has flags %d (%v)", obj.Flags, err)
+	}
+}
+
+// The client's own buildings are read once each, in the block's coordinates, without what Meld's patch
+// moved or added, and without the doodads.
+func TestReadBaseRegionBuildings(t *testing.T) {
+	const m = "Test"
+	house := adt.Object{Kind: adt.WMO, Name: `World\wmo\House.wmo`, UID: 7, Position: [3]float32{31*adt.TileSize - 5, 3, 20*adt.TileSize + 40}, Scale: 1,
+		Min: [3]float32{31*adt.TileSize - 20, 0, 20*adt.TileSize + 20}, Max: [3]float32{31*adt.TileSize + 20, 9, 20*adt.TileSize + 60}}
+	tree := adt.Object{Kind: adt.M2, Name: `World\Tree.m2`, UID: 8, Position: [3]float32{30*adt.TileSize + 9, 3, 20*adt.TileSize + 40}, Scale: 1}
+	tile := func(x int, add ...adt.Object) mpq.File {
+		root, err := adt.BuildTile(make([]float32, LatticeSize*LatticeSize), adt.Ring{}, adt.Changes{TileX: x, TileY: 20, Add: add})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return mpq.File{Name: adt.TilePath(m, x, 20, ""), Data: root}
+	}
+	dir := t.TempDir()
+	write := func(name string, files ...mpq.File) {
+		if err := os.WriteFile(filepath.Join(dir, name), mpq.WriteUnmarked(files), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("dbc.MPQ", tile(30, house, tree), tile(31, house))
+	moved := house
+	moved.Position[0] -= 100
+	write("patch-3.MPQ", tile(30, moved, tree))
+	got, err := ReadBaseRegionBuildings(dir, m, 30, 20, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].UID != 7 || got[0].Type != `wmo:World\wmo\House.wmo` || math.Abs(float64(got[0].X-(adt.TileSize-5))) > 0.01 || math.Abs(float64(got[0].Z-40)) > 0.01 {
+		t.Fatalf("read %+v", got)
 	}
 }

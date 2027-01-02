@@ -1123,6 +1123,15 @@ export function ListWeapons(): $CancellablePromise<vmangos$0.WeaponEntry[] | nul
 }
 
 /**
+ * LoadBaseRegionBuildings reads the buildings a block's tiles place as the client has them without Meld's
+ * patch, in the block's coordinates: the cells without tufts around those are the client's own, and only
+ * a building the author placed or moved has the cells under it added.
+ */
+export function LoadBaseRegionBuildings(mapName: string, x: number, y: number, size: number): $CancellablePromise<vmangos$0.ObjectView[] | null> {
+    return $Call.ByID(467745905, mapName, x, y, size);
+}
+
+/**
  * LoadBaseRegionEffects reads the ground effect each chunk's own layers give a texture in a block, as
  * the client has them without Meld's patch: the ones a compile keeps (#1056), for the tufts of a
  * region opened from a file, or from the client after an earlier compile. Each chunk has its index

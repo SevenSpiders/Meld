@@ -21,4 +21,10 @@ export const LAYERS: LayerDef[] = [
 	{ id: 7, name: 'Dirt Path', swatch: '#a07a50' },
 ]
 
+/**
+ * The palette entry of a client chunk without any texture layer, as most of a dungeon's ground has: a colour of
+ * its own, so the chunk isn't taken for one painted with a texture, and a publish leaves it without layers.
+ */
+export const BARE_SWATCH = '#3b3b40'
+
 export const LAYER_COUNT = LAYERS.length

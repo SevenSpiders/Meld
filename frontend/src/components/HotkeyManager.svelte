@@ -98,11 +98,15 @@
 			}
 			take(e)
 		}
-		const onBlur = () => (cap = null)
+		// Taking the button off the page once its key is set blurs it too, in the middle of the page's update, where
+		// nothing may be set: only one that is still there gives up.
+		let here = true
+		const onBlur = () => queueMicrotask(() => here && (cap = null))
 		node.addEventListener('keydown', onKey)
 		node.addEventListener('blur', onBlur)
 		return {
 			destroy() {
+				here = false
 				node.removeEventListener('keydown', onKey)
 				node.removeEventListener('blur', onBlur)
 			},

@@ -158,7 +158,7 @@ return {
 		repaint.deepA === '#30a0a0' &&
 		repaint.base === '#30a0a0' &&
 		repaint.undone &&
-		saved.version === 9 &&
+		saved.version >= 9 &&
 		saved.biomes.length === 2 &&
 		saved.mapSame,
 	label: afterA.label,

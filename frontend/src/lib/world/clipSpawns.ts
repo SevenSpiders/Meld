@@ -203,6 +203,7 @@ export function pasteSpawns(list: readonly ClipSpawn[], ax: number, az: number, 
 			return { ...p, x, z, y }
 		})
 		s.pathFromTemplate = false
+		delete s.pathTaken
 		s.events = []
 		if (!isObject(src) && src.leader) {
 			const leader = creatureGuid(src.leader)

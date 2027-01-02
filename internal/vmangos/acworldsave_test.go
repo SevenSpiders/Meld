@@ -28,7 +28,7 @@ func TestACSpawnSQLDirect(t *testing.T) {
 		{Spawn: rabbit, Created: true},
 		{Spawn: scalebane, Created: true},
 		{Spawn: ore, Original: &ore, Deleted: true},
-	}, fixedTime)
+	}, fixedTime, acDirect)
 	if res.Added != 3 || res.Changed != 1 || res.Deleted != 1 {
 		t.Fatalf("counts = %d/%d/%d\n%s", res.Added, res.Changed, res.Deleted, res.SQL)
 	}
@@ -72,7 +72,7 @@ func TestACPathKeepsTheMoves(t *testing.T) {
 	edited := stock
 	edited.Waypoints = []Waypoint{stock.Waypoints[0], stock.Waypoints[1], {X: 40, Z: 10, Y: 190}}
 	edited.Waypoints[0].Y = 191
-	sql := acSpawnSQL(571, 30, 21, []SpawnEdit{{Spawn: edited, Original: &stock}}, fixedTime).SQL
+	sql := acSpawnSQL(571, 30, 21, []SpawnEdit{{Spawn: edited, Original: &stock}}, fixedTime, acDirect).SQL
 	for _, want := range []string{", 191, NULL, 0, 0, 0, 1, 0, 100)", ", 190, NULL, 1000, 2.5, 1, 1, 40, 60)", ", 190, NULL, 0, 0, 0, 0, 0, 100);"} {
 		if !strings.Contains(sql, want) {
 			t.Errorf("SQL lacks %q\n%s", want, sql)
@@ -88,7 +88,7 @@ func TestACPathKeepsThePose(t *testing.T) {
 	stock := WorldSpawn{Kind: KindMonster, GUID: 120000, Entry: 26000, Name: "Wolf", Scale: 1, SheathState: 1}
 	walks := stock
 	walks.MovementType, walks.Waypoints = 2, placed.Waypoints
-	sql := acSpawnSQL(571, 30, 21, []SpawnEdit{{Spawn: placed, Created: true}, {Spawn: walks, Original: &stock}}, fixedTime).SQL
+	sql := acSpawnSQL(571, 30, 21, []SpawnEdit{{Spawn: placed, Created: true}, {Spawn: walks, Original: &stock}}, fixedTime, acDirect).SQL
 	for _, want := range []string{
 		"UPDATE `creature_addon` SET `path_id` = 100000020, `bytes1` = (`bytes1` & 4294967040) | 0, `bytes2` = (`bytes2` & 4294967040) | 1, `emote` = 0 WHERE `guid` = 10000002;",
 		"INSERT IGNORE INTO `creature_addon` (`guid`, `bytes2`) VALUES (120000, 1);",
@@ -96,6 +96,34 @@ func TestACPathKeepsThePose(t *testing.T) {
 	} {
 		if !strings.Contains(sql, want) {
 			t.Errorf("SQL lacks %q\n%s", want, sql)
+		}
+	}
+}
+
+// A removed spawn takes its rows of the entries a spawn point rolls among with it, and an object turned into
+// another those it had, on a server that has the table (spawn_entry, December 2026), as the save asks it.
+func TestACSpawnEntries(t *testing.T) {
+	gone := WorldSpawn{Kind: KindMonster, GUID: 5, Entry: 9}
+	was := WorldSpawn{Kind: KindObject, GUID: 6, Entry: 10}
+	other := was
+	other.Entry = 11
+	edits := []SpawnEdit{{Spawn: gone, Original: &gone, Deleted: true}, {Spawn: other, Original: &was}}
+	old := runSQL
+	defer func() { runSQL = old }()
+	for _, has := range []string{"0", "1"} {
+		runSQL = func(worldDB, string) ([]byte, error) { return []byte(has + "\n"), nil }
+		n, err := acNumberingOf(acTestDB())
+		if err != nil {
+			t.Fatal(err)
+		}
+		sql := acSpawnSQL(571, 30, 21, edits, fixedTime, n).SQL
+		for _, row := range []string{"`spawnType` = 0 AND `spawnId` = 5", "`spawnType` = 1 AND `spawnId` = 6"} {
+			if got := strings.Contains(sql, "DELETE FROM `spawn_entry` WHERE "+row+";"); got != (has == "1") {
+				t.Errorf("with %s tables: removes %s: %v", has, row, got)
+			}
+		}
+		if !strings.Contains(sql, "DELETE FROM `game_event_npc_vendor` WHERE `guid` = 5;") || !strings.Contains(sql, "DELETE FROM `vehicle_accessory` WHERE `guid` = 5;") {
+			t.Error("a removed creature leaves its event wares or passengers")
 		}
 	}
 }

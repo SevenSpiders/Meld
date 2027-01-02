@@ -1,5 +1,5 @@
 import { CHUNK_CELLS, MAX_PALETTE, NO_TEXTURE, SLOTS, SPLAT_PER_CELL, normalizeTexel } from '../terrain/chunkPaint'
-import { LAYERS } from '../terrain/layers'
+import { BARE_SWATCH, LAYERS } from '../terrain/layers'
 import { ALPHA_SIZE } from '../wow/format'
 
 // Turns a 1.12 tile's texture layers into the editor's paint form. The tile's layers already sit in
@@ -58,6 +58,8 @@ export function tilePaint(chunks: TileChunkIn[], side: number): TilePaint {
 	const weights = new Uint8Array(res * res * SLOTS)
 	const chunkSlots = new Uint8Array(side * side * SLOTS).fill(NO_TEXTURE)
 	let dropped = 0
+	// Chunks without a layer: they get the bare entry once the palette is filled.
+	const bare: number[] = []
 	const step = ALPHA / perChunk
 	// Scratch for one texel: each layer's alpha, and its share of the texel.
 	const alphas = new Float64Array(SLOTS)
@@ -68,7 +70,7 @@ export function tilePaint(chunks: TileChunkIn[], side: number): TilePaint {
 		const layers = chunk.layers.slice(0, SLOTS)
 		dropped += chunk.layers.length - layers.length
 		if (layers.length === 0) {
-			chunkSlots[c * SLOTS] = 0
+			bare.push(c)
 			for (let t = 0; t < perChunk * perChunk; t++) {
 				const x = chunk.indexX * perChunk + (t % perChunk)
 				const z = chunk.indexY * perChunk + Math.floor(t / perChunk)
@@ -113,5 +115,10 @@ export function tilePaint(chunks: TileChunkIn[], side: number): TilePaint {
 
 	// Pad the palette with the default colours, so auto-paint's roles always have an entry.
 	for (const l of LAYERS) if (palette.length < LAYERS.length) palette.push(l.swatch)
+	if (bare.length) {
+		// After the default colours, so their places stay the roles'. A full palette has only its first entry to show.
+		const at = palette.length < MAX_PALETTE ? palette.push(BARE_SWATCH) - 1 : 0
+		for (const c of bare) chunkSlots[c * SLOTS] = at
+	}
 	return { palette, weights, chunkSlots, dropped }
 }

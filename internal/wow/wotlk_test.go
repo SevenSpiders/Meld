@@ -2,6 +2,7 @@ package wow
 
 import (
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"math"
 	"strings"
@@ -407,5 +408,25 @@ func TestWotLKBuildings(t *testing.T) {
 	t.Logf("Dalaran: %d vertices, %d liquid triangles, liquid vertices by class %v", len(dalaran.Pos)/3, len(dalaran.Liquid.Index)/3, got)
 	if got[LiquidRiver] == 0 || got[LiquidMagma] > 0 || got[LiquidSlime] > 0 {
 		t.Errorf("Dalaran's liquids by class: %v; want water and neither lava nor slime", got)
+	}
+}
+
+// TestWotLKCollisionBuilding reads a building of walls alone, which the client draws nothing of (Hyjal's world
+// tree roots): Model answers it with those walls and no groups, as it does an M2 of that kind, for a marker.
+func TestWotLKCollisionBuilding(t *testing.T) {
+	c := NewClient()
+	if err := c.Open(testclient.WotLKDir(t)); err != nil {
+		t.Fatal(err)
+	}
+	b, err := c.Model(`World\wmo\Kalimdor\CollidableDoodads\Hyjal\WorldTreeRoots\WorldTreeRoots01.wmo`, Look{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var h meshHeader
+	if err := json.Unmarshal(b[4:4+binary.LittleEndian.Uint32(b)], &h); err != nil {
+		t.Fatal(err)
+	}
+	if len(h.Groups) != 0 || h.Verts < 3 || h.BBox[3] <= h.BBox[0] {
+		t.Fatalf("%d groups, %d vertices, bounds %v; want the walls alone", len(h.Groups), h.Verts, h.BBox)
 	}
 }

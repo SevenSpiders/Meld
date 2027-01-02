@@ -1,4 +1,4 @@
-import { pressed } from '../ui/commands'
+import { keyHint, pressed } from '../ui/commands'
 import * as THREE from 'three'
 import type { vmangos } from '../wails/models'
 import { editor, setStatus, ui } from '../state/editor.svelte'
@@ -650,6 +650,15 @@ export class SelectTool implements Tool {
 		editor.selection = { ...this.dragRect() }
 	}
 
+	/** Turns to the next shape a drag selects (Shift+L), but not under a paste or an open polygon. */
+	cycleShape() {
+		if (ui.pasting || this.outline.polygon) return
+		const order = ['rect', 'lasso', 'polygon'] as const
+		editor.selectShape = order[(order.indexOf(editor.selectShape) + 1) % order.length]
+		editor.selectBrush = false
+		setStatus(`Select: ${editor.selectShape === 'rect' ? 'rectangle' : editor.selectShape}${keyHint('selectShape', 'for the next shape')}.`, 2000)
+	}
+
 	onKey(ctx: ToolContext, e: KeyboardEvent) {
 		if (ui.pasting) {
 			if (e.key === 'Escape') this.hooks.cancelPaste()
@@ -664,13 +673,6 @@ export class SelectTool implements Tool {
 			else if (e.key === 'Escape') this.outline.cancel()
 			else if (e.key === 'Backspace') this.outline.dropLast()
 			else return false
-			return true
-		}
-		if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-			const order = ['rect', 'lasso', 'polygon'] as const
-			editor.selectShape = order[(order.indexOf(editor.selectShape) + 1) % order.length]
-			editor.selectBrush = false
-			setStatus(`Select: ${editor.selectShape === 'rect' ? 'rectangle' : editor.selectShape} (L cycles).`, 2000)
 			return true
 		}
 		if (pressed('escDeselect', e) && (editor.selection || editor.selectedIds.length)) {

@@ -328,7 +328,7 @@ func TestACFacingNorthLive(t *testing.T) {
 	edited := spawns[0]
 	edited.Waypoints = append([]Waypoint(nil), edited.Waypoints...)
 	edited.Waypoints[1].WaitMs = 500
-	if err := runScript(db, acSpawnSQL(0, 32, 32, []SpawnEdit{{Spawn: edited, Original: &spawns[0]}}, fixedTime).SQL); err != nil {
+	if err := runScript(db, acSpawnSQL(0, 32, 32, []SpawnEdit{{Spawn: edited, Original: &spawns[0]}}, fixedTime, acDirect).SQL); err != nil {
 		t.Fatal(err)
 	}
 	raw, err := runSQL(db, "SELECT `point`, ROUND(`orientation`, 3) FROM `waypoint_data` WHERE `id` = 50 ORDER BY `point`")

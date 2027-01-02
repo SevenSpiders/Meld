@@ -92,20 +92,52 @@ func normalizeTexel(w []byte) {
 // alpha bytes, layer records and predominant texture map, so an unpainted chunk is written as the
 // client has it.
 func (p *ChunkPaint) KeepClientAlpha(own TexChunk, weights []byte, perSide int) {
+	if p.keepAlpha(own, weights, perSide) && len(p.Layers) == len(own.Layers) {
+		p.ClientAlpha = true
+		p.Predominant = nil
+	}
+}
+
+// KeepPatchedAlpha does the same, after KeepClientAlpha, with the chunk as Meld's patch has it, for the
+// texels an earlier save painted: the editor read their weights from it, and a small share under a strong
+// layer doesn't come back from a weight as the alpha it was, so a region opened again would be written
+// otherwise than the save before left it, though nothing was painted since.
+func (p *ChunkPaint) KeepPatchedAlpha(patched TexChunk, weights []byte, perSide int) {
+	if len(p.Layers) != len(patched.Layers) {
+		p.keepAlpha(patched, weights, perSide)
+		return
+	}
+	// A dab too faint for the alpha maps may still have turned a cell's dominant texture.
+	if p.keepAlpha(patched, weights, perSide) {
+		p.Predominant = patched.Predominant
+	}
+}
+
+// keepAlpha is KeepClientAlpha's work on p's layers, and says whether every texel was kept.
+func (p *ChunkPaint) keepAlpha(own TexChunk, weights []byte, perSide int) bool {
 	n := len(own.Layers)
 	if n == 0 || n > 4 || n > len(p.Layers) || len(own.Alpha) < n-1 || perSide <= 0 || AlphaSize%perSide != 0 ||
 		len(weights) != perSide*perSide*4 {
-		return
+		return false
 	}
 	for k := range p.Layers {
 		if k < n && !strings.EqualFold(p.Layers[k].Texture, own.Layers[k].Texture) {
-			return
+			return false
 		}
 		if k > 0 && len(p.Layers[k].Alpha) != AlphaSize*AlphaSize {
-			return
+			return false
 		}
 	}
 	client := ClientWeights(own, perSide)
+	// An 8-bit map's own bytes, since Alpha turned back into them can be one off.
+	exact := len(own.Shares) >= n-1 && own.Shares != nil
+	if exact && p.kept == nil {
+		p.kept = make([]bool, AlphaSize*AlphaSize)
+		p.shares = make([][]byte, len(p.Layers)-1)
+		for l := range p.shares {
+			p.shares[l] = make([]byte, AlphaSize*AlphaSize)
+		}
+	}
 	step := AlphaSize / perSide
 	all := true
 	for t := 0; t < perSide*perSide; t++ {
@@ -134,14 +166,20 @@ func (p *ChunkPaint) KeepClientAlpha(own TexChunk, weights []byte, perSide int) 
 						a = own.Alpha[k-1][row+bx]
 					}
 					p.Layers[k].Alpha[row+bx] = a
+					if exact {
+						p.shares[k-1][row+bx] = 0
+						if k < n {
+							p.shares[k-1][row+bx] = own.Shares[k-1][row+bx]
+						}
+					}
+				}
+				if exact {
+					p.kept[row+bx] = true
 				}
 			}
 		}
 	}
-	if all && len(p.Layers) == n {
-		p.ClientAlpha = true
-		p.Predominant = nil
-	}
+	return all
 }
 
 // ownLayers is a chunk's own MCLY (raw: its sub-chunk header and records) with the effects and look

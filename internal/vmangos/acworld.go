@@ -401,6 +401,19 @@ func acPathsSQL(table, owner, list string) string {
 		"FROM `%s` a JOIN `waypoint_data` w ON w.`id` = a.`path_id` WHERE a.`%s` IN (%s) AND a.`path_id` <> 0 ORDER BY a.`%s`, w.`point`", owner, table, owner, list, owner)
 }
 
+// acTakenPathsSQL lists the guids whose usual path number (acNumbering.path) another creature's addon or a
+// template's names, and those with a path under acOwnPathBase already.
+func acTakenPathsSQL(guids map[int]bool) string {
+	paths := make(map[int]bool, len(guids))
+	for g := range guids {
+		paths[acDirect.path(g)] = true
+	}
+	list := intList(paths)
+	return fmt.Sprintf("SELECT `path_id` DIV 10 FROM `creature_addon` WHERE `path_id` IN (%s) AND `path_id` <> `guid` * 10 "+
+		"UNION SELECT `path_id` DIV 10 FROM `creature_template_addon` WHERE `path_id` IN (%s) "+
+		"UNION SELECT `guid` FROM `creature_addon` WHERE `guid` IN (%s) AND `path_id` = %d + `guid`", list, list, intList(guids), acOwnPathBase)
+}
+
 // acReadWaypoints gives the region's creatures their paths: the one each one's addon names, else for
 // one that walks waypoints its template's addon's (PathFromTemplate).
 func acReadWaypoints(db worldDB, spawns []WorldSpawn, x, y int) error {
@@ -418,12 +431,20 @@ func acReadWaypoints(db worldDB, spawns []WorldSpawn, x, y int) error {
 		return err
 	}
 	own := parseWaypoints(raw, x, y)
+	if raw, err = runSQL(db, acTakenPathsSQL(guids)); err != nil {
+		return err
+	}
+	taken := map[string]bool{}
+	for _, f := range batchLines(raw) {
+		taken[f[0]] = true
+	}
 	entries := map[int]bool{}
 	for i := range spawns {
 		s := &spawns[i]
 		if s.Kind == KindObject {
 			continue
 		}
+		s.PathTaken = taken[strconv.Itoa(s.GUID)]
 		if p, ok := own[s.GUID]; ok {
 			s.Waypoints = p
 		} else if s.MovementType == 2 {

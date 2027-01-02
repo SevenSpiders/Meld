@@ -143,20 +143,49 @@ func PatchTileHeights(root []byte, outer []float32, edges *adt.Edges) ([]byte, e
 	if len(outer) != LatticeSize*LatticeSize {
 		return nil, fmt.Errorf("vmangos: %d heights for a tile, want %d", len(outer), LatticeSize*LatticeSize)
 	}
+	return patchTileHeights(root, nil, outer, edges)
+}
+
+// patchTileHeights is PatchTileHeights for a tile an earlier save wrote: patched is its file in Meld's patch
+// (nil when it isn't there), whose own heights stay wherever outer moves them by float noise alone.
+func patchTileHeights(root, patched []byte, outer []float32, edges *adt.Edges) ([]byte, error) {
 	terrain, err := adt.ParseTerrain(root)
 	if err != nil {
 		return nil, err
 	}
-	patchHeights(terrain, outer)
+	saved, err := savedTerrain(patched)
+	if err != nil {
+		return nil, err
+	}
+	patchHeights(terrain, saved, outer)
 	return adt.WriteHeights(root, terrain, edges)
+}
+
+// savedTerrain is the terrain of a tile's file in Meld's patch, or nil without one.
+func savedTerrain(patched []byte) (*adt.Terrain, error) {
+	if patched == nil {
+		return nil, nil
+	}
+	return adt.ParseTerrain(patched)
 }
 
 // patchHeights puts outer into terrain's chunks as PatchTileHeights writes them, with each cell's inner
 // sample kept or set to its corners' mean. blockEdges runs it on a neighbour in the block too, for the
 // inner samples across a tile's border, so both tiles see the same heights to the bit.
-func patchHeights(terrain *adt.Terrain, outer []float32) {
+//
+// saved is the tile as Meld's patch has it, or nil. A height written there came back to the editor through its
+// chunk's base, a float step off what was written, and a sculpted cell's mean with it: a sample within noise of
+// saved's takes saved's, so a region published and opened again is written as it was.
+func patchHeights(terrain, saved *adt.Terrain, outer []float32) {
+	high := highest(terrain)
+	if saved != nil {
+		high = max(high, highest(saved))
+	}
 	for i := range terrain.Chunks {
 		c := &terrain.Chunks[i]
+		// A height as the file gives it back, which holds it from the chunk's base: the normals are made
+		// from these, so they come out the same when the tile is saved again as it opened.
+		stored := func(h float32) float32 { return c.Position[2] + float32(h-c.Position[2]) }
 		// The change at each outer sample. The inner samples sit between four outer ones: an
 		// untouched cell's moves by the (float noise) average change of those four, so an unedited
 		// tile keeps its detail exactly, and a sculpted cell's goes to the four's mean.
@@ -168,11 +197,11 @@ func patchHeights(terrain *adt.Terrain, outer []float32) {
 				// A sample two chunks share holds one value in the editor's grid, which differs in its
 				// last bits from one chunk's stored height: that chunk keeps its own, so an untouched
 				// tile comes back byte for byte (#990).
-				if heightNoise(next-was, was) {
+				if heightNoise(next-was, high) {
 					continue
 				}
 				delta[r][col] = next - was
-				c.Heights[r*17+col] = next
+				c.Heights[r*17+col] = stored(next)
 			}
 		}
 		for r := 0; r < adt.CellsPerChunk; r++ {
@@ -180,24 +209,49 @@ func patchHeights(terrain *adt.Terrain, outer []float32) {
 				d0, d1, d2, d3 := delta[r][col], delta[r][col+1], delta[r+1][col], delta[r+1][col+1]
 				if sculpted(d0) || sculpted(d1) || sculpted(d2) || sculpted(d3) {
 					h := &c.Heights
-					c.Heights[r*17+9+col] = (h[r*17+col] + h[r*17+col+1] + h[(r+1)*17+col] + h[(r+1)*17+col+1]) / 4
+					c.Heights[r*17+9+col] = stored((h[r*17+col] + h[r*17+col+1] + h[(r+1)*17+col] + h[(r+1)*17+col+1]) / 4)
 					continue
 				}
-				c.Heights[r*17+9+col] += (d0 + d1 + d2 + d3) / 4
+				if d := (d0 + d1 + d2 + d3) / 4; d != 0 {
+					c.Heights[r*17+9+col] = stored(c.Heights[r*17+9+col] + d)
+				}
+			}
+		}
+		if saved == nil || i >= len(saved.Chunks) {
+			continue
+		}
+		for s, h := range saved.Chunks[i].Heights {
+			if heightNoise(h-c.Heights[s], high) {
+				c.Heights[s] = h
 			}
 		}
 	}
 }
 
+// highest is the largest height or base of a tile, either way from 0, whose float steps any of its samples may
+// be off by.
+func highest(terrain *adt.Terrain) float64 {
+	var high float64
+	for i := range terrain.Chunks {
+		c := &terrain.Chunks[i]
+		high = max(high, math.Abs(float64(c.Position[2])))
+		for _, h := range c.Heights {
+			high = max(high, math.Abs(float64(h)))
+		}
+	}
+	return high
+}
+
 // sculpted says a corner's change d moves it off the client's height (#380).
 func sculpted(d float32) bool { return d > SculptedEps || d < -SculptedEps }
 
-// heightNoise says a change d of a sample at height h is float noise rather than an edit (#990): within
-// two float32 steps of h, and never above SculptedEps/100 near zero, so a 1 mm edit (SculptedEps) is kept
-// below 4000 yd, far above any map's ground.
-func heightNoise(d, h float32) bool {
-	tol := max(SculptedEps/100, float32(math.Abs(float64(h)))*0x1p-22)
-	return d <= tol && d >= -tol
+// heightNoise says a change d of a sample is float noise rather than an edit (#990), in a tile whose heights
+// and chunk bases reach high: within two float32 steps of that. Each chunk stores its heights from a base of
+// its own, so the sample two of them share is off by a step of the higher base, however near zero the sample
+// lies (a pit's floor in a chunk that stands high). It is never under SculptedEps/10, for a base in the next
+// tile, and a 1 mm edit (SculptedEps) is kept below 4000 yd, far above any map's ground.
+func heightNoise(d float32, high float64) bool {
+	return math.Abs(float64(d)) <= max(SculptedEps/10, high*0x1p-22)
 }
 
 // BaseTileRoot returns a tile's file as the client has it without Meld's patch (Blizzard's patch.MPQ

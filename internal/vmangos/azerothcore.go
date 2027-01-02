@@ -23,7 +23,7 @@ import (
 //     GenerateCreatureSpawnId, "Creature spawn id overflow", TCE00007). So Meld's guids stay well
 //     under it (acMaxGUID): a spawn at 100000001 stopped a server right after start-up.
 //   - creature names its template in id (update 2026_06_16_00 renamed id1 to it and moved id2 and id3,
-//     the alternatives, to creature_multispawn, which Meld leaves alone), has one respawn time
+//     the alternatives, to creature_multispawn, now spawn_entry, which only a removal and a changed entry touch), has one respawn time
 //     (spawntimesecs), wander_distance and MovementType, spawnMask and phaseMask (1: normal difficulty,
 //     the first phase), zoneId and areaId (left 0, which worldserver.conf's
 //     Calculate.Creature.Zone.Area.Data fills), and no display: the model is the template's.
@@ -34,8 +34,8 @@ import (
 //   - creature_addon is the spawn's whole addon, used instead of creature_template_addon's: a new row
 //     copies the template's, then takes the path, the stand state (bytes1's low byte), the sheath state
 //     (bytes2's low byte) and the looping emote.
-//   - a path is waypoint_data under the path ID guid × 10 (AzerothCore's own convention), named by
-//     creature_addon.path_id: a point's facing (NULL for none) and delay, no wander distance. How the
+//   - a path is waypoint_data under the path ID guid × 10 (AzerothCore's own convention, or acOwnPathBase's
+//     where another creature has that one), named by creature_addon.path_id: a point's facing (NULL for none) and delay, no wander distance. How the
 //     creature moves to a point and its action there are kept as read (WaypointMove). Its
 //     scripts (waypoint_scripts) are not translated: they are listed as not exported.
 //   - a formation is creature_formations: a row for each member and one for the leader (memberGUID its
@@ -67,6 +67,9 @@ type acNumbering struct {
 	// maxGUID and maxPool are the highest editor guid and pool entry the numbering takes.
 	maxGUID, maxPool int
 	direct           bool
+	// entries says the database has spawn_entry, the entries a spawn point rolls among (update 2026_12_18_02,
+	// after creature_multispawn): the spawn's own must be one of them.
+	entries bool
 }
 
 var (
@@ -80,12 +83,25 @@ func (n acNumbering) guid(guid int) int { return n.guidBase + guid }
 func (n acNumbering) pool(pool int) int { return n.poolBase + pool }
 func (n acNumbering) path(guid int) int { return n.guid(guid) * 10 }
 
+// acOwnPathBase plus the guid numbers the path of a creature whose usual number another one's path has.
+// Dozens of AzerothCore's own creatures walk a path under the number of a neighbour (a herd, the spots of a
+// rare one), which an edit or a removal of that neighbour must leave as it is. It is past ten times any guid.
+const acOwnPathBase = 1000000000
+
+// pathOf is the path ID the creature s's own path is written under.
+func (n acNumbering) pathOf(s Spawn) int {
+	if n.direct && s.PathTaken {
+		return acOwnPathBase + n.guid(s.GUID)
+	}
+	return n.path(s.GUID)
+}
+
 func acGUID(guid int) int { return acExport.guid(guid) }
 func acPath(guid int) int { return acExport.path(guid) }
 
 // acCreatureLinks and acObjectLinks are the AzerothCore tables that name a spawn by its guid in a
 // `guid` column, whose rows go with it.
-var acCreatureLinks = []string{"creature_addon", "game_event_creature", "game_event_model_equip", "game_event_npcflag", "pool_creature"}
+var acCreatureLinks = []string{"creature_addon", "game_event_creature", "game_event_model_equip", "game_event_npcflag", "game_event_npc_vendor", "vehicle_accessory", "pool_creature"}
 var acObjectLinks = []string{"gameobject_addon", "game_event_gameobject", "pool_gameobject"}
 
 // AzerothCore's spawn types (spawn_group.spawnType, smart_scripts.source_type) and linked respawn types
@@ -139,16 +155,24 @@ func acDeleteSQL(n acNumbering, s Spawn) []string {
 			fmt.Sprintf("DELETE FROM `creature_sparring` WHERE `GUID` = %d;", g),
 			// A deleted leader takes its formation with it.
 			fmt.Sprintf("DELETE FROM `creature_formations` WHERE `leaderGUID` = %d OR `memberGUID` = %d;", g, g),
-			fmt.Sprintf("DELETE FROM `waypoint_data` WHERE `id` = %d;", n.path(s.GUID)),
+			fmt.Sprintf("DELETE FROM `waypoint_data` WHERE `id` = %d;", n.pathOf(s)),
 			fmt.Sprintf("DELETE FROM `linked_respawn` WHERE (`guid` = %d AND `linkType` IN (0, 1)) OR (`linkedGuid` = %d AND `linkType` IN (0, 3));", g, g))
 	} else {
 		out = append(out, fmt.Sprintf("DELETE FROM `linked_respawn` WHERE (`guid` = %d AND `linkType` IN (2, 3)) OR (`linkedGuid` = %d AND `linkType` IN (1, 2));", g, g))
+	}
+	if n.entries {
+		out = append(out, acEntriesSQL(kind, g))
 	}
 	out = append(out,
 		fmt.Sprintf("DELETE FROM `smart_scripts` WHERE `entryorguid` = %d AND `source_type` = %d;", -g, kind),
 		fmt.Sprintf("DELETE FROM `spawn_group` WHERE `spawnType` = %d AND `spawnId` = %d;", kind, g),
 		fmt.Sprintf("DELETE FROM `%s` WHERE `guid` = %d;", table, g))
 	return out
+}
+
+// acEntriesSQL takes the entries spawn guid of type kind rolls among, so it is its own entry alone.
+func acEntriesSQL(kind, guid int) string {
+	return fmt.Sprintf("DELETE FROM `spawn_entry` WHERE `spawnType` = %d AND `spawnId` = %d;", kind, guid)
 }
 
 // acInsertSQL adds a spawn, respawning after secs seconds, with rotation q (game objects) and equipment
@@ -224,7 +248,7 @@ func acEquipSQL(n acNumbering, s, base Spawn, created bool) ([]string, string, [
 // acPathSQL replaces a creature's path (waypoint_data) with its points, and says what of them
 // AzerothCore can't take: a wander distance at a point, and the points' scripts.
 func acPathSQL(n acNumbering, s Spawn) ([]string, []string) {
-	id := n.path(s.GUID)
+	id := n.pathOf(s)
 	out := []string{fmt.Sprintf("DELETE FROM `waypoint_data` WHERE `id` = %d;", id)}
 	if len(s.Path) == 0 {
 		return out, nil
@@ -282,7 +306,7 @@ func acAddonSQL(n acNumbering, s, base Spawn, created, path bool) []string {
 	if path {
 		id := 0
 		if len(s.Path) > 0 {
-			id = n.path(s.GUID)
+			id = n.pathOf(s)
 		}
 		set = append(set, fmt.Sprintf("`path_id` = %d", id))
 	}
@@ -501,6 +525,9 @@ func azerothcoreSQL(edits []Edit, now time.Time, n acNumbering) Result {
 			out = append(out, "-- Change "+name)
 			out = append(out, pre...)
 			out = append(out, acUpdateSQL(n, s, lo, q, equip))
+			if n.entries && entryChanged && s.Kind == GameObject {
+				out = append(out, acEntriesSQL(acTypeGameObject, n.guid(s.GUID)))
+			}
 			res.Changed++
 		}
 

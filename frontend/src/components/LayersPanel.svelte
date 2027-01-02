@@ -2,7 +2,7 @@
 	import PaletteTile from './PaletteTile.svelte'
 	import { editor, prefs, ui } from '../lib/state/editor.svelte'
 	import { engineRef } from '../lib/state/engineRef'
-	import { LAYERS } from '../lib/terrain/layers'
+	import { BARE_SWATCH, LAYERS } from '../lib/terrain/layers'
 	import { isColor } from '../lib/terrain/paletteArray'
 	import { SLOTS } from '../lib/terrain/chunkPaint'
 	import { texName } from '../lib/wow/texName'
@@ -13,7 +13,7 @@
 	// together. Replace on a layer waits for the next texture picked in the asset browser and puts it
 	// in that layer's place; Delete empties the layer. Both act on the hovered chunk, or on all the
 	// selected chunks, and are one undo step.
-	const colorName = (p: string) => LAYERS.find((l) => l.swatch.toLowerCase() === p.toLowerCase())?.name ?? p
+	const colorName = (p: string) => (p === BARE_SWATCH ? 'No Texture' : (LAYERS.find((l) => l.swatch.toLowerCase() === p.toLowerCase())?.name ?? p))
 	const label = (p: string) => (isColor(p) ? colorName(p) : texName(p))
 
 	interface Layer {

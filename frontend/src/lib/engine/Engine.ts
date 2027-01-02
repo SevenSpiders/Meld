@@ -82,7 +82,7 @@ import { MapIdentity, fileFrameOffset, tileOrigin } from './MapIdentity'
 import { areaCells, areaShape, objectsInArea, setAreaCells } from '../state/areaSelection'
 import { cellsInRect } from '../terrain/areaShape'
 import { growMask, shrinkMask } from '../terrain/maskSelect'
-import { ShadowStroke } from '../tools/shadowStroke'
+import { ShadowStroke, unreadShadows } from '../tools/shadowStroke'
 import * as ops from './terrainOps'
 import { areaVertexWeights, erodePatch, type ErodeSettings } from '../terrain/erodeArea'
 import { fadeFromEdge, shapePatch, smoothPatch, type SmoothAreaSettings } from '../terrain/smoothArea'
@@ -193,7 +193,7 @@ import { SpawnLinks } from '../world/SpawnLinks'
 import type { SpawnChange } from '../world/formations'
 import { poolMates } from '../world/pools'
 import { selectSpawn, spawnsAdd, type SpawnFields } from '../world/spawnEdits'
-import { AreaTriggers, CheckSpawnIDs, CheckWorldData, Factions, MapEntries, RegionColors, RegionEdges, RegionHorizon, RegionInner, RegionShadows } from '../wails/App'
+import { AreaTriggers, CheckSpawnIDs, CheckWorldData, Factions, LoadBaseRegionBuildings, MapEntries, RegionColors, RegionEdges, RegionHorizon, RegionInner, RegionShadows } from '../wails/App'
 import { base64ToBytes } from '../io/base64'
 import { regionKey as regionKeyOf } from '../io/regionKey'
 import { clampUiScale } from '../ui/uiScale'
@@ -1743,8 +1743,7 @@ export class Engine {
 	private simulate(dt: number, time: number) {
 		const m = this.meter
 		this.syncTool()
-		this.controller.setWalk(ui.walkCamera && !this.topDown)
-		this.controller.setCharacter(ui.characterView)
+		this.controller.setAfoot(ui.walkCamera && !this.topDown, ui.characterView)
 		if (this.avatar.active) this.avatar.setLook(this.prefs.avatar, wow.revision)
 		this.controller.update(dt)
 		this.updateWorld()
@@ -2926,8 +2925,7 @@ export class Engine {
 		const d = this.doc
 		if (!d) return
 		d.meta = stashMeta(editor, d.meta)
-		const c = this.controller
-		d.camera = { target: c.target.clone(), yaw: c.yaw, pitch: c.pitch, distance: c.distance }
+		d.camera = this.controller.leaveMap()
 	}
 
 	private syncTabs() {
@@ -3004,16 +3002,11 @@ export class Engine {
 		this.applyBounds(d)
 		this.controller.maxDistance = d.world ? WORLD_MAX_DISTANCE : d.terrain.worldSize * 1.6
 		this.applyLayerVisibility(this.prefs)
-		if (d.camera) {
-			this.controller.target.copy(d.camera.target)
-			this.controller.jump()
-			this.controller.yaw = d.camera.yaw
-			this.controller.pitch = d.camera.pitch
-			this.controller.distance = d.camera.distance
-		} else {
+		if (!d.camera) {
 			const c = d.terrain.worldSize / 2
 			this.controller.focus(c, c, d.terrain.worldSize * 0.35)
 		}
+		this.controller.arrive(d.camera)
 		this.applyViewDistance()
 		d.history.refresh()
 		this.refreshMaskState()
@@ -3616,6 +3609,7 @@ export class Engine {
 		// The new tab, now open, kept the old one's camera and bookmarks: they move with the ground.
 		const c = this.controller
 		c.setView(c.target.x + mx, c.target.y, c.target.z + mz, c.yaw, c.pitch, c.distance)
+		c.arrive()
 		editor.bookmarks = editor.bookmarks.map((b) => ({ ...b, x: b.x + mx, z: b.z + mz }))
 		editor.dirty = true
 		this.refreshTabs()
@@ -3745,7 +3739,7 @@ export class Engine {
 			looks: looksByIndex(editor.palette, editor.textureLooks),
 			effectAt: hasScopedEffects(editor.scopedEffects) ? this.exportEffectAt() : undefined,
 			ownEffect: this.exportOwnEffect(),
-			noEffect: blockedCells(t, this.objects, new Uint8Array(t.size * t.size)),
+			noEffect: blockedCells(t, this.objects, new Uint8Array(t.size * t.size), this.doc.isClients),
 			// A map saved before the file kept chunk data has none of its own, so the client's zones,
 			// impassable flags and no-tuft cells stay; its holes and baked shadows are still sent (#644).
 			headers: this.doc.chunkDataKnown ? { areaIds: t.areaIds, chunkFlags: t.chunkFlags } : undefined,
@@ -4833,6 +4827,11 @@ export class Engine {
 		return this.lastCopied === 'objects'
 	}
 
+	/** The next shape a drag on the ground selects, while the Select tool is up. */
+	cycleSelectShape() {
+		if (editor.tool === 'select') this.selectTool.cycleShape()
+	}
+
 	/** Start placing the clipboard: the copied models, or a rect of the copied area, follow the mouse until clicked. */
 	startPaste() {
 		if (this.refuseInWorld()) return
@@ -5530,16 +5529,113 @@ export class Engine {
 	private updateBakedShadows() {
 		const t = this.terrain
 		t.showBakedShadows(this.prefs.bakedShadows || (editor.tool === 'mapdata' && editor.mapDataMode === 'shadow'))
-		const doc = this.doc
-		const region = doc.meta.region
-		if (t.bakedRequested || !region || !wow.loaded) return
+		if (t.bakedRequested || !this.doc.meta.region || !wow.loaded) return
+		this.readShadows(this.doc).catch((err) => console.warn('baked shadows not read', err))
+	}
+
+	/** The reads of the client's baked shadows and vertex colours under way, by terrain (`clientLayers`). */
+	private readonly shadowReads = new WeakMap<Terrain, Promise<void>>()
+	private readonly colorReads = new WeakMap<Terrain, Promise<void>>()
+
+	/** Reads the client's baked shadows of region `d`, once, and says when they are in. */
+	private readShadows(d: MapDocument): Promise<void> {
+		const t = d.terrain
+		const region = d.meta.region
+		// Already in, or not wanted: the map's own, or a shared session's.
+		if (t.bakedRequested || !region) return this.shadowReads.get(t) ?? Promise.resolve()
 		t.bakedRequested = true
-		RegionShadows(region.mapName, region.x, region.y, region.size)
-			.then((s) => {
-				if (!this.documents.includes(doc)) return
-				if (s?.bits && !t.shadow) t.setBakedShadows(base64ToBytes(s.bits), s.side)
-			})
-			.catch((err) => console.warn('baked shadows not read', err))
+		t.shadowsUnread = 'reading'
+		const read = RegionShadows(region.mapName, region.x, region.y, region.size).then(
+			(s) => {
+				t.shadowsUnread = ''
+				if (!this.documents.includes(d) || !s?.bits || t.shadow) return
+				t.setBakedShadows(base64ToBytes(s.bits), s.side)
+				this.clientHolds(d)
+			},
+			(err) => {
+				// Asked again by the next write, which needs them.
+				this.shadowReads.delete(t)
+				t.shadowsUnread = 'failed'
+				throw err
+			},
+		)
+		this.shadowReads.set(t, read)
+		return read
+	}
+
+	/** Says so when the client's baked shadows of the map aren't in, so none may be painted, baked or cleared yet. */
+	private refuseUnreadShadows(): boolean {
+		const why = unreadShadows(this.terrain.shadowsUnread)
+		if (why) setStatus(why, 6000)
+		return !!why
+	}
+
+	/** Reads the client's vertex colours of region `d`, once, and says when they are in. */
+	private readColors(d: MapDocument): Promise<void> {
+		const t = d.terrain
+		const region = d.meta.region
+		if (t.colorState !== 'none' || !region) return this.colorReads.get(t) ?? Promise.resolve()
+		t.colorState = 'reading'
+		const read = RegionColors(region.mapName, region.x, region.y, region.size).then(
+			(r) => {
+				if (!this.documents.includes(d) || t.colorState !== 'reading') return
+				if (r.colors) t.setColors(unpackColors(base64ToBytes(r.colors)))
+				t.colorState = 'ready'
+				if (r.colors) this.clientHolds(d)
+			},
+			(err) => {
+				if (t.colorState === 'reading') t.colorState = 'failed'
+				throw err
+			},
+		)
+		this.colorReads.set(t, read)
+		return read
+	}
+
+	/** Reads the buildings of region `d` as the client places them (`MapDocument.isClients`), once; a failure is only logged, since without them its own are taken as unmoved. */
+	private readBuildings(d: MapDocument): Promise<void> {
+		const region = d.meta.region
+		if (d.clientBuildings || !region || region.wmoOnly || !wow.loaded) return Promise.resolve()
+		const under = this.buildingReads.get(d)
+		if (under) return under
+		const read = LoadBaseRegionBuildings(region.mapName, region.x, region.y, region.size).then(
+			(list) => {
+				d.clientBuildings = new Map(list.map((b) => [b.uid, b]))
+				// The tufts' key is made again, with them.
+				this.geVersion = -1
+			},
+			(err) => console.warn("the client's buildings not read", err),
+		)
+		this.buildingReads.set(d, read)
+		return read
+	}
+	private readonly buildingReads = new WeakMap<MapDocument, Promise<void>>()
+
+	/**
+	 * Region `d` took a layer the client already holds, so the fingerprint it was opened with follows: it stays
+	 * as unedited as it was. Where that can't be told any more (edited meanwhile, or in another tab), the
+	 * fingerprint is unknown and the Go side is asked (`regionUncompiled`).
+	 */
+	private clientHolds(d: MapDocument) {
+		if (d.compiled.key === null) return
+		d.compiled.key = d === this.doc && d.compiled.changes === d.history.changes ? this.regionKey() : null
+		d.pending = null
+	}
+
+	/**
+	 * Waits until the client's baked shadows and vertex colours of the active region are in. A write starts
+	 * each tile from the client's own, without Meld's patch, so one made before they are read would take out
+	 * those an earlier publish put there. Reads that failed are tried again. Returns why they could not be read, or ''.
+	 */
+	async clientLayers(): Promise<string> {
+		const d = this.doc
+		const t = d.terrain
+		if (!d.meta.region || d.meta.region.wmoOnly || !wow.loaded) return ''
+		if (t.shadowsUnread === 'failed') t.bakedRequested = false
+		if (t.colorState === 'failed') t.colorState = 'none'
+		await this.readBuildings(d)
+		const done = await Promise.allSettled([this.readShadows(d), this.readColors(d)])
+		return done.flatMap((r) => (r.status === 'rejected' ? [r.reason instanceof Error ? r.reason.message : String(r.reason)] : []))[0] ?? ''
 	}
 
 	/**
@@ -5558,19 +5654,7 @@ export class Engine {
 			return
 		}
 		if (!wow.loaded) return
-		t.colorState = 'reading'
-		RegionColors(region.mapName, region.x, region.y, region.size)
-			.then((r) => {
-				if (!this.documents.includes(doc) || t.colorState !== 'reading') return
-				if (r.colors) t.setColors(unpackColors(base64ToBytes(r.colors)))
-				t.colorState = 'ready'
-				// They are what the client holds: a region just opened from it stays as unedited as it was.
-				if (r.colors && doc === this.doc && doc.compiled.key !== null && doc.compiled.changes === doc.history.changes) doc.compiled.key = this.regionKey()
-			})
-			.catch((err) => {
-				if (t.colorState === 'reading') t.colorState = 'failed'
-				console.warn('vertex colours not read', err)
-			})
+		this.readColors(doc).catch((err) => console.warn('vertex colours not read', err))
 	}
 
 	/** The selected area as shadow texels (inclusive), or the whole map. */
@@ -5585,7 +5669,7 @@ export class Engine {
 	 * so it runs a band of rows at a time between frames, with its progress in the status bar.
 	 */
 	async bakeShadows(groundOnly = false) {
-		if (this.refuseInWorld()) return
+		if (this.refuseInWorld() || this.refuseUnreadShadows()) return
 		if (this.shadowBaking) {
 			setStatus('Shadows are still baking.')
 			return
@@ -6021,6 +6105,7 @@ export class Engine {
 
 	/** Lights the baked shadow texels of a rect (inclusive), as one undo step; `where` names it in the status. */
 	private clearShadowRect(r: Rect, where: string) {
+		if (this.refuseUnreadShadows()) return
 		const t = this.terrain
 		const cleared = ops.clearShadowRect(t, this.history, r, areaShape(t, t.size), `Clear shadows ${where}`)
 		if (cleared === null) setStatus('The map has no baked shadows.')
@@ -6048,17 +6133,19 @@ export class Engine {
 				this.scopedFrom = editor.scopedEffects
 				this.scopedKey = JSON.stringify(editor.scopedEffects)
 			}
-			let k = `${density}|${version}|` + editor.palette.join('|')
+			let k = `${density}|${version}|${this.doc.clientBuildings ? 1 : 0}|` + editor.palette.join('|')
 			for (const [tex, id] of Object.entries(editor.textureEffects)) k += `|${tex}=${id}`
 			this.geKey = k + this.scopedKey
 		}
+		void this.readBuildings(this.doc)
 		const key = this.geKey
-		const input = (this.geInput ??= { palette: editor.palette, own: editor.textureEffects, tables, key, objects: this.objects, frill: 0, scoped: editor.scopedEffects, origin: { x: 0, y: 0 }, client: null })
+		const input = (this.geInput ??= { palette: editor.palette, own: editor.textureEffects, tables, key, objects: this.objects, isClients: null, frill: 0, scoped: editor.scopedEffects, origin: { x: 0, y: 0 }, client: null })
 		input.palette = editor.palette
 		input.own = editor.textureEffects
 		input.tables = tables
 		input.key = key
 		input.objects = this.objects
+		input.isClients = this.doc.isClients
 		input.frill = frillDensity(density)
 		input.scoped = editor.scopedEffects
 		input.client = this.doc.clientEffects

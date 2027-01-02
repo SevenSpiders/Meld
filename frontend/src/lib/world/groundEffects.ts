@@ -200,6 +200,15 @@ export interface CoverBox {
 	maxZ: number
 }
 
+/** Where the client places a building: its place and turn on the ground, in the region's coordinates. */
+export type ClientBuilding = Pick<CoverBox, 'x' | 'z' | 'rotY' | 'scale'>
+
+/** Whether an object stands at `c`, as near as a save takes for unmoved (Go's `unchanged`). */
+export function standsAt(o: ClientBuilding, c: ClientBuilding): boolean {
+	const turn = o.rotY - c.rotY
+	return Math.abs(o.x - c.x) < 0.01 && Math.abs(o.z - c.z) < 0.01 && Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < 2e-4 && Math.abs(o.scale - c.scale) < 1e-3
+}
+
 /**
  * Marks in `out` (one byte per cell of a `cells`-a-side map) every cell whose centre lies inside one
  * of the boxes, as the game's tiles mark the cells under a building so no grass grows through its

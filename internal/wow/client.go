@@ -492,11 +492,14 @@ func (c *Client) wmoMesh(path string, set int) (*Mesh, error) {
 	var interiors [][6]float32
 	// The group each doodad belongs to, plus one: the first whose MODR names it.
 	doodadRoom := map[int][]uint16{}
+	// The groups that were read, drawn or not.
+	groups := 0
 	for i := 0; i < root.NumGroups; i++ {
 		gb, err := c.read(GroupPath(path, i))
 		if err != nil {
 			continue
 		}
+		groups++
 		if box, ok := InteriorBox(gb); ok {
 			interiors = append(interiors, box)
 		}
@@ -548,7 +551,11 @@ func (c *Client) wmoMesh(path string, set int) (*Mesh, error) {
 		}
 		m.Append(cp)
 	}
-	if len(m.Index) == 0 {
+	if len(m.Index) == 0 && m.Liquid == nil {
+		if groups == root.NumGroups {
+			// Walls to run into and nothing to see, as Hyjal's world tree roots.
+			return nil, ErrNothingToDraw
+		}
 		return nil, errors.New("wmo: no geometry")
 	}
 	m.Effects = append(m.Effects, root.Lights...)
@@ -574,15 +581,24 @@ func (c *Client) WMODoodadSets(path string) ([]string, error) {
 	return names, nil
 }
 
-// nothingToDraw is the mesh Model sends for an M2 the client draws nothing of (ErrNothingToDraw):
+// nothingToDraw is the mesh Model sends for a model the client draws nothing of (ErrNothingToDraw):
 // no groups, effects, emitters or ribbons, and the model's collision hull as its vertices and
 // triangles (none for a model without one), so the editor can show where it stands and pick it.
 func (c *Client) nothingToDraw(path string) (*Mesh, error) {
-	raw, err := c.readM2(path)
-	if err != nil {
-		return nil, err
+	var hull []float32
+	if strings.HasSuffix(strings.ToLower(path), ".wmo") {
+		col, err := c.wmoCollision(path, 0)
+		if err != nil {
+			return nil, err
+		}
+		hull = col.faces
+	} else {
+		raw, err := c.readM2(path)
+		if err != nil {
+			return nil, err
+		}
+		hull, _ = m2HullFaces(raw)
 	}
-	hull, _ := m2HullFaces(raw)
 	n := len(hull) / 3
 	m := &Mesh{Pos: hull, Normal: make([]float32, n*3), UV: make([]float32, n*2), Index: make([]uint32, n)}
 	for i := range m.Index {

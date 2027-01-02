@@ -4,7 +4,7 @@ import { editor, setStatus } from '../state/editor.svelte'
 import { CHUNK_CELLS } from '../terrain/chunkPaint'
 import { CHUNK_IMPASSABLE, squaresUnder, type GridRect } from '../terrain/chunkFlags'
 import { ChunkDataStroke } from './chunkDataStroke'
-import { ShadowStroke } from './shadowStroke'
+import { ShadowStroke, unreadShadows } from './shadowStroke'
 import { SHADOW_PER_CELL } from '../terrain/bakedShadows'
 import { areaName } from '../wow/areas'
 import { eachMirror, type MirrorDab } from './symmetry'
@@ -33,6 +33,11 @@ export class MapDataTool implements Tool {
 		}
 		if (editor.mapDataMode === 'area' && !editor.mapDataClear && !editor.mapDataArea) {
 			setStatus('Pick a zone in the options bar first, or Alt+click a chunk to take its zone.', 6000)
+			return
+		}
+		const unread = editor.mapDataMode === 'shadow' ? unreadShadows(ctx.terrain.shadowsUnread) : ''
+		if (unread) {
+			setStatus(unread, 6000)
 			return
 		}
 		this.chunksPainted = 0

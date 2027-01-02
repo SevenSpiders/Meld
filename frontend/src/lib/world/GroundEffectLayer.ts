@@ -4,7 +4,7 @@ import { CHUNK_CELLS, NO_TEXTURE, SLOTS } from '../terrain/chunkPaint'
 import { TILE_CHUNKS } from '../wow/format'
 import { getAsset, onAssetLoaded } from '../models/assets'
 import { patchCascadeShadows } from '../engine/shadowCascades'
-import type { ObjectLayer } from './ObjectLayer'
+import type { ObjectLayer, WorldObject } from './ObjectLayer'
 import type { FrameView } from './frameView'
 import {
 	BlizzardRandomizer,
@@ -31,16 +31,23 @@ import {
 /** How high above the ground a building's bottom may float and still bare the cells under it. */
 const COVER_LIFT = 4
 
+/** Whether a building stands where the client's own tiles place it, so the cells around it are theirs to say. */
+export type IsClients = (o: WorldObject) => boolean
+
 /**
- * The footprints of the map's buildings (root WMOs standing on or in the ground), for the cells
- * they bare. A model still loading has the placeholder's box until it arrives.
+ * The footprints of the buildings the author placed or moved (root WMOs standing on or in the ground), for
+ * the cells they bare. The client's own (`isClients`) have none: its tiles bare what they do of the
+ * cells under them, far fewer than their boxes hold, which reach over a whole hill for a mine. Nor has a
+ * model still loading, whose box is a placeholder's.
  */
-export function buildingBoxes(objects: ObjectLayer): CoverBox[] {
+export function buildingBoxes(objects: ObjectLayer, isClients?: IsClients | null): CoverBox[] {
 	const out: CoverBox[] = []
 	for (const o of objects.objects.values()) {
 		if (o.parent !== undefined || !o.type.startsWith('wmo:')) continue
-		const bb = getAsset(o.type).bbox
-		if (bb.isEmpty() || o.yOff + bb.min.y * o.scale > COVER_LIFT) continue
+		const asset = getAsset(o.type)
+		const bb = asset.bbox
+		if (!asset.ready || bb.isEmpty() || o.yOff + bb.min.y * o.scale > COVER_LIFT || o.yOff + bb.max.y * o.scale < 0) continue
+		if (isClients?.(o)) continue
 		out.push({ x: o.x, z: o.z, rotY: o.rotY, scale: o.scale, minX: bb.min.x, minZ: bb.min.z, maxX: bb.max.x, maxZ: bb.max.z })
 	}
 	return out
@@ -48,11 +55,11 @@ export function buildingBoxes(objects: ObjectLayer): CoverBox[] {
 
 /**
  * The cells that grow no ground effects, one byte per cell in `out`: the client's own no-doodad
- * bits plus the cells under the map's buildings.
+ * bits plus the cells under the buildings the author placed or moved (`buildingBoxes`).
  */
-export function blockedCells(terrain: Terrain, objects: ObjectLayer, out: Uint8Array): Uint8Array {
+export function blockedCells(terrain: Terrain, objects: ObjectLayer, out: Uint8Array, isClients?: IsClients | null): Uint8Array {
 	out.set(terrain.noEffect)
-	coverCells(buildingBoxes(objects), terrain.cellSize, terrain.size, out)
+	coverCells(buildingBoxes(objects, isClients), terrain.cellSize, terrain.size, out)
 	return out
 }
 
@@ -118,8 +125,9 @@ export interface GroundEffectInput {
 	tables: GroundEffectTables | null
 	/** Names everything above (and the density and the objects' version), so a change of any redraws. */
 	key: string
-	/** The buildings, under which nothing grows. */
+	/** The buildings, under which nothing grows, and which of them are the client's own (null for a map of its own). */
 	objects: ObjectLayer
+	isClients: IsClients | null
 	/** The client's cells per chunk (`frillDensity`). */
 	frill: number
 	/** The effects scoped to zones and areas. */
@@ -214,7 +222,7 @@ export class GroundEffectLayer {
 		const cs = t.cellSize
 		const cells = t.size
 		if (this.blocked.length !== cells * cells) this.blocked = new Uint8Array(cells * cells)
-		const blocked = blockedCells(t, objects, this.blocked)
+		const blocked = blockedCells(t, objects, this.blocked, input.isClients)
 		const r = this.reach
 		const side = t.paintChunksPerSide
 		const per = CHUNK_CELLS * cs

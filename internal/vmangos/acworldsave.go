@@ -2,6 +2,7 @@ package vmangos
 
 import (
 	"errors"
+	"strings"
 	"time"
 )
 
@@ -22,11 +23,11 @@ func ACSpawnSQL(dataDir, mapName string, x, y, size int, edits []SpawnEdit, now 
 	if !ok {
 		return Result{}, errors.New("the client has no map " + mapName)
 	}
-	return acSpawnSQL(int(id), x, y, edits, now), nil
+	return acSpawnSQL(int(id), x, y, edits, now, acDirect), nil
 }
 
-// acSpawnSQL is ACSpawnSQL once the map's ID is known.
-func acSpawnSQL(mapID, x, y int, edits []SpawnEdit, now time.Time) Result {
+// acSpawnSQL is ACSpawnSQL once the map's ID is known, under the numbers and for the tables of n.
+func acSpawnSQL(mapID, x, y int, edits []SpawnEdit, now time.Time, n acNumbering) Result {
 	list := make([]Edit, 0, len(edits))
 	for _, e := range edits {
 		ed := Edit{Spawn: serverSpawn(e.Spawn, mapID, x, y), Created: e.Created, Deleted: e.Deleted}
@@ -46,7 +47,7 @@ func acSpawnSQL(mapID, x, y int, edits []SpawnEdit, now time.Time) Result {
 		}
 		list = append(list, ed)
 	}
-	return azerothcoreSQL(list, now, acDirect)
+	return azerothcoreSQL(list, now, n)
 }
 
 // acSpawnItems are the items of a creature's equipment number: the items the editor holds for it when
@@ -79,14 +80,22 @@ func CheckACSpawnIDs(s AzerothCoreServer, q SpawnIDQuery) (SpawnIDReport, error)
 // when a new spawn's guid was given to another spawn since it was placed (#199). It returns the SQL it
 // ran.
 func ApplyACSpawnEdits(s AzerothCoreServer, dataDir, mapName string, x, y, size int, edits []SpawnEdit, now time.Time) (Result, error) {
-	res, err := ACSpawnSQL(dataDir, mapName, x, y, size, edits, now)
-	if err != nil {
-		return res, err
+	if err := checkRegion(x, y, size); err != nil {
+		return Result{}, err
+	}
+	id, ok := ClientMapID(dataDir, mapName)
+	if !ok {
+		return Result{}, errors.New("the client has no map " + mapName)
 	}
 	db, err := acDatabase(s)
 	if err != nil {
-		return res, err
+		return Result{}, err
 	}
+	n, err := acNumberingOf(db)
+	if err != nil {
+		return Result{}, err
+	}
+	res := acSpawnSQL(int(id), x, y, edits, now, n)
 	if q, any := createdQuery(edits); any {
 		r, err := checkSpawnIDs(db, q)
 		if err != nil {
@@ -97,4 +106,12 @@ func ApplyACSpawnEdits(s AzerothCoreServer, dataDir, mapName string, x, y, size 
 		}
 	}
 	return res, runKept(AzerothCore, s.Root, db, res.SQL, nil)
+}
+
+// acNumberingOf is acDirect for the tables db has.
+func acNumberingOf(db worldDB) (acNumbering, error) {
+	raw, err := runSQL(db, "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'spawn_entry'")
+	n := acDirect
+	n.entries = strings.TrimSpace(string(raw)) == "1"
+	return n, err
 }

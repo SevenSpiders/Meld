@@ -98,6 +98,7 @@ const RUN: Record<Exclude<CommandId, `tool:${string}`>, Run> = {
 		prefs.dayCycle = on
 		setStatus(on ? `Day cycle running: a day in ${prefs.cycleMinutes} min (${keysOf('cycleFaster')} faster, ${keysOf('cycleSlower')} slower).` : `Day cycle paused${keyHint('cyclePause', 'runs it again')}.`, 3000)
 	},
+	selectShape: (e) => e.cycleSelectShape(),
 	brushSmaller: (e) => e.stepBrush(-1),
 	brushLarger: (e) => e.stepBrush(1),
 	falloffSofter: () => (editor.brush.falloff = stepFalloff(editor.brush.falloff, -1)),

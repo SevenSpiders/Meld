@@ -2,6 +2,7 @@
 import { test } from 'bun:test'
 import assert from 'node:assert/strict'
 import { NO_TEXTURE, SLOTS } from '../src/lib/terrain/chunkPaint.ts'
+import { BARE_SWATCH, LAYERS } from '../src/lib/terrain/layers.ts'
 import { tilePaint } from '../src/lib/io/tileImport.ts'
 
 const half = (n: number) => new Uint8Array(64 * 64).fill(n)
@@ -43,10 +44,18 @@ test('more than four layers keeps the first four and reports the rest', () => {
 	assert.equal(p.chunkSlots[SLOTS - 1] === NO_TEXTURE, false)
 })
 
-test('a chunk with no layers falls back to the first palette entry', () => {
-	const p = tilePaint([{ indexX: 0, indexY: 0, layers: [] }], 2)
-	assert.equal(p.chunkSlots[0], 0)
+test('a chunk with no layers shows the bare entry, not a texture of the tile, and leaves the default places alone', () => {
+	const p = tilePaint(
+		[
+			{ indexX: 0, indexY: 0, layers: [] },
+			{ indexX: 1, indexY: 0, layers: [{ texture: 'a.blp' }] },
+		],
+		2,
+	)
+	assert.equal(p.palette[p.chunkSlots[0]], BARE_SWATCH)
 	assert.equal(p.weights[0], 255)
+	assert.equal(p.palette[p.chunkSlots[SLOTS]], 'a.blp')
+	assert.deepEqual(p.palette, ['a.blp', ...LAYERS.slice(0, LAYERS.length - 1).map((l) => l.swatch), BARE_SWATCH])
 })
 
 test('palette entries are shared by name across chunks', () => {
