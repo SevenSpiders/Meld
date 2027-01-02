@@ -87,7 +87,28 @@ func ResolveDataDir(dir string) (string, error) {
 			}
 		}
 	}
+	if zip := packedClient(dir); zip != "" {
+		return "", fmt.Errorf("the game is still packed in %s: unpack it, then select the folder with its Data folder", zip)
+	}
 	return "", errors.New("no MPQ archives found (select the WoW folder or its Data folder)")
+}
+
+// packedClient is the name of the first packed file in dir, a client as it was downloaded, or "".
+func packedClient(dir string) string {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return ""
+	}
+	for _, e := range entries {
+		switch strings.ToLower(filepath.Ext(e.Name())) {
+		case ".zip", ".rar", ".7z":
+			// macOS puts a ._ file beside each on a drive that isn't its own.
+			if !e.IsDir() && !strings.HasPrefix(e.Name(), ".") {
+				return e.Name()
+			}
+		}
+	}
+	return ""
 }
 
 // Open (re)loads the client at dir, dropping everything decoded from the one before. An empty dir
